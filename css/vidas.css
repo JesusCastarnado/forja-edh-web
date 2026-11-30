@@ -1,0 +1,84 @@
+/* Contador de vidas (vidas.html) */
+
+/* ---------- preparar la partida ---------- */
+.lcsetup{padding-bottom:40px}
+.lchead{display:flex;justify-content:space-between;align-items:center;padding-top:max(14px, env(safe-area-inset-top, 0px));padding-bottom:6px}
+html.standalone .lchead{padding-top:calc(env(safe-area-inset-top, 0px) + 14px)}
+.lchead a.brand{text-decoration:none;color:var(--fg)}
+.lcform{display:grid;gap:14px}
+.lcrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lcrow .eyebrow{min-width:80px}
+.seg .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.lcplayers{display:grid;gap:8px}
+.lcp{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1.3fr) auto auto;gap:8px;align-items:center}
+.lcdot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer}
+.lcp select{width:auto;max-width:140px}
+.lcart{width:44px;height:32px;border-radius:6px;background:center/cover}
+.lccmd{position:relative;min-width:0}
+.lcac{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);list-style:none;margin:0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.lcac button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:14px;color:var(--fg);background:none;border:0;border-radius:6px;padding:6px;cursor:pointer}
+.lcac button:hover{background:var(--raise)}
+.lcac img{width:36px;height:26px;object-fit:cover;border-radius:4px}
+@media (max-width:640px){
+  .lcp{grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"dot name art" "cmd cmd cmd" "deck deck deck";padding:8px 0;border-bottom:1px solid var(--line)}
+  .lcdot{grid-area:dot}.lcname{grid-area:name}.lccmd{grid-area:cmd}.lcp select{grid-area:deck;max-width:none;width:100%}.lcart{grid-area:art}
+}
+
+/* ---------- mesa ---------- */
+body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.lctable{position:fixed;inset:0;background:#05080a;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.lcgrid{display:grid;gap:4px;width:100%;height:100%;padding:4px}
+.lccell{position:relative;overflow:hidden;border-radius:14px;min-width:0;min-height:0}
+.face{position:absolute;left:50%;top:50%;overflow:hidden;border-radius:14px;
+  background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--pc) 85%,#fff 8%),color-mix(in srgb,var(--pc) 70%,#000));
+  color:#fff;container-type:size}
+.fart{position:absolute;inset:0;background:center 30%/cover;opacity:.55}
+.fart::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.55))}
+/* mitad de arriba suma, mitad de abajo resta */
+.tap{position:absolute;left:0;right:0;height:50%;border:0;background:transparent;color:rgba(255,255,255,.28);font-size:min(14cqh,40px);font-weight:300;cursor:pointer;touch-action:none;display:flex;justify-content:center;-webkit-tap-highlight-color:transparent}
+.tap.up{top:0;align-items:flex-start;padding-top:4cqh}
+.tap.down{bottom:0;align-items:flex-end;padding-bottom:4cqh}
+.tap.pressed{background:rgba(255,255,255,.08)}
+.finfo{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;text-align:center;gap:0}
+.fname{font-weight:600;font-size:min(7cqh,5.5cqw,22px);text-shadow:0 1px 3px rgba(0,0,0,.6);display:grid}
+.fname small{font-weight:400;font-size:.7em;opacity:.8}
+.flife{font-family:var(--f-display);font-size:min(46cqh,30cqw);line-height:1;text-shadow:0 3px 12px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+.fdelta{position:absolute;top:22%;right:10%;font-family:var(--f-mono);font-size:min(10cqh,7cqw);font-weight:600;opacity:0;transition:opacity .2s;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.fdelta.on{opacity:1}
+.fmarks{font-size:min(5.5cqh,4cqw,15px);background:rgba(0,0,0,.4);padding:2px 10px;border-radius:999px;margin-top:4px}
+.fdead{font-size:min(6cqh,18px);font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:#a03a34;padding:2px 10px;border-radius:6px}
+.face.dead{filter:grayscale(.85) brightness(.7)}
+.fmore{position:absolute;right:8px;bottom:8px;z-index:3;width:min(13cqh,44px);height:min(13cqh,44px);border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-size:min(8cqh,22px);line-height:1;cursor:pointer}
+/* contadores extra (dentro del panel, girados con él) */
+/* Se desplaza si no cabe (sin centrar en vertical, que cortaría la parte de arriba) y, si el panel es ancho,
+   pone las filas en dos columnas; en paneles bajos, los botones se encogen. */
+.fextra{position:absolute;inset:0;z-index:4;background:rgba(6,9,8,.94);overflow:auto;padding:10px;container-type:size}
+.fextra[hidden]{display:none}
+.xbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px 14px;width:min(100%,520px);margin:auto;min-height:100%;align-content:center}
+.xrow{display:grid;grid-template-columns:minmax(0,1fr) 36px 40px 36px;align-items:center;gap:6px;font-size:14px}
+.xrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xrow b{text-align:center;font-family:var(--f-mono);font-size:18px}
+.xrow button,.xclose{height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer}
+.xsub{grid-column:1/-1;font-size:11px;color:rgba(255,255,255,.6);margin-top:2px}
+.xclose{grid-column:1/-1;font-size:15px;margin-top:4px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@container (max-height:240px){
+  .xrow{grid-template-columns:minmax(0,1fr) 30px 34px 30px;font-size:12px}
+  .xrow button,.xclose{height:28px;font-size:16px;border-radius:8px}
+  .xrow b{font-size:15px}
+  .xsub{display:none}
+}
+/* ¿quién empieza? */
+.face.pick{outline:4px solid #fff;outline-offset:-4px}
+.face.chosen{outline:6px solid var(--accent);outline-offset:-6px;animation:lcpulse .6s ease-in-out 3}
+@keyframes lcpulse{50%{filter:brightness(1.35)}}
+/* botón central y menú */
+.lchub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:#0f1714;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.lcmenu{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
+.lcmenu[hidden]{display:none}
+.lcmbox{display:grid;gap:8px;width:min(320px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.lcmtitle{font-family:var(--f-display);font-size:22px;text-align:center}
+.lcmbox .btn{width:100%;justify-content:center;text-align:center}
+.lcdice{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lcdice .btn{padding-inline:4px;font-size:13px}
+.lcroll{margin:0;text-align:center;font-family:var(--f-mono);font-size:18px;min-height:1.4em;color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.fdelta{transition:none}.face.chosen{animation:none}}

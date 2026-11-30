@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Contador de vidas · Forja EDH</title>
+<meta name="description" content="Contador de vidas para jugar Commander en persona: vidas, veneno, daño de comandante e impuesto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/vidas.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1714">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+</head>
+<body class="lc">
+
+<!-- ===================== PREPARAR LA PARTIDA ===================== -->
+<main class="lcsetup wrap" id="setup">
+  <header class="lchead">
+    <a class="brand" href="index.html#analizar"><h1>Forja <span>EDH</span></h1></a>
+    <a class="btn sm" href="index.html#analizar">Volver a la web</a>
+  </header>
+  <div class="hero">
+    <h2>Contador de vidas.</h2>
+    <p>Para jugar en persona: deja el móvil en el centro de la mesa y cada uno ve su panel de frente.</p>
+  </div>
+  <div class="panel lcform">
+    <div class="lcrow"><span class="eyebrow">Jugadores</span><div class="seg" id="sPlayers"></div></div>
+    <div class="lcrow"><span class="eyebrow">Vidas</span><div class="seg" id="sLife"></div></div>
+    <div class="lcplayers" id="sNames"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary" id="sStart">Empezar</button></div>
+    <p class="muted small" style="margin:0" id="sResume" hidden></p>
+  </div>
+</main>
+
+<!-- ===================== MESA ===================== -->
+<div class="lctable" id="table" hidden>
+  <div class="lcgrid" id="grid"></div>
+  <button class="lchub" id="hub" aria-label="Menú de la partida"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="lcmenu" id="menu" hidden>
+    <div class="lcmbox">
+      <div class="lcmtitle">Partida</div>
+      <button class="btn" data-m="first">¿Quién empieza?</button>
+      <div class="row lcdice"><button class="btn" data-m="d6">Dado de 6</button><button class="btn" data-m="d20">Dado de 20</button><button class="btn" data-m="coin">Moneda</button></div>
+      <p class="lcroll" id="roll" aria-live="polite"></p>
+      <button class="btn" data-m="reset">Reiniciar vidas</button>
+      <button class="btn" data-m="setup">Cambiar jugadores</button>
+      <a class="btn" href="index.html#analizar">Salir a la web</a>
+      <button class="btn primary" data-m="close">Volver a la partida</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/vidas.js"></script>
+</body>
+</html>

@@ -201,6 +201,16 @@ Para añadir una novedad, se pone **arriba** en `js/changelog.js` con el siguien
 - **Juega los primeros turnos** en solitario: cada turno robas (puedes elegir si se roba en el turno 1, como en multijugador), bajas una tierra y lanzas hechizos si te llega el maná. El maná lo dan las tierras y las piedras o criaturas de maná (las criaturas, a partir del turno siguiente). Los hechizos de ramp que buscan tierras las ponen solas en el campo, y el comandante se lanza desde la zona de mando con su impuesto. Hay un registro de todo lo que pasa.
 - **Simular mil partidas**: juega 1.000 partidas automáticas y te dice el porcentaje de mulligans, de manos atascadas, el turno medio en que sale el comandante y, turno a turno, las tierras y el maná medios y en cuántas partidas llevas una tierra por turno.
 
+### Contador de vidas (para jugar en persona)
+
+Página aparte, `vidas.html`, pensada para el móvil en el centro de la mesa. Se abre desde «Más» (o la fila de pestañas en el móvil) y desde el icono de la app instalada (mantenlo pulsado).
+
+- **Preparar**: de 2 a 6 jugadores, 20, 30 o 40 vidas, nombre y color de cada uno, y si quieres su **comandante** (buscándolo o eligiendo uno de tus mazos de «Mis mazos»): su arte sale de fondo en el panel.
+- **Mesa**: cada panel está **girado hacia su jugador** (con 2, uno enfrente del otro; con 3 a 6, a los lados y arriba). Toca la **mitad de arriba** de tu panel para **sumar** y la de **abajo** para **restar**; si **mantienes pulsado**, va **de 10 en 10**. Un número al lado enseña el cambio acumulado (−3, +10…).
+- **«⋯» en cada panel**: **veneno**, **impuesto de comandante** (+2 por cada vez) y **daño de comandante** recibido de cada rival, que también **resta vidas**. Quien llega a 0 vidas, 10 de veneno o 21 de daño de un mismo comandante sale como **Eliminado**.
+- **Botón central**: **¿Quién empieza?** (los paneles se iluminan hasta pararse en uno), **dados** de 6 y de 20, **moneda**, reiniciar vidas y cambiar jugadores.
+- La **pantalla no se apaga** mientras juegas (donde el navegador lo permite), todo se **guarda** (si recargas o cierras, sigues donde estabas) y **funciona sin conexión** (el service worker guarda la página desde la primera visita).
+
 ### Jugar online
 
 El botón **Jugar** (arriba) abre una página aparte, `jugar.html`, para jugar partidas de Commander con amigos, cada uno desde su casa. Funciona como una mesa de verdad: **no aplica las reglas**, cada uno mueve sus cartas y los demás lo ven al momento.
@@ -411,6 +421,9 @@ jugar.html            página «Jugar»: salas y mesa de juego online
 css/play.css          estilos de «Jugar»
 js/play.js            «Jugar»: vestíbulo, sala, mesa, mulligan, arrastrar cartas, registro y chat
 js/playnet.js         salas en tiempo real con Supabase Realtime (Presence y Broadcast)
+vidas.html            contador de vidas para jugar en persona
+css/vidas.css         estilos del contador de vidas
+js/vidas.js           contador de vidas: paneles girados, ±1/±10, veneno, daño de comandante, dados
 js/combat.js          «Jugar»: cálculo del daño de combate (arrollar, vínculo vital, toque mortal…)
 manifest.json         datos de la app instalable (nombre, colores, iconos)
 sw.js                 service worker: app instalable y sin conexión (red primero)
