@@ -14,6 +14,8 @@ import { initShared, showShared } from "./shared.js";
 import * as Combos from "./combos.js";
 import * as Edh from "./edhrec.js";
 import * as Trim from "./trim.js";
+import * as Favs from "./favs.js";
+import { initFinder, showFinder } from "./finder.js";
 import { initCompare, showCompare, compareTexts } from "./compare.js";
 import { initGoldfish, showGoldfish } from "./goldfish.js";
 import { initCollection, showCollection, renderColDeck as colDeckHTML, deckMissingCount } from "./colview.js";
@@ -77,15 +79,60 @@ function openZoom(c, { token = false } = {}) {
       <div class="oracle">${esc(c.text)}</div>
       <div class="kv"><div><span>EDHREC</span><b>${c.rank >= 99999 ? "–" : "#" + c.rank}</b></div><div><span>Precio</span><b>${cardMoney(c)}</b></div><div><span>Edición</span><b style="font-family:var(--f-body)">${esc(c.set)}</b></div></div>
       ${token ? '<p class="small muted" style="margin:0">Ficha (no va en el mazo).</p>' : `<p class="small" style="margin:0">${c.legal ? '<span class="ok">Legal en Commander</span>' : isPreview(c) ? `<span class="lo">Preview: sale el ${esc(c.released)}</span>` : '<span class="no">No legal en Commander</span>'}${c.gc ? ' · <span class="tag gc">Game Changer</span>' : ""}</p>`}
-      <div class="row">${!token && $("#view-guiado").hidden && $("#view-compartido").hidden && deck.cmds.length && !deck.cards.has(A.key(c)) && !deck.cmds.some(x => x.name === c.name) ? `<button class="btn primary sm" data-addz="${esc(c.name)}">Añadir al mazo</button>` : ""}<a class="btn sm" href="${esc(c.uri)}" target="_blank" rel="noopener" style="text-decoration:none">Ver en Scryfall</a><button class="btn sm" data-close>Cerrar</button></div>
+      <div class="row">${token ? "" : `<button class="btn sm favbtn" data-favz="${esc(c.name)}" aria-pressed="${Favs.has(c.name)}">${Favs.has(c.name) ? "★ En favoritas" : "☆ Favorita"}</button>${$("#view-guiado").hidden && $("#view-compartido").hidden ? `<button class="btn primary sm" data-addto="${esc(c.name)}" aria-expanded="false">Añadir a un mazo ▾</button>` : ""}`}<a class="btn sm" href="${esc(c.uri)}" target="_blank" rel="noopener" style="text-decoration:none">Ver en Scryfall</a><button class="btn sm" data-close>Cerrar</button></div>
+      <div class="addto" hidden></div>
     </div></div>`;
   zoom.hidden = false;
   zoom.querySelector("[data-close]").focus();
 }
+// «Añadir a un mazo» desde la ficha: el mazo abierto en Analizar (si no está guardado) y cada mazo de «Mis mazos».
+// No deja añadirla si ya está o si se sale de los colores del comandante.
+function addToHTML(c) {
+  const e = esc, opts = [], key = SF.norm(c.name), front = SF.norm(c.name.split(" // ")[0]);
+  if (deck.cmds.length && !deckId) {
+    const has = deck.cards.has(A.key(c)) || deck.cmds.some(x => x.name === c.name);
+    opts.push({ key: "analyze", name: "El mazo de Analizar (sin guardar)", sub: deck.cmds.map(x => x.name).join(" + "), art: deck.cmds[0].art, has, off: !A.subsetCI(c.ci, A.ciUnion(deck.cmds)), total: A.analyze(deck).total });
+  }
+  for (const d of Decks.list()) {
+    const p = A.parseList(d.text), names = new Set([...p.main, ...p.cmd].map(x => SF.norm(x.name)));
+    const ci = d.stats && typeof d.stats.ci === "string" ? d.stats.ci : null;
+    opts.push({ key: d.id, name: d.name, sub: (d.cmds || []).join(" + ") + (d.id === deckId ? " · abierto en Analizar" : ""), art: d.stats && d.stats.art,
+      has: names.has(key) || names.has(front), off: ci !== null && (d.cmds || []).length > 0 && !A.subsetCI(c.ci, ci), total: (d.stats && d.stats.total) || 0 });
+  }
+  if (!opts.length) return `<p class="muted small" style="margin:0">Aún no tienes mazos guardados. Guarda uno en <a href="#mazos">Mis mazos</a> (o analiza uno) para añadirle cartas desde aquí.</p>`;
+  return `<div class="eyebrow">Añadir «${e(c.name)}» a…</div><div class="addopts">${opts.map(o => `<button class="addopt" data-addtodeck="${e(o.key)}"${o.has || o.off ? " disabled" : ""}>
+      <span class="art"${o.art ? ` style="background-image:url('${e(o.art)}')"` : ""}></span>
+      <span class="nm"><b>${e(o.name)}</b><small>${e(o.sub)}</small></span>
+      <span class="st${o.has ? " ok" : o.off ? " no" : ""}">${o.has ? "✓ Ya está" : o.off ? "Fuera de sus colores" : `${o.total} → ${o.total + 1}`}</span></button>`).join("")}</div>`;
+}
 zoom.addEventListener("click", e => {
   if (e.target === zoom || e.target.closest("[data-close]")) { zoom.hidden = true; return; }
   const a = e.target.closest("[data-addz]");
-  if (a) { const c = SF.cached(a.dataset.addz); if (c) { addToDeck(c); syncText(); render(); toast(c.name + " añadida"); } zoom.hidden = true; }
+  if (a) { const c = SF.cached(a.dataset.addz); if (c) { addToDeck(c); syncText(); render(); toast(c.name + " añadida"); } zoom.hidden = true; return; }
+  // Favorita: marcar o quitar.
+  const f = e.target.closest("[data-favz]");
+  if (f) { const on = Favs.toggle(f.dataset.favz); f.setAttribute("aria-pressed", String(on)); f.textContent = on ? "★ En favoritas" : "☆ Favorita"; toast(on ? "Guardada en favoritas" : "Quitada de favoritas"); return; }
+  // Abrir o cerrar la lista de mazos.
+  const t = e.target.closest("[data-addto]");
+  if (t) { const box = zoom.querySelector(".addto"), c = SF.cached(t.dataset.addto); if (!box || !c) return;
+    box.hidden = !box.hidden; t.setAttribute("aria-expanded", String(!box.hidden)); if (!box.hidden) { box.innerHTML = addToHTML(c); box.scrollIntoView({ block: "nearest" }); } return; }
+  // Añadir al mazo elegido.
+  const o = e.target.closest("[data-addtodeck]");
+  if (o && !o.disabled) {
+    const name = zoom.querySelector("[data-addto]").dataset.addto, c = SF.cached(name); if (!c) return;
+    const id = o.dataset.addtodeck;
+    if (id === "analyze") { addToDeck(c); syncText(); render(); toast(`${c.name} añadida al mazo de Analizar`); }
+    else {
+      const d = Decks.get(id); if (!d) return;
+      let ok;
+      // Si es el que está abierto en Analizar, se añade ahí y se guarda tal cual (así los dos quedan iguales).
+      if (id === deckId && deck.cmds.length) { addToDeck(c); ok = !!Decks.upsert({ id, name: d.name, cmds: deck.cmds, cards: deck.cards, note: `Añadida: ${c.name}` }); syncText(); render(); }
+      else ok = Decks.addCard(id, c.name, { usd: c.usd, eur: c.eur });
+      if (!ok) { toast("No se pudo guardar el mazo"); return; }
+      toast(`${c.name} añadida a «${d.name}»`);
+    }
+    zoom.querySelector(".addto").innerHTML = addToHTML(c);
+  }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !zoom.hidden) zoom.hidden = true; });
 document.addEventListener("click", e => {
@@ -1443,7 +1490,7 @@ function askName(title, value, label = "Nombre del mazo") {
 /* ---------- navegación ---------- */
 let cmdsLoaded = false;
 function route() {
-  const views = ["analizar", "construir", "guiado", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias"];
+  const views = ["analizar", "construir", "guiado", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias"];
   const h = location.hash.slice(1);
   // Enlace de un mazo compartido: #compartido/<id>
   const shared = /^compartido\/([0-9a-f-]{36})$/i.exec(h);
@@ -1471,6 +1518,7 @@ function route() {
   if (v === "construir" && !cmdsLoaded) { cmdsLoaded = true; renderNewCommanders(); }
   if (v === "construir") { const has = Owned.hasCollection(); $("#bOwned").value = has ? Owned.getMode() : ""; $("#bOwned").disabled = !has; $("#bOwnedNote").hidden = has; }
   if (v === "guiado") showGuided();
+  if (v === "buscar") showFinder();
   if (v === "mazos") { setMazosTab(h === "comunidad" ? "comm" : "mine"); renderCloud(); }
 }
 window.addEventListener("hashchange", route);
@@ -1553,6 +1601,7 @@ initCompare({
 });
 initCollection({ esc, toast, attachAC, thinking, pipsHTML, getDeck: () => deck, onChange: () => { renderColDeck(); if (!$("#view-mazos").hidden) renderDecks(); } });
 
+initFinder({ esc, thinking, aiReady });
 initGuided({
   esc, manaHTML, pipsHTML, toast, attachAC, thinking, cmdQuery, aiReady,
   onAnalyze: (cmds, cards, id) => loadBuilt(cmds, cards, '<p class="muted" style="margin:0">Mazo montado paso a paso. Usa «Optimizar con IA» para afinar la sinergia.</p>', id),

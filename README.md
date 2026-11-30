@@ -30,7 +30,7 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ## Qué puedes hacer
 
-La web tiene siete pestañas. Arriba a la derecha eliges la moneda de los precios: **$ USD** (TCGplayer) o **€ EUR** (Cardmarket); se recuerda en el navegador.
+La web tiene ocho pestañas. Arriba a la derecha eliges la moneda de los precios: **$ USD** (TCGplayer) o **€ EUR** (Cardmarket); se recuerda en el navegador.
 
 ### Sinergia con el comandante (en toda la web)
 
@@ -112,6 +112,17 @@ Un constructor guiado:
 Arriba ves siempre las cartas que llevas (de 100), el precio, el coste medio, el bracket y los Game Changers; a la derecha, tu mazo por categorías y la curva. El borrador se guarda solo. Con **Analizar mazo** pasas a la pestaña Analizar, con **Guardar en Mis mazos** lo guardas y con **+ Nuevo mazo** vuelves a elegir comandante para empezar otro (si el actual tiene cambios sin guardar, te ofrece guardarlo antes).
 
 También sirve para **editar mazos que ya tienes**: desde Analizar o desde Mis mazos, pulsa «Editar paso a paso» y se abre en el primer paso incompleto.
+
+### Buscador
+
+Un buscador de cartas aparte, que no mira ningún mazo (`#buscar`). Pides las cartas en español, como se lo dirías a un amigo, y salen ordenadas por lo que más se juega en Commander (o por precio, coste o novedad).
+
+- **Qué entiende** (sin IA, `js/nlsearch.js`): colores sueltos (rojo, azul…), gremios y clanes (Gruul, Dimir, Esper, Jund…; busca cartas que caben en un mazo de esos colores), «mono»; tipos (criatura, artefacto, instantáneo…) y tribus (elfos, zombis, dragones…); coste («barata», «de coste 2», «por 3 o menos»), precio («menos de 2 €»), fuerza; y lo que hace la carta: barridos (de artefactos, encantamientos, criaturas o cementerios), mill (a un oponente o a toda la mesa), ping y daño, drenar, robo, tutores, contrahechizos, descarte, wheel, ramp, buscar tierras, tesoros, fichas, reanimar, recuperar del cementerio, blink, sacrificar, «cuando muere», contadores +1/+1, proliferar, combate adicional, robar el control, copiar hechizos, clonar, enderezar, duplicar, «al entrar», removal, ganar vida, protección, vuela, prisa, arrollar y toque mortal. También acepta sintaxis de Scryfall tal cual (`o:"draw a card" t:instant`).
+- Enseña **qué ha entendido** en pastillas (colores, «Hace…», tipo, coste) y las palabras que no ha entendido. La búsqueda de Scryfall se puede ver y editar a mano, o abrir en Scryfall.
+- **Afinar con IA** (si tienes la IA): Claude lee la petición y escribe la búsqueda; sale su explicación.
+- Hay ejemplos para pulsar y un interruptor «Solo legales en Commander».
+- **Favoritas**: en la ficha de cualquier carta (aquí o en cualquier parte de la web), «☆ Favorita» la guarda; salen en la pestaña «★ Favoritas» del buscador. Se guardan en este navegador.
+- **Añadir a un mazo**: en la ficha, «Añadir a un mazo ▾» lista tus mazos de «Mis mazos» (y el de Analizar si no está guardado) y la añade con un clic. Avisa si ya está o si se sale de los colores del comandante; la versión anterior queda en el historial del mazo.
 
 ### Mis mazos
 
@@ -372,6 +383,9 @@ index.html            la página (todas las pestañas)
 css/styles.css        estilos (tema oscuro y claro según el sistema)
 js/app.js             interfaz: Analizar, Construir, Mis mazos, Probar mano
 js/guided.js          constructor «Paso a paso»
+js/finder.js          pestaña «Buscador»: buscar cartas pidiéndolas en español, favoritas
+js/nlsearch.js        traduce la petición en español a una búsqueda de Scryfall (sin IA)
+js/favs.js            cartas favoritas (en el navegador)
 js/analysis.js        lectura de listas, estadísticas, bracket y generador automático
 js/scryfall.js        acceso a la API de Scryfall (con pausa entre peticiones y caché)
 js/ai.js              cliente de /api/claude (respuesta en streaming)
