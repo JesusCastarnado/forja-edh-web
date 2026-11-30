@@ -53,7 +53,7 @@ Pegas la lista de tu mazo (de Moxfield, Archidekt, ManaBox o cualquier texto «1
 - **Precio** aproximado del mazo (en dólares o en euros).
 - **Combos** (de Commander Spellbook): los que el mazo ya tiene completos, con los pasos para hacerlos, y los que se quedan **a una carta**, con un botón para añadirla. Los combos infinitos de dos cartas cuentan para el bracket (B3 como mínimo; B4 si Spellbook los marca como *Ruthless*).
 - **Tu colección**: cuántas cartas del mazo tienes, cuántas te faltan y cuánto cuestan, con «Copiar lista de la compra» y «Añadir a la lista de deseos».
-- Vista de **lista** o **visual** con las imágenes. Al pasar el ratón ves la carta y al pulsarla, su ficha.
+- Vista de **lista** o **visual** con las imágenes. Al pasar el ratón ves la carta y al pulsarla, su ficha. En las dos se pueden quitar cartas: con la «×» de la fila en la lista, o con la «×» que sale en la esquina de cada carta en la visual (en el móvil se ve siempre).
 
 Además:
 
@@ -98,7 +98,7 @@ Un constructor guiado:
    | Plan del comandante | 23 (22 con dos comandantes) |
    | Tierras | 36 |
 
-   En cada paso salen sugerencias en tus colores. Un clic añade la carta y otro la quita. Las que encajan con el texto de tu comandante llevan la etiqueta **Sinergia**.
+   En cada paso salen sugerencias en tus colores. Un clic añade la carta y otro la quita. Las que ya tienes en el mazo de ese paso salen las primeras («En tu mazo»), aunque no estén entre las sugerencias, para quitarlas rápido; si quitas una, se queda en su sitio hasta que cambies de paso, por si quieres volver a ponerla. Las que encajan con el texto de tu comandante llevan la etiqueta **Sinergia**.
 3. **Modo libre**: busca cualquier carta en tu identidad de color (por nombre, tipo o con la sintaxis de Scryfall).
    - **Filtro por tipo** (en cada paso y en el modo libre): encima de las cartas, unas píldoras con icono para criatura, artefacto, encantamiento, instantáneo, conjuro, planeswalker, tierra y batalla, cada una con cuántas cartas hay de ese tipo. Se pueden marcar varias (sale la carta si es de cualquiera de ellas; una criatura artefacto cuenta en las dos); «Todas» quita el filtro. Solo salen los tipos que hay en ese paso y la elección se recuerda. En el móvil es una fila que se desliza.
 4. **Completar con básicas**: rellena las tierras que faltan según tus símbolos de maná.

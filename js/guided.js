@@ -203,7 +203,24 @@ function stepListAll() {
   return st.pool.filter(k === "plan" ? (c => nonland(c) && catOf(c) === "plan") : is[k]);
 }
 // Con los filtros de precio y colección, pero aún sin el de tipo (para contar cuántas hay de cada tipo).
-function stepListNoType() { const all = stepListAll(); return all && ownFirst(all.filter(c => priceOk(c) && ownOk(c))); }
+// Las cartas que ya están en el mazo van delante (para quitarlas rápido), aunque no estén entre las
+// sugerencias ni pasen el filtro de precio o de colección: ya las has elegido tú.
+// El orden se fija al entrar en el paso: si quitas una, se queda en su sitio (por si quieres volver a ponerla).
+let front = null; // { view, list, cards }
+function stepListNoType() {
+  const all = stepListAll(); if (!all) return null;
+  const view = st.mode + ":" + st.step, src = st.mode === "free" ? (st.freeList || st.pool) : st.pool;
+  if (!front || front.view !== view || front.list !== src) {
+    const inDeck = c => st.cards.has(A.key(c));
+    let mine;
+    if (st.mode === "free") mine = all.filter(inDeck); // en el modo libre, las de la búsqueda que ya tienes
+    else { const k = STEPS[st.step].k, fits = k === "plan" ? (c => nonland(c) && catOf(c) === "plan") : is[k];
+      mine = entries().map(e => e.c).filter(fits).sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name)); }
+    front = { view, list: src, cards: mine };
+  }
+  const mine = front.cards, mineKeys = new Set(mine.map(A.key));
+  return [...mine, ...ownFirst(all.filter(c => !mineKeys.has(A.key(c)) && priceOk(c) && ownOk(c)))];
+}
 function stepList() { const l = stepListNoType(); return l && l.filter(typeOk); }
 function renderOwnedNote() {
   const note = $("#gOwnedNote"), sel = $("#gOwned"), has = Owned.hasCollection();
@@ -265,6 +282,7 @@ function chooseCmd(c) {
 
 /* ---------- 2. construir ---------- */
 function startBuild() {
+  front = null; // otro mazo: se vuelve a calcular qué cartas tuyas van delante
   st.words = synWords(st.cmds); st.synMemo = new Map(); st.shown = 30; st.freeList = null;
   $("#gPick").hidden = true; $("#gBuild").hidden = false;
   renderCmdPanel(); renderHead(); renderAll();
@@ -338,7 +356,10 @@ function renderGrid() {
   if (!list) { grid.innerHTML = H.thinking("Buscando las cartas más jugadas en tus colores…"); $("#gMore").hidden = true; return; }
   const typesHid = st.types.size && !list.length && stepListNoType().length;
   const typeNames = [...st.types].map(k => TYPES.find(t => t.k === k).label.toLowerCase()).join(" ni de tipo ");
-  grid.innerHTML = list.slice(0, st.shown).map(c => tile(c, "pick")).join("")
+  // Separadores: primero «En tu mazo» (las que ya tienes en este paso) y luego «Sugerencias».
+  const mineKeys = new Set((front ? front.cards : []).map(A.key)), nMine = list.filter(c => mineKeys.has(A.key(c))).length;
+  const sep = (t, n) => `<p class="gsep"><span>${t}</span>${n != null ? `<b>${n}</b>` : ""}</p>`;
+  grid.innerHTML = list.slice(0, st.shown).map((c, i) => (nMine && i === 0 ? sep("En tu mazo", list.slice(0, nMine).filter(x => st.cards.has(A.key(x))).length) : "") + (nMine && i === nMine ? sep("Sugerencias") : "") + tile(c, "pick")).join("")
     || (typesHid ? `<p class="muted">Ninguna carta de este paso es de tipo ${typeNames}. <button class="linkbtn" data-gtype="">Ver todas</button></p>` : "")
     || `<p class="muted">${ownMode() === "only" && stepListAll().length ? "No tienes ninguna carta de este paso en tu colección (en tus colores). Cambia «Mi colección» a «Primero las que tengo» para ver otras." : st.maxPrice && stepListAll().length ? `Ninguna carta de este paso cuesta ${money(st.maxPrice, 2)} o menos. Sube el precio máximo en «Filtrar».` : st.mode === "free" ? "Sin resultados." : "No hay sugerencias para este paso en tus colores. Prueba el modo libre."}</p>`;
   $("#gMore").hidden = list.length <= st.shown;
@@ -632,6 +653,9 @@ export function initGuided(helpers) {
     const on = toggle(c);
     b.closest(".gcard").classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     b.setAttribute("aria-label", (on ? "Quitar " : "Añadir ") + c.name);
+    // El contador de «En tu mazo» (las de arriba que siguen en el mazo).
+    const sep = $("#gGrid .gsep b");
+    if (sep && front) sep.textContent = front.cards.filter(x => st.cards.has(A.key(x)) && typeOk(x)).length;
   });
   $("#gMore").onclick = () => { st.shown += 30; renderGrid(); };
   $("#gTargetsNote").addEventListener("click", e => {

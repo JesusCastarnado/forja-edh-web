@@ -107,6 +107,16 @@ textarea{font-family:var(--f-mono);font-size:13px;resize:vertical;min-height:150
 .vcard img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
 .vcard .qb{position:absolute;right:4px;top:4px;background:var(--accent);color:var(--accent-ink);font-family:var(--f-mono);font-size:12px;border-radius:999px;padding:0 7px}
 .vcard.bad{outline:2px solid var(--bad)}
+/* Analizar (vista visual): botón «×» para quitar la carta; aparece al pasar el ratón (siempre en pantallas táctiles) */
+.vwrap{position:relative;min-width:0}
+.vwrap .vcard{width:100%}
+.vx{position:absolute;left:5px;top:5px;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+  background:rgba(12,14,13,.82);color:#fff;font-size:17px;line-height:1;display:grid;place-items:center;cursor:pointer;
+  opacity:0;transform:scale(.85);transition:opacity .12s,transform .12s,background .12s;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.vwrap:hover .vx,.vx:focus-visible{opacity:1;transform:none}
+.vx:hover{background:var(--bad);border-color:var(--bad)}
+@media (hover:none){.vx{opacity:.9;transform:none}}
+@media (prefers-reduced-motion:reduce){.vx{transition:none}}
 .noimg{display:grid;place-items:center;height:100%;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:12px;text-align:center}
 
 .cost{display:inline-flex;gap:2px;flex-wrap:nowrap}
@@ -254,6 +264,12 @@ dialog::backdrop{background:rgb(0 0 0 / .6)}
   .gtypes::-webkit-scrollbar{display:none}
   .gtype{flex:none}
 }
+
+/* Separadores de la rejilla del Paso a paso: «En tu mazo» y «Sugerencias» */
+.gsep{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:2px 0 -4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.gsep::after{content:"";flex:1;height:1px;background:var(--line)}
+.gsep b{font-family:var(--f-mono);font-weight:500;letter-spacing:0;padding:0 6px;border-radius:999px;background:var(--raise)}
+.gsep:not(:first-child){margin-top:10px}
 
 /* tarjetas de carta seleccionables */
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
