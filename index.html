@@ -20,28 +20,47 @@
 <meta name="apple-mobile-web-app-title" content="Forja EDH">
 </head>
 <body>
+<!-- Cabecera en una fila: logo · pestañas (lo menos usado en «Más») · Jugar, novedades y el menú de tu cuenta -->
 <header class="top wrap">
-  <div class="brand"><h1>Forja <span>EDH</span></h1><small>Constructor y analizador de mazos de Commander</small></div>
-  <div class="row">
-    <nav class="tabs" aria-label="Secciones">
-      <a href="#analizar" data-view="analizar">Analizar</a>
-      <a href="#construir" data-view="construir">Construir</a>
-      <a href="#guiado" data-view="guiado">Paso a paso</a>
-      <a href="#buscar" data-view="buscar">Buscador</a>
-      <a href="#mazos" data-view="mazos">Mis mazos</a>
-      <a href="#comparar" data-view="comparar">Comparar</a>
-      <a href="#coleccion" data-view="coleccion">Colección</a>
-      <a href="#mano" data-view="mano">Probar mano</a>
-    </nav>
+  <a class="brand" href="#analizar" title="Forja EDH: constructor y analizador de mazos de Commander"><h1>Forja <span>EDH</span></h1></a>
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#analizar" data-view="analizar">Analizar</a>
+    <a href="#guiado" data-view="construir" id="tabBuild">Construir</a>
+    <a href="#buscar" data-view="buscar">Buscador</a>
+    <a href="#mazos" data-view="mazos">Mis mazos</a>
+    <a href="#coleccion" data-view="coleccion">Colección</a>
+    <!-- En el móvil las pestañas se deslizan y estas dos van en la fila; en el ordenador, dentro de «Más» -->
+    <a href="#comparar" data-view="comparar" class="tx">Comparar</a>
+    <a href="#mano" data-view="mano" class="tx">Probar mano</a>
+    <div class="tmore">
+      <button type="button" class="tmorebtn" id="tabMore" aria-haspopup="menu" aria-expanded="false">Más <span aria-hidden="true">▾</span></button>
+      <div class="hmenu tmenu" id="tabMoreMenu" role="menu" hidden>
+        <a href="#comparar" data-view="comparar" role="menuitem">Comparar mazos</a>
+        <a href="#mano" data-view="mano" role="menuitem">Probar mano</a>
+      </div>
+    </div>
+  </nav>
+  <div class="hright">
     <a class="btn sm primary playbtn" href="jugar.html" title="Partidas online con tus mazos">Jugar</a>
     <button class="btn sm primary" id="btnInstall" hidden title="Instalar Forja EDH como app">Instalar app</button>
-    <a class="btn sm newsbtn" href="#admin" id="btnAdmin" hidden title="Solo tú ves esto">Admin</a>
-    <button class="btn sm bizumbtn" id="btnBizum" hidden title="Invítame a un café (Bizum o PayPal)">☕ Apoyar</button>
-    <a class="btn sm newsbtn" href="#sugerencias" id="btnFeedback" title="Ideas y fallos: cuéntanos qué mejorar">Sugerencias</a>
-    <a class="btn sm newsbtn" href="#novedades" id="btnNews" title="Lo último que se ha añadido">Novedades<span class="nbadge" id="newsBadge" hidden></span></a>
-    <button class="btn sm acctbtn" id="btnAccount" hidden title="Tu cuenta">Entrar</button>
-    <select id="currency" class="cursel" aria-label="Moneda de los precios" title="Moneda de los precios"><option value="usd">$ USD</option><option value="eur">€ EUR</option></select>
-    <button class="btn sm" id="btnPass" hidden>Clave IA</button>
+    <a class="iconbtn" href="#novedades" id="btnNews" title="Novedades: lo último que se ha añadido" aria-label="Novedades">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>
+      <span class="nbadge" id="newsBadge" hidden></span></a>
+    <div class="acct">
+      <button class="btn sm acctbtn" id="btnAccount" aria-haspopup="menu" aria-expanded="false" title="Tu cuenta y ajustes">Invitado</button>
+      <div class="hmenu acctmenu" id="acctMenu" role="menu" hidden>
+        <div class="amhead" id="acctHead"></div>
+        <button type="button" class="amitem amstrong" id="acctLogin" role="menuitem">Iniciar sesión</button>
+        <label class="amitem amrow" for="currency">Moneda
+          <select id="currency" class="cursel" aria-label="Moneda de los precios"><option value="usd">$ USD</option><option value="eur">€ EUR</option></select></label>
+        <hr>
+        <a class="amitem" href="#sugerencias" id="btnFeedback" role="menuitem">Sugerencias y fallos</a>
+        <button type="button" class="amitem" id="btnBizum" role="menuitem" hidden>☕ Apoyar Forja EDH</button>
+        <a class="amitem" href="#novedades" role="menuitem">Novedades</a>
+        <a class="amitem" href="#admin" id="btnAdmin" role="menuitem" hidden>Admin</a>
+        <button type="button" class="amitem" id="btnPass" role="menuitem" hidden>Clave de la IA</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -50,7 +69,7 @@
 <section id="view-analizar">
   <div class="hero">
     <h2>Tu mazo, leído carta a carta.</h2>
-    <p>Pega tu lista de Moxfield, Archidekt, ManaBox o cualquier texto «1 Nombre». Buscamos cada carta en Scryfall y calculamos curva, categorías y bracket. Después te decimos qué cortar y qué añadir según cómo lo quieras jugar.</p>
+    <p>Pega tu lista (Moxfield, Archidekt, ManaBox…) y te decimos su curva, esqueleto y bracket, y qué cortar o añadir.</p>
   </div>
 
   <div class="import panel">
@@ -137,9 +156,10 @@
 
 <!-- ===================== CONSTRUIR ===================== -->
 <section id="view-construir" hidden>
+  <div class="modesw seg" aria-label="Cómo quieres construir"><a class="btn sm" href="#guiado" data-buildmode="guiado">Paso a paso</a><a class="btn sm" href="#construir" data-buildmode="construir">Automático</a></div>
   <div class="hero">
     <h2>Empieza por el comandante.</h2>
-    <p>Elige comandante, tema y nivel de poder. La IA arma las 99 teniendo en cuenta las cartas nuevas, y nosotros comprobamos identidad de color, legalidad y el esqueleto de tierras, ramp, robo e interacción.</p>
+    <p>Elige comandante, tema y presupuesto, y genera las 99 de golpe, con o sin IA.</p>
   </div>
   <div class="build">
     <div class="panel form">
@@ -175,10 +195,11 @@
 
 <!-- ===================== PASO A PASO ===================== -->
 <section id="view-guiado" hidden>
+  <div class="modesw seg" aria-label="Cómo quieres construir"><a class="btn sm" href="#guiado" data-buildmode="guiado">Paso a paso</a><a class="btn sm" href="#construir" data-buildmode="construir">Automático</a></div>
   <div id="gPick">
     <div class="hero">
       <h2>Elige tu comandante.</h2>
-      <p>Busca una criatura legendaria o empieza por una de las más jugadas. Después montamos el mazo paso a paso: aceleración, robo, interacción, el plan del comandante y las tierras.</p>
+      <p>Busca uno o empieza por los más jugados. Después montas el mazo categoría a categoría.</p>
     </div>
     <div class="ac gsearch"><input type="text" id="gCmdSearch" autocomplete="off" placeholder="Ej.: Lathril, Blade of the Elves" aria-label="Buscar comandante"></div>
     <div class="gchoose">
@@ -255,11 +276,11 @@
 <section id="view-mazos" hidden>
   <div class="hero" id="mineHero">
     <h2>Mis mazos.</h2>
-    <p>Los mazos que guardas desde Analizar o Paso a paso. Se guardan en este navegador y, si entras con tu cuenta, también en la nube para tenerlos en cualquier dispositivo. Con «Publicar» los compartes con la comunidad para que otros jugadores te sugieran cambios.</p>
+    <p>Tus mazos guardados. Con la sesión iniciada, en todos tus dispositivos.</p>
   </div>
   <div class="hero" id="commHero" hidden>
     <h2>Comunidad.</h2>
-    <p>Los mazos que han publicado otros jugadores. Ábrelos para verlos carta a carta, márcales qué quitarías y qué añadirías, y su dueño recibirá tus sugerencias. No hace falta cuenta para mirar ni para sugerir.</p>
+    <p>Mazos de otros jugadores: ábrelos y sugiéreles cambios, sin necesidad de cuenta.</p>
   </div>
   <div class="seg mtabs" role="tablist" aria-label="Mazos">
     <a class="btn" href="#mazos" role="tab" data-mtab="mine" aria-selected="true">Mis mazos</a>
@@ -315,7 +336,7 @@
 <section id="view-comparar" hidden>
   <div class="hero">
     <h2>Mazo contra mazo.</h2>
-    <p>Elige dos de tus mazos o pega dos listas y mira qué cambia: cartas que solo están en uno, cartas en común, curva, esqueleto, precio y bracket.</p>
+    <p>Dos mazos frente a frente: cartas, curva, esqueleto, precio y bracket.</p>
   </div>
   <div class="cmpin">
     <div class="panel cmpside" style="--k:var(--accent)">
@@ -339,7 +360,7 @@
 <section id="view-coleccion" hidden>
   <div class="hero">
     <h2>Lo que tienes y lo que buscas.</h2>
-    <p>Marca las cartas que tienes físicamente. En Analizar verás cuántas te faltan de cada mazo, cuánto cuestan y la lista de la compra. Si entras con tu cuenta en «Mis mazos», la colección también se guarda en la nube.</p>
+    <p>Marca las cartas que tienes y verás en cada mazo cuáles te faltan y cuánto cuestan.</p>
   </div>
   <div class="panel colstats" id="colStats"></div>
   <div class="colgrid">
@@ -385,8 +406,8 @@
 <!-- ===================== BUSCADOR ===================== -->
 <section id="view-buscar" hidden>
   <div class="hero">
-    <h2>Pide las cartas como se lo pedirías a un amigo.</h2>
-    <p>Escribe en español qué buscas: colores (o un gremio, como Gruul o Dimir), qué tiene que hacer la carta, el tipo o lo que cueste. Te las enseñamos ordenadas por lo que más se juega en Commander. No mira ningún mazo: es un buscador aparte.</p>
+    <h2>Pide cartas como a un amigo.</h2>
+    <p>Escribe en español qué buscas: colores o gremio, qué hace la carta, tipo o coste.</p>
   </div>
   <div class="panel sfpanel">
     <form class="sfbar" id="sfForm" autocomplete="off">
@@ -464,7 +485,7 @@
 <section id="view-mano" hidden>
   <div class="hero">
     <h2>Roba siete y juega.</h2>
-    <p>Prueba manos con la regla de mulligan de Commander (el primero es gratis) y juega los primeros turnos en solitario: baja tierras, lanza hechizos con el maná que tienes y comprueba si el mazo arranca. O simula mil partidas de golpe.</p>
+    <p>Roba siete, haz mulligan y juega los primeros turnos en solitario, o simula mil partidas.</p>
   </div>
   <div class="panel gfpanel">
     <div class="row">

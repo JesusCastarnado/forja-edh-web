@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 49, fecha: "2026-11-30", titulo: "Una web más ordenada", ir: "",
+    texto: "La cabecera cabe en una sola fila: Analizar, Construir, Buscador, Mis mazos y Colección, y en «Más» Comparar y Probar mano. Paso a paso y el generador automático están juntos en «Construir». La campana te avisa de las novedades, y en el menú de tu cuenta tienes la moneda, Sugerencias y Apoyar." },
   { id: 48, fecha: "2026-11-30", titulo: "Inicia sesión (o sigue como invitado)", ir: "",
     texto: "Arriba hay un botón «Entrar» con tu cuenta: entra con GitHub o con un enlace a tu email, o sigue como invitado. Con sesión, tus mazos, tu colección y ahora también tus cartas favoritas se guardan en la nube y te salen en todos tus dispositivos." },
   { id: 47, fecha: "2026-11-30", titulo: "Buscador de cartas en español", ir: "#buscar",

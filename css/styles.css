@@ -301,7 +301,10 @@ dialog.logindlg{width:min(420px,94vw);padding:24px;border-radius:16px}
 .sfico{flex:none;color:var(--muted)}
 .sfbar input{flex:1;min-width:0;border:0;background:none;font-size:18px;padding:8px 0;outline:none;box-shadow:none}
 .sfbar .btn{padding:10px 18px}
-.sfex{display:flex;flex-wrap:wrap;gap:6px}
+.sfex{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sfextitle{font-size:12px;color:var(--muted);margin-right:2px}
+.sfmore{font:inherit;font-size:13px;background:none;border:0;color:var(--accent);cursor:pointer;padding:4px 6px}
+.sfchip[hidden]{display:none}
 .sfchip{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;border:1px dashed var(--line);background:none;color:var(--muted);cursor:pointer;transition:color .12s,border-color .12s}
 .sfchip:hover{color:var(--fg);border-color:var(--accent);border-style:solid}
 .sfopts{align-items:center;gap:14px}
@@ -672,21 +675,61 @@ header.top>.row{min-width:0;max-width:100%}
 .hchip.rem{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
 
 
-/* ---------- Cabecera en el móvil: más compacta ---------- */
+/* ---------- Cabecera en una fila: logo · pestañas · Jugar, novedades y menú de tu cuenta ---------- */
 nav.tabs a{white-space:nowrap}
-@media (max-width:700px){
-  header.top{gap:8px;padding-block:8px;justify-content:flex-start}
-  .brand small{display:none}
-  .brand h1{font-size:22px}
-  .brand{margin-right:auto}
-  header.top>.row{display:contents}
-  header.top>.row>*{order:1}
-  header.top nav.tabs{order:2;flex:1 1 100%;overflow-x:auto;scrollbar-width:none;
-    -webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+header.top{flex-wrap:nowrap;gap:16px}
+a.brand{text-decoration:none;color:var(--fg);flex:none}
+.brand h1{font-size:23px}
+header.top nav.tabs{flex:0 1 auto;min-width:0;align-items:center}
+.tx{display:none}
+.tmore{position:relative;display:flex}
+.tmorebtn{font:inherit;font-size:14px;color:var(--muted);background:none;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.tmorebtn:hover,.tmorebtn[aria-expanded="true"]{color:var(--fg);background:var(--raise)}
+.tmorebtn.cur{color:var(--accent);font-weight:600}
+.hright{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.iconbtn{position:relative;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);text-decoration:none}
+.iconbtn:hover,.iconbtn[aria-current="page"]{color:var(--accent);border-color:var(--accent)}
+.iconbtn .nbadge{position:absolute;top:-5px;right:-6px;height:17px;min-width:17px;font-size:10px}
+.acct{position:relative}
+.acctbtn .car{font-size:10px;color:var(--muted)}
+/* Menús desplegables de la cabecera */
+.hmenu{position:absolute;top:calc(100% + 8px);right:0;z-index:30;display:grid;gap:2px;min-width:220px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.tmenu{left:0;right:auto;min-width:180px}
+.hmenu[hidden]{display:none}
+.hmenu a,.amitem{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:14px;color:var(--fg);background:none;border:0;border-radius:8px;padding:8px 10px;text-decoration:none;cursor:pointer}
+.hmenu a:hover,.amitem:hover{background:var(--raise)}
+.hmenu a[aria-current="page"]{color:var(--accent)}
+.hmenu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.amhead{display:grid;gap:2px;padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.amhead span{font-size:12px;color:var(--muted)}
+.amstrong{background:var(--accent);color:var(--accent-ink);font-weight:600;justify-content:center}
+.amstrong:hover{background:var(--accent);filter:brightness(1.08)}
+.amrow{justify-content:space-between;cursor:default}
+.amrow .cursel{width:96px;flex:none}
+.amrow:hover{background:none}
+.amitem[hidden],.hmenu a[hidden]{display:none}
+/* «Construir»: interruptor Paso a paso / Automático */
+.modesw{margin-top:18px}
+.modesw .btn[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* Cabeceras de página más compactas */
+.hero{padding-block:18px 12px}
+.hero h2{font-size:clamp(26px,3.4vw,36px)}
+/* Tablet y móvil: dos filas (logo y botones arriba; pestañas deslizables debajo, con Comparar y Probar mano en la fila) */
+@media (max-width:980px){
+  header.top{flex-wrap:wrap;gap:8px 12px;padding-block:10px}
+  header.top nav.tabs{order:3;flex:1 1 100%;overflow-x:auto;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
   header.top nav.tabs::-webkit-scrollbar{display:none}
+  .tx{display:inline}
+  .tmore{display:none}
+}
+@media (max-width:700px){
+  .brand h1{font-size:21px}
   nav.tabs a{padding:6px 12px}
   header.top .btn.sm{padding:4px 9px}
+  .acctbtn .an{max-width:80px}
 }
+@media (max-width:420px){ .acctbtn .an{display:none} }
 @media (max-width:520px){
   .hand{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .ggrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

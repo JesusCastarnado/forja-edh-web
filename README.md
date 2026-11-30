@@ -30,7 +30,7 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ## Qué puedes hacer
 
-La web tiene ocho pestañas. Arriba a la derecha eliges la moneda de los precios: **$ USD** (TCGplayer) o **€ EUR** (Cardmarket); se recuerda en el navegador.
+La cabecera va en una sola fila: **Analizar**, **Construir** (con dos modos: *Paso a paso* y *Automático*; recuerda el último que usaste), **Buscador**, **Mis mazos**, **Colección** y **Más** (Comparar y Probar mano). A la derecha: **Jugar**, la **campana** de novedades (con las que no has visto) y el **menú de tu cuenta** («Invitado» o tu nombre), donde están iniciar sesión, la moneda de los precios (**$ USD** de TCGplayer o **€ EUR** de Cardmarket; se recuerda), Sugerencias, Apoyar y Admin. En el móvil y la tablet, las pestañas se deslizan en una segunda fila (con Comparar y Probar mano a la vista). Los enlaces de siempre (`#guiado`, `#comparar`…) siguen funcionando.
 
 ### Sinergia con el comandante (en toda la web)
 
