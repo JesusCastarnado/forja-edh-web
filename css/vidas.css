@@ -55,10 +55,8 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .flife{font-family:var(--f-display);font-size:min(46cqh,30cqw);line-height:1;text-shadow:0 3px 12px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
 .fdelta{position:absolute;top:22%;right:10%;font-family:var(--f-mono);font-size:min(10cqh,7cqw);font-weight:600;opacity:0;transition:opacity .2s;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .fdelta.on{opacity:1}
-.fmarks{font-size:min(5.5cqh,4cqw,15px);background:rgba(0,0,0,.4);padding:2px 10px;border-radius:999px;margin-top:4px}
 .fdead{font-size:min(6cqh,18px);font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:#a03a34;padding:2px 10px;border-radius:6px}
 .face.dead{filter:grayscale(.85) brightness(.7)}
-.fmore{position:absolute;right:8px;bottom:8px;z-index:3;width:min(13cqh,44px);height:min(13cqh,44px);border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-size:min(8cqh,22px);line-height:1;cursor:pointer}
 /* asa de seis puntos para cambiar de sitio */
 .fgrip{position:absolute;left:8px;top:8px;z-index:3;width:min(13cqh,44px);height:min(13cqh,44px);display:grid;place-items:center;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:rgba(255,255,255,.85);cursor:grab;touch-action:none}
 .fgrip:active{cursor:grabbing}
@@ -66,35 +64,21 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .lccell.dropto{outline:4px dashed #fff;outline-offset:-6px}
 .lcghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--pc);color:#fff;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.7)}
 /* mapa de la mesa: daño de comandante recibido de cada asiento («Tú» = el tuyo) */
-.fmap{position:absolute;left:8px;bottom:8px;z-index:3;width:var(--bw);height:var(--bh)}
+.fmap{position:absolute;right:8px;bottom:8px;z-index:3;width:var(--bw);height:var(--bh)}
 .fmapin{position:absolute;left:50%;top:50%;width:var(--mw);height:var(--mh);display:grid;gap:3px}
 .mc{display:grid;place-items:center;min-width:0;min-height:0;padding:0;border-radius:6px;cursor:pointer;color:#fff;font:600 var(--mf)/1 var(--f-mono);
   border:1px solid rgba(255,255,255,.55);background:color-mix(in srgb,var(--qc,#000) 55%,rgba(0,0,0,.55));-webkit-tap-highlight-color:transparent}
-.mc b{transform:rotate(var(--tr));font-weight:inherit}
+.fmap .mc b{transform:rotate(var(--tr));font-weight:inherit}
 .mc.me{background:rgba(0,0,0,.45);border-style:dashed;font-family:inherit;font-size:calc(var(--mf) * .8);color:rgba(255,255,255,.85)}
 .mc.sel{border:2px solid #fff;box-shadow:0 0 0 2px var(--qc),0 0 12px var(--qc)}
 .mc.lethal,.flife.lethal{color:#ff8a80}
+/* veneno e impuesto, abajo a la izquierda */
+.fcount{position:absolute;left:8px;bottom:8px;z-index:3;display:grid;gap:3px;width:calc(var(--mf) * 3.4)}
+.mc.ct{grid-auto-flow:column;justify-content:center;gap:4px;height:calc(var(--mf) * 2.2)}
+.mc.ct small{font-size:.7em;opacity:.85;font-family:var(--f-body, inherit)}
 /* en modo «daño de comandante» el panel se marca con el color de quien hace el daño */
 .face.cmdmode{box-shadow:inset 0 0 0 5px var(--sc)}
 .face.cmdmode .fname{background:color-mix(in srgb,var(--sc) 70%,#000);padding:2px 12px;border-radius:999px}
-/* contadores extra (dentro del panel, girados con él) */
-/* Se desplaza si no cabe (sin centrar en vertical, que cortaría la parte de arriba) y, si el panel es ancho,
-   pone las filas en dos columnas; en paneles bajos, los botones se encogen. */
-.fextra{position:absolute;inset:0;z-index:4;background:rgba(6,9,8,.94);overflow:auto;padding:10px;container-type:size}
-.fextra[hidden]{display:none}
-.xbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px 14px;width:min(100%,520px);margin:auto;min-height:100%;align-content:center}
-.xrow{display:grid;grid-template-columns:minmax(0,1fr) 36px 40px 36px;align-items:center;gap:6px;font-size:14px}
-.xrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.xrow b{text-align:center;font-family:var(--f-mono);font-size:18px}
-.xrow button,.xclose{height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:20px;cursor:pointer}
-.xsub{grid-column:1/-1;font-size:11px;color:rgba(255,255,255,.6);margin-top:2px}
-.xclose{grid-column:1/-1;font-size:15px;margin-top:4px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-@container (max-height:240px){
-  .xrow{grid-template-columns:minmax(0,1fr) 30px 34px 30px;font-size:12px}
-  .xrow button,.xclose{height:28px;font-size:16px;border-radius:8px}
-  .xrow b{font-size:15px}
-  .xsub{display:none}
-}
 /* ¿quién empieza? */
 .face.pick{outline:4px solid #fff;outline-offset:-4px}
 .face.chosen{outline:6px solid var(--accent);outline-offset:-6px;animation:lcpulse .6s ease-in-out 3}

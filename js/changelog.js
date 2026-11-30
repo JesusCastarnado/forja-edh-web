@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 53, fecha: "2026-11-30", titulo: "Contador de vidas: veneno e impuesto a la vista", ir: "vidas.html",
+    texto: "Ya no hace falta el botón «⋯»: el mapa del daño de comandante está abajo a la derecha de cada panel, y el veneno y el impuesto de comandante, abajo a la izquierda. Toca cualquiera de ellos y los botones grandes del panel lo suman o restan; toca «Tú» para volver a las vidas." },
   { id: 52, fecha: "2026-11-30", titulo: "Contador de vidas: daño de comandante en un mapa de la mesa", ir: "vidas.html",
     texto: "Cada panel tiene en una esquina la mesa en pequeño: cada casilla es un asiento con el daño de comandante que te ha hecho quien se sienta ahí («Tú» es el tuyo). Toca una casilla y los botones grandes del panel suman o quitan ese daño (también resta vidas); toca «Tú» para volver a las vidas." },
   { id: 51, fecha: "2026-11-30", titulo: "Contador de vidas: formas de mesa y cambiar de sitio", ir: "vidas.html",
