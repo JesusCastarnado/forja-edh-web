@@ -198,7 +198,8 @@ function render() {
     if (deck.cmds.length) html += `<div class="vgroup"><h4>Comandante</h4><div class="vgrid">${deck.cmds.map(c => vcard(c)).join("")}</div></div>`;
     for (const g of A.ORDER) { const arr = groups[g]; if (!arr) continue;
       arr.sort((a, b) => a.c.cmc - b.c.cmc || a.c.name.localeCompare(b.c.name));
-      html += `<div class="vgroup"><h4>${g} · ${arr.reduce((n, e) => n + e.q, 0)}</h4><div class="vgrid">${arr.map(e => vcard(e.c, e.q > 1 ? `<span class="qb">${e.q}</span>` : "", bad.has(e.c.name) ? "bad" : "")).join("")}</div></div>`; }
+      // Cada carta con su botón «×» para quitarla sin pasar a la vista de lista.
+      html += `<div class="vgroup"><h4>${g} · ${arr.reduce((n, e) => n + e.q, 0)}</h4><div class="vgrid">${arr.map(e => `<div class="vwrap">${vcard(e.c, e.q > 1 ? `<span class="qb">${e.q}</span>` : "", bad.has(e.c.name) ? "bad" : "")}<button class="vx" data-rm="${esc(e.c.name)}" title="Quitar ${esc(e.c.name)}${e.q > 1 ? " (una copia)" : ""}" aria-label="Quitar ${esc(e.c.name)}">×</button></div>`).join("")}</div></div>`; }
   } else {
     html = '<div class="groups">';
     if (deck.cmds.length) html += `<div class="group"><h4><span>Comandante</span><span>${deck.cmds.length}</span></h4>${deck.cmds.map(c => rowHTML(c, 1, false, true)).join("")}</div>`;
@@ -288,7 +289,7 @@ function rowHTML(c, q, bad, isCmd) {
 }
 $("#deckList").addEventListener("click", e => {
   const b = e.target.closest("[data-rm]"); if (!b) return;
-  const c = SF.cached(b.dataset.rm); if (c) { removeFromDeck(c); syncText(); render(); }
+  const c = SF.cached(b.dataset.rm); if (c) { removeFromDeck(c); syncText(); render(); if (viewMode === "visual") toast(`${c.name} quitada`); }
 });
 document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
   viewMode = b.dataset.mode; store.set("forja-view", viewMode);

@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 46, fecha: "2026-11-30", titulo: "Quita cartas más rápido", ir: "#guiado",
+    texto: "En Paso a paso, las cartas que ya tienes en el mazo salen las primeras en cada paso («En tu mazo»), para quitarlas de un clic; si quitas una por error, se queda en su sitio para volver a ponerla. Y en Analizar, en la vista visual, cada carta tiene una «×» para quitarla sin pasar a la vista de lista." },
   { id: 45, fecha: "2026-11-30", titulo: "Paso a paso: filtra por tipo de carta", ir: "#guiado",
     texto: "Encima de las sugerencias de cada paso hay ahora unas píldoras por tipo (criatura, artefacto, encantamiento, instantáneo, conjuro, planeswalker, tierra, batalla), con cuántas cartas hay de cada uno. Pulsa una o varias para ver solo esas; «Todas» las quita. Funciona también en el modo libre y se recuerda." },
   { id: 44, fecha: "2026-11-26", titulo: "Las fichas de tu mazo", ir: "#analizar",
