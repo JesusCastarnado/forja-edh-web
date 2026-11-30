@@ -72,6 +72,9 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .mc.me{background:rgba(0,0,0,.45);border-style:dashed;font-family:inherit;font-size:calc(var(--mf) * .8);color:rgba(255,255,255,.85)}
 .mc.sel{border:2px solid #fff;box-shadow:0 0 0 2px var(--qc),0 0 12px var(--qc)}
 .mc.lethal,.flife.lethal{color:#ff8a80}
+/* dos comandantes del mismo rival: la casilla se parte en dos */
+.mc2{display:flex;gap:2px;min-width:0;min-height:0}
+.mc2 .mc{flex:1;min-width:0;min-height:0}
 /* veneno e impuesto, abajo a la izquierda */
 .fcount{position:absolute;left:8px;bottom:8px;z-index:3;display:grid;gap:3px;width:calc(var(--mf) * 3.4)}
 .mc.ct{grid-auto-flow:column;justify-content:center;gap:4px;height:calc(var(--mf) * 2.2)}
@@ -92,5 +95,9 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .lcmbox .btn{width:100%;justify-content:center;text-align:center}
 .lcdice{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .lcdice .btn{padding-inline:4px;font-size:13px}
+.lclog{margin:0;padding:6px 8px 6px 26px;max-height:150px;overflow:auto;font-size:13px;line-height:1.35;color:var(--muted);background:var(--raise, rgba(255,255,255,.04));border-radius:10px}
+.lclog[hidden]{display:none}
+.lclog li.next{color:var(--fg);font-weight:600}
+.lctwo{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:var(--muted)}
 .lcroll{margin:0;text-align:center;font-family:var(--f-mono);font-size:18px;min-height:1.4em;color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.fdelta{transition:none}.face.chosen{animation:none}}

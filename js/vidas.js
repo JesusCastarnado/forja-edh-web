@@ -52,11 +52,21 @@ function seats() {
 }
 
 /* ---------- estado ---------- */
-const blank = (i, start) => ({ name: `Jugador ${i + 1}`, color: COLORS[i % COLORS.length], art: "", cmdName: "", life: start, poison: 0, tax: 0, cmd: {} });
+const blank = (i, start) => ({ name: `Jugador ${i + 1}`, color: COLORS[i % COLORS.length], art: "", cmdName: "", two: false, life: start, poison: 0, tax: 0, cmd: {} });
 let S = load() || { n: 4, start: 40, players: [0, 1, 2, 3].map(i => blank(i, 40)), started: false };
 function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v && Array.isArray(v.players) && v.players.length ? v : null; } catch { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
-const isDead = (p, i) => p.life <= 0 || p.poison >= 10 || Object.entries(p.cmd).some(([j, v]) => +j !== i && v >= 21);
+// El daño de comandante se guarda por comandante: p.cmd["3"] es el del jugador 3 y p.cmd["3b"] el de su segundo
+// comandante (partner o fondo). Solo cuenta el de los jugadores que siguen en la partida.
+const isDead = (p, i) => p.life <= 0 || p.poison >= 10 || Object.entries(p.cmd).some(([k, v]) => { const j = parseInt(k, 10); return j !== i && j < S.n && v >= 21; });
+// Juega con dos comandantes (partner, fondo…): marcado al preparar la partida o con «A + B» en el comandante.
+const twoCmd = p => !!(p.two || (p.cmdName || "").includes(" + "));
+// Nombre corto de un comandante del jugador q (b = el segundo): «Jugador 2» o, con partners, «Jugador 2 (Kraum)».
+function cmdLabel(q, b) {
+  const s = S.players[q]; if (!twoCmd(s)) return s.name;
+  const nm = (s.cmdName || "").split(" + ").map(x => x.trim()).filter(Boolean)[b ? 1 : 0];
+  return `${s.name} (${nm ? nm.split(",")[0] : b ? "comandante 2" : "comandante 1"})`;
+}
 
 /* ===================== preparar la partida ===================== */
 function renderSetup() {
@@ -73,7 +83,8 @@ function renderSetup() {
       <button class="lcdot" data-color="${i}" style="background:${esc(p.color)}" title="Cambiar color" aria-label="Cambiar el color de ${esc(p.name)}"></button>
       <input type="text" class="lcname" data-name="${i}" value="${esc(p.name)}" maxlength="20" aria-label="Nombre del jugador ${i + 1}">
       <div class="lccmd"><input type="text" data-cmd="${i}" value="${esc(p.cmdName)}" placeholder="Comandante (opcional)" autocomplete="off" aria-label="Comandante del jugador ${i + 1}">
-        <ul class="lcac" data-ac="${i}" hidden></ul></div>
+        <ul class="lcac" data-ac="${i}" hidden></ul>
+        <label class="lctwo"><input type="checkbox" data-two="${i}"${twoCmd(p) ? " checked" : ""}> Dos comandantes (partner, fondo…)</label></div>
       ${decks.length ? `<select data-deck="${i}" aria-label="Elegir uno de tus mazos"><option value="">Mis mazos…</option>${decks.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select>` : ""}
       ${p.art ? `<span class="lcart" style="background-image:url('${esc(p.art)}')" title="${esc(p.cmdName)}"></span>` : ""}
     </div>`).join("");
@@ -100,9 +111,11 @@ $("#setup").addEventListener("click", e => {
   else if (pick) { const i = +pick.dataset.i, p = S.players[i]; p.cmdName = pick.dataset.pickcmd; p.art = pick.dataset.art || ""; save(); renderSetup(); }
 });
 $("#setup").addEventListener("change", e => {
+  const two = e.target.closest("[data-two]");
+  if (two) { const p = S.players[+two.dataset.two]; p.two = two.checked; if (!two.checked && p.cmdName.includes(" + ")) p.cmdName = p.cmdName.split(" + ")[0]; save(); renderSetup(); return; }
   const d = e.target.closest("[data-deck]"); if (!d || !d.value) return;
   const deck = savedDecks().find(x => x.id === d.value), p = S.players[+d.dataset.deck];
-  if (deck) { p.cmdName = deck.cmds.join(" + "); p.art = (deck.stats && deck.stats.art) || ""; save(); renderSetup(); }
+  if (deck) { p.cmdName = deck.cmds.join(" + "); p.two = deck.cmds.length > 1; p.art = (deck.stats && deck.stats.art) || ""; save(); renderSetup(); }
 });
 let acTimer = null, acSeq = 0;
 $("#setup").addEventListener("input", e => {
@@ -151,9 +164,10 @@ function fit() {
     f.style.width = fw + "px"; f.style.height = fh + "px";
     f.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
     // Mapa de la mesa (daño de comandante): una miniatura de la pantalla, con la misma proporción. Visto desde el
-    // panel, los de lado lo ven girado, igual que ven el móvil. Cabe en ~1/3 del ancho y ~1/3 del alto del panel.
+    // panel, los de lado lo ven girado, igual que ven el móvil. Va en la esquina, a un lado del número: puede ocupar
+    // hasta ~1/3 del ancho y, si cabe, hasta 6/10 del alto (así las casillas no se quedan diminutas con 5 o 6).
     const bwPer = side ? 1 / ar : ar; // ancho / alto del mapa visto desde el panel
-    let bh = Math.min(fh * 0.34, 130), bw = bh * bwPer;
+    let bh = Math.min(fh * 0.6, 150), bw = bh * bwPer;
     if (bw > fw * 0.36) { bw = fw * 0.36; bh = bw / bwPer; }
     const mw = side ? bh : bw, mh = side ? bw : bh, cellMin = Math.min(mw / lay.cols, mh / lay.rows);
     f.style.setProperty("--bw", bw + "px"); f.style.setProperty("--bh", bh + "px");
@@ -164,15 +178,17 @@ function fit() {
 addEventListener("resize", () => { if (!$("#table").hidden) fit(); });
 
 // Qué llevan ahora los botones grandes de cada panel: las vidas (sin modo), el daño de comandante de un rival
-// (mode[i] = su número), el veneno ("poison") o el impuesto de comandante ("tax").
+// (mode[i] = "cmd:3" o "cmd:3b"), el veneno ("poison") o el impuesto de comandante ("tax").
 const mode = {}, modeTimers = {};
 function modeInfo(i) {
   const p = S.players[i], m = mode[i];
   if (m === "poison") return { title: "☠ Veneno", value: p.poison, lethal: p.poison >= 10, color: "#3f8f3a", what: "un contador de veneno" };
   if (m === "tax") return { title: "Impuesto de comandante", value: "+" + p.tax * 2, lethal: false, color: "#9a7424", what: "un lanzamiento del comandante",
     sub: p.tax === 1 ? "lanzado 1 vez" : `lanzado ${p.tax} veces` };
-  if (m != null && S.players[m]) return { title: `⚔ Daño de ${esc(S.players[m].name)}`, value: p.cmd[m] || 0, lethal: (p.cmd[m] || 0) >= 21,
-    color: S.players[m].color, what: `daño de comandante de ${esc(S.players[m].name)}` };
+  if (m && m.startsWith("cmd:")) {
+    const k = m.slice(4), q = parseInt(k, 10), v = p.cmd[k] || 0, src = S.players[q], who = esc(src ? cmdLabel(q, k.endsWith("b")) : "");
+    if (src) return { title: `⚔ Daño de ${who}`, value: v, lethal: v >= 21, color: src.color, what: `daño de comandante de ${who}` };
+  }
   return null;
 }
 function renderFace(i) {
@@ -214,9 +230,13 @@ function mapHTML(i) {
   const cells = lay.cells.map(([r, c, span], k) => {
     const q = order[k], pos = `grid-row:${r};grid-column:${c} / span ${span}`;
     if (q === i) return `<button class="mc me" data-cm="${i}" data-from="" style="${pos}" aria-label="Volver a las vidas"><b>Tú</b></button>`;
-    const v = p.cmd[q] || 0, src = S.players[q];
-    return `<button class="mc${mode[i] === q ? " sel" : ""}${v >= 21 ? " lethal" : ""}" data-cm="${i}" data-from="${q}" style="${pos};--qc:${esc(src.color)}"
-      aria-label="Daño de comandante de ${esc(src.name)}: ${v}"><b>${v}</b></button>`;
+    const src = S.players[q];
+    const one = (k, style) => { const v = p.cmd[k] || 0;
+      return `<button class="mc${mode[i] === "cmd:" + k ? " sel" : ""}${v >= 21 ? " lethal" : ""}" data-cm="${i}" data-from="cmd:${k}" style="${style}"
+        aria-label="Daño de comandante de ${esc(cmdLabel(q, k.endsWith("b")))}: ${v}"><b>${v}</b></button>`; };
+    if (!twoCmd(src)) return one(String(q), `${pos};--qc:${esc(src.color)}`);
+    // Con dos comandantes, la casilla se parte en dos (una por comandante), una al lado de la otra vistas desde el panel.
+    return `<div class="mc2" style="${pos};--qc:${esc(src.color)};flex-direction:${Math.abs(rot) === 90 ? "column" : "row"}">${one(String(q), "")}${one(q + "b", "")}</div>`;
   }).join("");
   return `<div class="fmap"><div class="fmapin" style="transform:translate(-50%,-50%) rotate(${-rot}deg);grid-template-rows:repeat(${lay.rows},1fr);grid-template-columns:repeat(${lay.cols},1fr);--tr:${rot}deg">${cells}</div></div>`;
 }
@@ -273,6 +293,39 @@ addEventListener("pointermove", e => { if (drag) { e.preventDefault(); dragMove(
 addEventListener("pointerup", () => dragEnd(true));
 addEventListener("pointercancel", () => dragEnd(false));
 
+/* ---------- historial y deshacer ---------- */
+// Cada cambio guarda cómo estaba el jugador antes. Los toques seguidos al mismo contador del mismo jugador (con menos
+// de 4 s entre uno y otro) cuentan como un solo cambio, así «Deshacer» quita la ráfaga entera. Se guardan los 60 últimos.
+const snap = i => { const p = S.players[i]; return { i, life: p.life, poison: p.poison, tax: p.tax, cmd: { ...p.cmd } }; };
+function logStart(i, key) {
+  if (!Array.isArray(S.log)) S.log = [];
+  const last = S.log[S.log.length - 1], now = Date.now();
+  if (last && !last.all && last.i === i && last.key === key && now - last.t < 4000) return last;
+  const e = { i, key, t: now, snap: [snap(i)] };
+  S.log.push(e); if (S.log.length > 60) S.log.shift();
+  return e;
+}
+function logEnd(e) {
+  const b = e.snap[0], p = S.players[e.i], k = e.key, ck = k.slice(4); e.t = Date.now();
+  e.txt = `${p.name}: ` + (k === "life" ? `vidas ${b.life} → ${p.life}`
+    : k === "poison" ? `veneno ${b.poison} → ${p.poison}`
+    : k === "tax" ? `impuesto +${b.tax * 2} → +${p.tax * 2}`
+    : `daño de ${cmdLabel(parseInt(ck, 10), ck.endsWith("b"))} ${b.cmd[ck] || 0} → ${p.cmd[ck] || 0} (vidas ${b.life} → ${p.life})`);
+}
+function undo() {
+  const e = (S.log || []).pop(); if (!e) return null;
+  e.snap.forEach(s => { const p = S.players[s.i]; if (p) Object.assign(p, { life: s.life, poison: s.poison, tax: s.tax, cmd: { ...s.cmd } }); });
+  save(); renderTable();
+  return e;
+}
+function renderLog() {
+  const log = (S.log || []).slice(-8).reverse();
+  $("#undo").disabled = !log.length;
+  $("#undo").textContent = log.length ? "↶ Deshacer" : "↶ Deshacer (nada que deshacer)";
+  $("#log").innerHTML = log.map((e, k) => `<li${k ? "" : ' class="next"'}>${esc(e.txt)}</li>`).join("");
+  $("#log").hidden = !log.length;
+}
+
 /* ---------- tocar y mantener ---------- */
 const deltas = {}, deltaTimers = {};
 function change(i, d) {
@@ -280,12 +333,12 @@ function change(i, d) {
   let shown = d; // lo que cambia el número grande
   if (m === "poison" || m === "tax") { // de uno en uno, también al mantener pulsado
     const k = m, old = p[k], now = Math.max(0, old + Math.sign(d)); if (now === old) return;
-    p[k] = now; shown = (now - old) * (k === "tax" ? 2 : 1);
+    const e = logStart(i, m); p[k] = now; logEnd(e); shown = (now - old) * (k === "tax" ? 2 : 1);
   } else if (m != null) { // daño de comandante: también resta (o devuelve) vidas
-    const old = p.cmd[m] || 0, now = Math.max(0, old + d); shown = now - old;
+    const k = m.slice(4), old = p.cmd[k] || 0, now = Math.max(0, old + d); shown = now - old;
     if (!shown) return;
-    p.cmd[m] = now; p.life -= shown;
-  } else p.life += d;
+    const e = logStart(i, m); p.cmd[k] = now; p.life -= shown; logEnd(e);
+  } else { const e = logStart(i, "life"); p.life += d; logEnd(e); }
   if (m != null) { clearTimeout(modeTimers[i]); modeTimers[i] = setTimeout(() => setMode(i, null), 10000); }
   save();
   deltas[i] = (deltas[i] || 0) + shown;
@@ -315,12 +368,11 @@ addEventListener("pointerup", endHold); addEventListener("pointercancel", endHol
 $("#grid").addEventListener("contextmenu", e => e.preventDefault()); // la pulsación larga no abre el menú del navegador
 $("#grid").addEventListener("click", e => {
   const cm = e.target.closest("[data-cm]"); if (!cm) return;
-  const f = cm.dataset.from;
-  setMode(+cm.dataset.cm, f === "" ? null : f === "poison" || f === "tax" ? f : +f);
+  setMode(+cm.dataset.cm, cm.dataset.from || null);
 });
 
 /* ---------- menú central ---------- */
-function openMenu() { $("#menu").hidden = false; $("#roll").textContent = ""; }
+function openMenu() { $("#menu").hidden = false; $("#roll").textContent = ""; renderLog(); }
 function closeMenu() { $("#menu").hidden = true; }
 $("#hub").addEventListener("click", openMenu);
 $("#menu").addEventListener("click", e => {
@@ -328,11 +380,14 @@ $("#menu").addEventListener("click", e => {
   const b = e.target.closest("[data-m]"); if (!b) return;
   const a = b.dataset.m, rnd = n => 1 + Math.floor(Math.random() * n);
   if (a === "close") closeMenu();
+  else if (a === "undo") { const e = undo(); $("#roll").textContent = e ? `Deshecho: ${e.txt}` : ""; renderLog(); }
   else if (a === "d6") $("#roll").textContent = `Dado de 6: ${rnd(6)}`;
   else if (a === "d20") $("#roll").textContent = `Dado de 20: ${rnd(20)}`;
   else if (a === "coin") $("#roll").textContent = `Moneda: ${Math.random() < 0.5 ? "cara" : "cruz"}`;
   else if (a === "reset") {
-    if (!confirm(`¿Reiniciar? Todos vuelven a ${S.start} vidas, sin veneno, daño de comandante ni impuesto.`)) return;
+    if (!confirm(`¿Reiniciar? Todos vuelven a ${S.start} vidas, sin veneno, daño de comandante ni impuesto. Se puede deshacer.`)) return;
+    if (!Array.isArray(S.log)) S.log = [];
+    S.log.push({ all: true, key: "reset", t: Date.now(), txt: "Reiniciar vidas", snap: S.players.map((_, k) => snap(k)) });
     S.players.forEach(p => { p.life = S.start; p.poison = 0; p.tax = 0; p.cmd = {}; });
     Object.keys(mode).forEach(k => { clearTimeout(modeTimers[k]); delete mode[k]; });
     save(); closeMenu(); renderTable();

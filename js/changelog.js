@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 54, fecha: "2026-11-30", titulo: "Contador de vidas: deshacer y partners", ir: "vidas.html",
+    texto: "Si alguien toca un panel sin querer, «↶ Deshacer» en el botón central lo devuelve, y debajo ves los últimos cambios. Y si un rival juega con dos comandantes (partner o fondo), su casilla del mapa se parte en dos, porque los 21 de daño cuentan para cada comandante por separado: márcalo al preparar la partida o elige su mazo de «Mis mazos»." },
   { id: 53, fecha: "2026-11-30", titulo: "Contador de vidas: veneno e impuesto a la vista", ir: "vidas.html",
     texto: "Ya no hace falta el botón «⋯»: el mapa del daño de comandante está abajo a la derecha de cada panel, y el veneno y el impuesto de comandante, abajo a la izquierda. Toca cualquiera de ellos y los botones grandes del panel lo suman o restan; toca «Tú» para volver a las vidas." },
   { id: 52, fecha: "2026-11-30", titulo: "Contador de vidas: daño de comandante en un mapa de la mesa", ir: "vidas.html",
