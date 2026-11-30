@@ -806,13 +806,22 @@ const GUEST = "forja-invitado";
 const GH_ICON = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 const userName = u => { const m = (u && u.user_metadata) || {}; return String(m.user_name || m.preferred_username || m.name || m.full_name || (u && u.email ? u.email.split("@")[0] : "") || "Tu cuenta"); };
 const userAvatar = u => ((u && u.user_metadata) || {}).avatar_url || "";
+// El botón de la cuenta abre un menú con la cuenta y los ajustes (moneda, sugerencias, apoyar, admin…).
+const USER_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 function renderAccountBtn(s = Cloud.state()) {
-  const b = $("#btnAccount");
-  b.hidden = !s.configured;
-  if (!s.user) { b.innerHTML = "Entrar"; b.classList.remove("in"); b.title = "Iniciar sesión"; return; }
+  const b = $("#btnAccount"), head = $("#acctHead"), login = $("#acctLogin");
+  login.hidden = !s.configured;
+  if (!s.user) {
+    b.innerHTML = `${USER_ICON}<span class="an">Invitado</span><span class="car" aria-hidden="true">▾</span>`; b.classList.remove("in"); b.title = "Tu cuenta y ajustes";
+    head.innerHTML = `<b>Estás como invitado</b><span>Todo se guarda en este navegador.</span>`;
+    login.textContent = "Iniciar sesión"; login.classList.add("amstrong");
+    return;
+  }
   const av = userAvatar(s.user), nm = userName(s.user);
-  b.innerHTML = `${av ? `<img src="${esc(av)}" alt="">` : `<span class="avi">${esc(nm[0].toUpperCase())}</span>`}<span class="an">${esc(nm)}</span>${s.syncing ? '<span class="spin" aria-label="Sincronizando"></span>' : ""}`;
+  b.innerHTML = `${av ? `<img src="${esc(av)}" alt="">` : `<span class="avi">${esc(nm[0].toUpperCase())}</span>`}<span class="an">${esc(nm)}</span>${s.syncing ? '<span class="spin" aria-label="Sincronizando"></span>' : '<span class="car" aria-hidden="true">▾</span>'}`;
   b.classList.add("in"); b.title = `Sesión iniciada como ${s.user.email || nm}`;
+  head.innerHTML = `<b>${esc(nm)}</b><span>${esc(s.user.email || "")}</span><span>${s.syncing ? "Sincronizando…" : s.lastSync ? "Sincronizado " + ago(s.lastSync) : "Pendiente de sincronizar"}</span>`;
+  login.textContent = "Tu cuenta y la nube"; login.classList.remove("amstrong");
 }
 function renderLogin(s = Cloud.state()) {
   const body = $("#loginBody");
@@ -844,7 +853,7 @@ function renderLogin(s = Cloud.state()) {
   $("#lgEmail").value = typed;
 }
 function openLogin() { renderLogin(); if (!$("#loginDlg").open) $("#loginDlg").showModal(); }
-$("#btnAccount").onclick = openLogin;
+$("#acctLogin").onclick = openLogin;
 $("#loginDlg").addEventListener("submit", async e => {
   e.preventDefault();
   const email = $("#lgEmail").value.trim(), st = $("#lgStatus"), btn = e.target.querySelector("button");
@@ -1591,9 +1600,15 @@ function route() {
   // #comunidad es la segunda pestaña de «Mis mazos».
   const v = h === "comunidad" ? "mazos" : views.includes(h) ? h : "analizar";
   views.forEach(x => { $("#view-" + x).hidden = x !== v; });
-  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === v ? "page" : "false"));
+  // «Construir» cubre sus dos modos (Paso a paso y Automático) y recuerda el último que usaste.
+  const tab = v === "guiado" ? "construir" : v;
+  if (v === "guiado" || v === "construir") { store.set("forja-construir-modo", v); $("#tabBuild").href = "#" + v; }
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === tab ? "page" : "false"));
+  document.querySelectorAll("[data-buildmode]").forEach(a => a.setAttribute("aria-current", a.dataset.buildmode === v ? "page" : "false"));
+  $("#tabMore").classList.toggle("cur", v === "comparar" || v === "mano");
+  closeMenus();
   // En el móvil las pestañas se deslizan: deja la actual a la vista.
-  const curTab = document.querySelector(`nav.tabs a[data-view="${v}"]`); if (curTab) curTab.scrollIntoView({ block: "nearest", inline: "center" });
+  const curTab = document.querySelector(`nav.tabs a[data-view="${tab}"]`); if (curTab && curTab.offsetParent) curTab.scrollIntoView({ block: "nearest", inline: "center" });
   $("#btnNews").setAttribute("aria-current", v === "novedades" ? "page" : "false");
   if (v === "novedades") renderNewsPage();
   $("#btnAdmin").setAttribute("aria-current", v === "admin" ? "page" : "false");
@@ -1610,6 +1625,26 @@ function route() {
   if (v === "mazos") { setMazosTab(h === "comunidad" ? "comm" : "mine"); renderCloud(); }
 }
 window.addEventListener("hashchange", route);
+// «Construir» abre el último modo que usaste (Paso a paso o Automático).
+$("#tabBuild").href = "#" + (store.get("forja-construir-modo") === "construir" ? "construir" : "guiado");
+
+/* ---------- menús de la cabecera: «Más» y tu cuenta ---------- */
+const MENUS = [["#tabMore", "#tabMoreMenu"], ["#btnAccount", "#acctMenu"]];
+function closeMenus(except) {
+  for (const [b, m] of MENUS) if (m !== except) { $(m).hidden = true; $(b).setAttribute("aria-expanded", "false"); }
+}
+for (const [b, m] of MENUS) {
+  $(b).addEventListener("click", e => {
+    e.stopPropagation();
+    const open = $(m).hidden; closeMenus(m);
+    $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open));
+    if (open && m === "#acctMenu") renderAccountBtn();
+  });
+  // Elegir algo del menú lo cierra (salvo la moneda, que se cambia ahí mismo).
+  $(m).addEventListener("click", e => { if (e.target.closest("a, button")) closeMenus(); });
+}
+document.addEventListener("click", e => { if (!e.target.closest(".hmenu")) closeMenus(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
 
 /* ---------- novedades ---------- */
 // El aviso del botón «Novedades» cuenta las que esta persona aún no ha visto (se recuerda en su navegador).

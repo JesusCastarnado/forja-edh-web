@@ -12,8 +12,13 @@ const st = { tab: "res", list: [], shown: 40, q: "", text: "", seq: 0, aiNote: "
 
 export function initFinder(helpers) {
   H = helpers;
-  $("#sfEx").innerHTML = EXAMPLES.map(x => `<button type="button" class="sfchip" data-sfex="${H.esc(x)}">${H.esc(x)}</button>`).join("");
-  $("#sfEx").addEventListener("click", e => { const b = e.target.closest("[data-sfex]"); if (b) { $("#sfQ").value = b.dataset.sfex; runText(b.dataset.sfex); } });
+  // Solo 4 ejemplos a la vista; el resto tras «Más ejemplos».
+  const chip = (x, i) => `<button type="button" class="sfchip${i >= 4 ? " extra" : ""}" data-sfex="${H.esc(x)}"${i >= 4 ? " hidden" : ""}>${H.esc(x)}</button>`;
+  $("#sfEx").innerHTML = `<span class="sfextitle">Prueba:</span>${EXAMPLES.map(chip).join("")}<button type="button" class="sfmore" id="sfExMore">Más ejemplos</button>`;
+  $("#sfEx").addEventListener("click", e => {
+    if (e.target.closest("#sfExMore")) { const open = $("#sfEx").classList.toggle("all"); $("#sfEx").querySelectorAll(".extra").forEach(b => { b.hidden = !open; }); $("#sfExMore").textContent = open ? "Menos" : "Más ejemplos"; return; }
+    const b = e.target.closest("[data-sfex]"); if (b) { $("#sfQ").value = b.dataset.sfex; runText(b.dataset.sfex); }
+  });
   $("#sfForm").addEventListener("submit", e => { e.preventDefault(); runText($("#sfQ").value); });
   $("#sfSort").addEventListener("change", () => { if (st.q) runQuery(st.q); });
   $("#sfLegal").addEventListener("change", () => { if (st.q) runQuery(st.q); });
