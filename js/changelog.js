@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 45, fecha: "2026-11-30", titulo: "Paso a paso: filtra por tipo de carta", ir: "#guiado",
+    texto: "Encima de las sugerencias de cada paso hay ahora unas píldoras por tipo (criatura, artefacto, encantamiento, instantáneo, conjuro, planeswalker, tierra, batalla), con cuántas cartas hay de cada uno. Pulsa una o varias para ver solo esas; «Todas» las quita. Funciona también en el modo libre y se recuerda." },
   { id: 44, fecha: "2026-11-26", titulo: "Las fichas de tu mazo", ir: "#analizar",
     texto: "En Analizar hay un apartado nuevo, «Fichas del mazo», con todas las fichas y emblemas que crean tus cartas y qué cartas las crean, para tenerlas preparadas o imprimirlas. Y en Jugar, al pulsar «Ficha», salen primero las de tu mazo." },
   { id: 43, fecha: "2026-11-26", titulo: "Ajustar a 100", ir: "#analizar",

@@ -70,6 +70,37 @@ const st = {
   adapt: null, // objetivos por categoría adaptados al comandante: { t: { ramp: 7, … }, decks }
   useGeneral: (() => { try { return localStorage.getItem(GENERAL) === "1"; } catch { return false; } })(),
 };
+/* ---------- filtro por tipo de carta ---------- */
+// Píldoras con un icono por tipo; se pueden marcar varias (vale si la carta es de cualquiera de ellas;
+// una criatura artefacto cuenta en las dos). Ninguna marcada = todas. Se recuerda en el navegador.
+const TYPES_KEY = "forja-guiado-tipos";
+const svg = d => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const TYPES = [
+  { k: "creature", label: "Criatura", re: /Creature/, icon: svg('<path d="M6 20c1-5 3-9 5-15M11 20c1-5 2.5-9 4.5-14M16 20c.8-4 2.2-7.5 4-11"/>') },
+  { k: "artifact", label: "Artefacto", re: /Artifact/, icon: svg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/>') },
+  { k: "enchantment", label: "Encantamiento", re: /Enchantment/, icon: svg('<path d="M12 3l1.8 6.2L20 12l-6.2 1.8L12 20l-1.8-6.2L4 12l6.2-2.8z"/><path d="M19 3.5v3M17.5 5h3"/>') },
+  { k: "instant", label: "Instantáneo", re: /Instant/, icon: svg('<path d="M13.5 2.5L5 13.5h6l-1.5 8 8.5-11h-6z"/>') },
+  { k: "sorcery", label: "Conjuro", re: /Sorcery/, icon: svg('<path d="M12 21c-3.9 0-6.5-2.7-6.5-6.2 0-3.4 2.6-5.2 3.4-8.3 1.6 1.3 2.3 3 2.3 4.6 1.1-.6 1.9-2 2-3.8 2.8 2 5.3 4.8 5.3 7.9 0 3.3-2.7 5.8-6.5 5.8z"/>') },
+  { k: "planeswalker", label: "Planeswalker", re: /Planeswalker/, icon: svg('<path d="M12 2.5v19M8.5 7.5L12 2.5l3.5 5M7 14l5 7.5 5-7.5"/><path d="M5 10.5h14"/>') },
+  { k: "land", label: "Tierra", re: /\bLand\b/, icon: svg('<path d="M2.5 19.5l6.5-11 4 6.5 2.5-3.5 6 8z"/><path d="M7.5 11l1.5 1.5 1.5-1.2"/>') },
+  { k: "battle", label: "Batalla", re: /Battle/, icon: svg('<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M12 8v8M9 11.5h6"/>') },
+];
+st.types = (() => { try { return new Set(JSON.parse(localStorage.getItem(TYPES_KEY) || "[]").filter(k => TYPES.some(t => t.k === k))); } catch { return new Set(); } })();
+const typeOk = c => !st.types.size || TYPES.some(t => st.types.has(t.k) && t.re.test(c.type));
+const saveTypes = () => { try { localStorage.setItem(TYPES_KEY, JSON.stringify([...st.types])); } catch {} };
+// Pinta las píldoras con cuántas cartas de cada tipo hay en el paso (con los demás filtros aplicados).
+function renderTypes(base) {
+  const bar = $("#gTypes");
+  if (!base) { bar.hidden = true; return; }
+  const n = Object.fromEntries(TYPES.map(t => [t.k, base.filter(c => t.re.test(c.type)).length]));
+  const shown = TYPES.filter(t => n[t.k] || st.types.has(t.k));
+  // Si en este paso solo hay un tipo (p. ej. Tierras) y no hay nada marcado, el filtro sobra.
+  if (shown.length <= 1 && !st.types.size) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<button class="gtype all" data-gtype="" aria-pressed="${!st.types.size}"><span>Todas</span><b>${base.length}</b></button>`
+    + shown.map(t => `<button class="gtype" data-gtype="${t.k}" aria-pressed="${st.types.has(t.k)}" title="${t.label}: ${n[t.k]} en este paso">${t.icon}<span>${t.label}</span><b>${n[t.k]}</b></button>`).join("");
+}
+
 // Filtro de precio: las cartas más caras que el máximo no se sugieren (las que no tienen precio, sí).
 const priceOk = c => !st.maxPrice || c.price <= st.maxPrice;
 // Colección: con «Solo las que tengo» se esconden las demás; con «Primero las que tengo» las tuyas van delante.
@@ -171,7 +202,9 @@ function stepListAll() {
   const k = STEPS[st.step].k;
   return st.pool.filter(k === "plan" ? (c => nonland(c) && catOf(c) === "plan") : is[k]);
 }
-function stepList() { const all = stepListAll(); return all && ownFirst(all.filter(c => priceOk(c) && ownOk(c))); }
+// Con los filtros de precio y colección, pero aún sin el de tipo (para contar cuántas hay de cada tipo).
+function stepListNoType() { const all = stepListAll(); return all && ownFirst(all.filter(c => priceOk(c) && ownOk(c))); }
+function stepList() { const l = stepListNoType(); return l && l.filter(typeOk); }
 function renderOwnedNote() {
   const note = $("#gOwnedNote"), sel = $("#gOwned"), has = Owned.hasCollection();
   sel.disabled = !has; sel.value = ownMode();
@@ -301,8 +334,12 @@ function renderHead() {
 function renderGrid() {
   renderPriceNote(); renderOwnedNote();
   const grid = $("#gGrid"), list = stepList();
+  renderTypes(stepListNoType());
   if (!list) { grid.innerHTML = H.thinking("Buscando las cartas más jugadas en tus colores…"); $("#gMore").hidden = true; return; }
+  const typesHid = st.types.size && !list.length && stepListNoType().length;
+  const typeNames = [...st.types].map(k => TYPES.find(t => t.k === k).label.toLowerCase()).join(" ni de tipo ");
   grid.innerHTML = list.slice(0, st.shown).map(c => tile(c, "pick")).join("")
+    || (typesHid ? `<p class="muted">Ninguna carta de este paso es de tipo ${typeNames}. <button class="linkbtn" data-gtype="">Ver todas</button></p>` : "")
     || `<p class="muted">${ownMode() === "only" && stepListAll().length ? "No tienes ninguna carta de este paso en tu colección (en tus colores). Cambia «Mi colección» a «Primero las que tengo» para ver otras." : st.maxPrice && stepListAll().length ? `Ninguna carta de este paso cuesta ${money(st.maxPrice, 2)} o menos. Sube el precio máximo en «Filtrar».` : st.mode === "free" ? "Sin resultados." : "No hay sugerencias para este paso en tus colores. Prueba el modo libre."}</p>`;
   $("#gMore").hidden = list.length <= st.shown;
 }
@@ -655,6 +692,13 @@ export function initGuided(helpers) {
   $("#gOwned").addEventListener("change", e => { Owned.setMode(e.target.value); st.shown = 30; renderGrid(); });
   $("#gMaxPrice").addEventListener("input", e => { clearTimeout(priceTimer); priceTimer = setTimeout(() => setMax(e.target.value), 300); });
   $("#gMaxClear").onclick = () => { $("#gMaxPrice").value = ""; setMax(0); };
+  // Filtro por tipo: clic en una píldora la marca o desmarca; «Todas» (o «Ver todas») las quita.
+  $("#view-guiado").addEventListener("click", e => {
+    const b = e.target.closest("[data-gtype]"); if (!b || !b.closest("#gTypes, #gGrid")) return;
+    const k = b.dataset.gtype;
+    if (!k) st.types.clear(); else if (st.types.has(k)) st.types.delete(k); else st.types.add(k);
+    saveTypes(); st.shown = 30; renderGrid();
+  });
   renderPriceNote();
 }
 

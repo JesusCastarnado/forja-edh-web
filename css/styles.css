@@ -234,6 +234,27 @@ dialog::backdrop{background:rgb(0 0 0 / .6)}
 .gcolor:focus-visible{outline:2px solid var(--accent)}
 .gmore{justify-content:center}
 
+/* Paso a paso: filtro por tipo (píldoras con icono y recuento; se pueden marcar varias) */
+.gtypes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gtype{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 10px;border:1px solid var(--line);border-radius:999px;
+  background:var(--surface);color:var(--muted);font:inherit;font-size:13px;cursor:pointer;transition:border-color .15s,color .15s,background .15s,transform .12s}
+.gtype svg{flex:none;opacity:.85}
+.gtype b{font-family:var(--f-mono);font-weight:500;font-size:11px;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--raise);color:var(--muted);text-align:center}
+.gtype:hover{border-color:var(--accent);color:var(--fg)}
+.gtype:hover svg{opacity:1}
+.gtype[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--surface));border-color:var(--accent);color:var(--fg)}
+.gtype[aria-pressed="true"] svg{color:var(--accent);opacity:1}
+.gtype[aria-pressed="true"] b{background:var(--accent);color:var(--accent-ink)}
+.gtype.all{padding-left:12px}
+.gtype:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.gtype{transition:none}.gtype:active{transform:none}}
+/* En el móvil, una sola fila que se desliza */
+@media (max-width:700px){
+  .gtypes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:2px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .gtypes::-webkit-scrollbar{display:none}
+  .gtype{flex:none}
+}
+
 /* tarjetas de carta seleccionables */
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .gcard{display:grid;gap:6px;min-width:0;align-content:start}
