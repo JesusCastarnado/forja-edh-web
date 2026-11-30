@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 52, fecha: "2026-11-30", titulo: "Contador de vidas: daño de comandante en un mapa de la mesa", ir: "vidas.html",
+    texto: "Cada panel tiene en una esquina la mesa en pequeño: cada casilla es un asiento con el daño de comandante que te ha hecho quien se sienta ahí («Tú» es el tuyo). Toca una casilla y los botones grandes del panel suman o quitan ese daño (también resta vidas); toca «Tú» para volver a las vidas." },
   { id: 51, fecha: "2026-11-30", titulo: "Contador de vidas: formas de mesa y cambiar de sitio", ir: "vidas.html",
     texto: "Al preparar la partida eliges cómo os sentáis (uno enfrente del otro, uno en cada lado de la mesa, dos enfrente de dos…), con un dibujo de cada forma. Y ya en la partida, mantén pulsada el asa de seis puntos de un panel y arrástrala a otro para cambiar a esos dos jugadores de sitio." },
   { id: 50, fecha: "2026-11-30", titulo: "Contador de vidas para jugar en persona", ir: "vidas.html",

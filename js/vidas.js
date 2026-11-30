@@ -143,10 +143,21 @@ function renderTable() {
 }
 // Cada panel se gira hacia su jugador; los de lado intercambian ancho y alto para ocupar toda la celda.
 function fit() {
+  const g = $("#grid"), lay = layoutOf(), ar = g.clientWidth / Math.max(1, g.clientHeight); // proporción de la pantalla
   document.querySelectorAll(".lccell").forEach(cell => {
     const f = cell.firstElementChild, rot = +cell.dataset.rot, w = cell.clientWidth, h = cell.clientHeight, side = Math.abs(rot) === 90;
-    f.style.width = (side ? h : w) + "px"; f.style.height = (side ? w : h) + "px";
+    const fw = side ? h : w, fh = side ? w : h;
+    f.style.width = fw + "px"; f.style.height = fh + "px";
     f.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+    // Mapa de la mesa (daño de comandante): una miniatura de la pantalla, con la misma proporción. Visto desde el
+    // panel, los de lado lo ven girado, igual que ven el móvil. Cabe en ~1/3 del ancho y ~1/3 del alto del panel.
+    const bwPer = side ? 1 / ar : ar; // ancho / alto del mapa visto desde el panel
+    let bh = Math.min(fh * 0.34, 130), bw = bh * bwPer;
+    if (bw > fw * 0.36) { bw = fw * 0.36; bh = bw / bwPer; }
+    const mw = side ? bh : bw, mh = side ? bw : bh, cellMin = Math.min(mw / lay.cols, mh / lay.rows);
+    f.style.setProperty("--bw", bw + "px"); f.style.setProperty("--bh", bh + "px");
+    f.style.setProperty("--mw", mw + "px"); f.style.setProperty("--mh", mh + "px");
+    f.style.setProperty("--mf", Math.max(10, Math.min(22, cellMin * 0.5)) + "px");
   });
 }
 addEventListener("resize", () => { if (!$("#table").hidden) fit(); });
@@ -154,22 +165,49 @@ addEventListener("resize", () => { if (!$("#table").hidden) fit(); });
 function renderFace(i, { keepExtra = false } = {}) {
   const f = document.querySelector(`.face[data-p="${i}"]`); if (!f) return;
   const p = S.players[i], dead = isDead(p, i), extraOpen = keepExtra && f.querySelector(".fextra:not([hidden])");
-  const marks = [p.poison ? `☠ ${p.poison}` : "", p.tax ? `impuesto +${p.tax * 2}` : "",
-    ...Object.entries(p.cmd).filter(([, v]) => v).map(([j, v]) => `⚔ ${v} de ${esc(S.players[j] ? S.players[j].name : "?")}`)].filter(Boolean);
+  const marks = [p.poison ? `☠ ${p.poison}` : "", p.tax ? `impuesto +${p.tax * 2}` : ""].filter(Boolean);
+  const j = mode[i], src = j != null ? S.players[j] : null; // modo «daño de comandante de j»
   f.classList.toggle("dead", dead);
+  f.classList.toggle("cmdmode", !!src);
+  if (src) f.style.setProperty("--sc", src.color); else f.style.removeProperty("--sc");
+  const what = src ? `daño de comandante de ${esc(src.name)}` : "una vida";
   f.innerHTML = `${p.art ? `<div class="fart" style="background-image:url('${esc(p.art)}')"></div>` : ""}
-    <button class="tap up" data-tap="${i}" data-d="1" aria-label="Sumar una vida a ${esc(p.name)}"><span aria-hidden="true">+</span></button>
-    <button class="tap down" data-tap="${i}" data-d="-1" aria-label="Quitar una vida a ${esc(p.name)}"><span aria-hidden="true">−</span></button>
+    <button class="tap up" data-tap="${i}" data-d="1" aria-label="Sumar ${what} a ${esc(p.name)}"><span aria-hidden="true">+</span></button>
+    <button class="tap down" data-tap="${i}" data-d="-1" aria-label="Quitar ${what} a ${esc(p.name)}"><span aria-hidden="true">−</span></button>
     <div class="finfo">
-      <div class="fname">${esc(p.name)}${p.cmdName ? `<small>${esc(p.cmdName)}</small>` : ""}</div>
-      <div class="flife" aria-live="polite">${p.life}</div>
+      ${src ? `<div class="fname">⚔ Daño de ${esc(src.name)}<small>${esc(p.name)} · ${p.life} vidas</small></div>
+      <div class="flife${(p.cmd[j] || 0) >= 21 ? " lethal" : ""}" aria-live="polite">${p.cmd[j] || 0}</div>`
+      : `<div class="fname">${esc(p.name)}${p.cmdName ? `<small>${esc(p.cmdName)}</small>` : ""}</div>
+      <div class="flife" aria-live="polite">${p.life}</div>`}
       <div class="fdelta" data-delta="${i}"></div>
       ${dead ? '<div class="fdead">Eliminado</div>' : ""}
       ${marks.length ? `<div class="fmarks">${marks.join(" · ")}</div>` : ""}
     </div>
     <button class="fmore" data-more="${i}" aria-label="Veneno, daño de comandante e impuesto de ${esc(p.name)}">⋯</button>
     <button class="fgrip" data-grip="${i}" title="Mantén pulsado y arrastra a otro sitio" aria-label="Cambiar de sitio a ${esc(p.name)}: mantén pulsado y arrastra">${GRIP}</button>
+    ${mapHTML(i)}
     <div class="fextra" data-extra="${i}"${extraOpen ? "" : " hidden"}>${extraHTML(i)}</div>`;
+}
+// Mapa de la mesa en pequeño: cada casilla es un asiento y enseña el daño de comandante que te ha hecho quien se
+// sienta ahí; la tuya dice «Tú». Toca una casilla para llevar ese daño con los botones grandes del panel.
+function mapHTML(i) {
+  const lay = layoutOf(), order = seats(), me = order.indexOf(i), rot = lay.cells[me][3], p = S.players[i];
+  const cells = lay.cells.map(([r, c, span], k) => {
+    const q = order[k], pos = `grid-row:${r};grid-column:${c} / span ${span}`;
+    if (q === i) return `<button class="mc me" data-cm="${i}" data-from="" style="${pos}" aria-label="Volver a las vidas"><b>Tú</b></button>`;
+    const v = p.cmd[q] || 0, src = S.players[q];
+    return `<button class="mc${mode[i] === q ? " sel" : ""}${v >= 21 ? " lethal" : ""}" data-cm="${i}" data-from="${q}" style="${pos};--qc:${esc(src.color)}"
+      aria-label="Daño de comandante de ${esc(src.name)}: ${v}"><b>${v}</b></button>`;
+  }).join("");
+  return `<div class="fmap"><div class="fmapin" style="transform:translate(-50%,-50%) rotate(${-rot}deg);grid-template-rows:repeat(${lay.rows},1fr);grid-template-columns:repeat(${lay.cols},1fr);--tr:${rot}deg">${cells}</div></div>`;
+}
+const mode = {}, modeTimers = {}; // mode[i] = jugador cuyo daño de comandante se lleva ahora en el panel de i
+function setMode(i, j) {
+  clearTimeout(modeTimers[i]);
+  if (j == null || mode[i] === j) delete mode[i]; else mode[i] = j;
+  deltas[i] = 0;
+  if (mode[i] != null) modeTimers[i] = setTimeout(() => { delete mode[i]; renderFace(i, { keepExtra: true }); }, 10000);
+  renderFace(i, { keepExtra: true });
 }
 // Contadores extra del jugador: veneno, impuesto y daño que le ha hecho el comandante de cada rival.
 function extraHTML(i) {
@@ -230,7 +268,14 @@ addEventListener("pointercancel", () => dragEnd(false));
 /* ---------- tocar y mantener ---------- */
 const deltas = {}, deltaTimers = {};
 function change(i, d) {
-  const p = S.players[i]; p.life += d; save();
+  const p = S.players[i], j = mode[i];
+  if (j != null) { // daño de comandante: también resta (o devuelve) vidas
+    const old = p.cmd[j] || 0, now = Math.max(0, old + d); d = now - old;
+    if (!d) return;
+    p.cmd[j] = now; p.life -= d;
+    clearTimeout(modeTimers[i]); modeTimers[i] = setTimeout(() => setMode(i, null), 10000);
+  } else p.life += d;
+  save();
   deltas[i] = (deltas[i] || 0) + d;
   renderFace(i, { keepExtra: true });
   const el = document.querySelector(`[data-delta="${i}"]`);
@@ -257,6 +302,8 @@ const endHold = e => {
 addEventListener("pointerup", endHold); addEventListener("pointercancel", endHold);
 $("#grid").addEventListener("contextmenu", e => e.preventDefault()); // la pulsación larga no abre el menú del navegador
 $("#grid").addEventListener("click", e => {
+  const cm = e.target.closest("[data-cm]");
+  if (cm) { setMode(+cm.dataset.cm, cm.dataset.from === "" ? null : +cm.dataset.from); return; }
   const m = e.target.closest("[data-more]"), x = e.target.closest("[data-x]"), cl = e.target.closest("[data-xclose]");
   if (m) { const box = document.querySelector(`[data-extra="${m.dataset.more}"]`); box.hidden = !box.hidden; return; }
   if (cl) { document.querySelector(`[data-extra="${cl.dataset.xclose}"]`).hidden = true; return; }
@@ -285,7 +332,9 @@ $("#menu").addEventListener("click", e => {
   else if (a === "coin") $("#roll").textContent = `Moneda: ${Math.random() < 0.5 ? "cara" : "cruz"}`;
   else if (a === "reset") {
     if (!confirm(`¿Reiniciar? Todos vuelven a ${S.start} vidas, sin veneno, daño de comandante ni impuesto.`)) return;
-    S.players.forEach(p => { p.life = S.start; p.poison = 0; p.tax = 0; p.cmd = {}; }); save(); closeMenu(); renderTable();
+    S.players.forEach(p => { p.life = S.start; p.poison = 0; p.tax = 0; p.cmd = {}; });
+    Object.keys(mode).forEach(k => { clearTimeout(modeTimers[k]); delete mode[k]; });
+    save(); closeMenu(); renderTable();
   } else if (a === "setup") showSetup();
   else if (a === "first") { closeMenu(); pickFirst(); }
 });

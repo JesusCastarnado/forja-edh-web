@@ -65,6 +65,18 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .lccell.lifted{opacity:.45}
 .lccell.dropto{outline:4px dashed #fff;outline-offset:-6px}
 .lcghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--pc);color:#fff;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.7)}
+/* mapa de la mesa: daño de comandante recibido de cada asiento («Tú» = el tuyo) */
+.fmap{position:absolute;left:8px;bottom:8px;z-index:3;width:var(--bw);height:var(--bh)}
+.fmapin{position:absolute;left:50%;top:50%;width:var(--mw);height:var(--mh);display:grid;gap:3px}
+.mc{display:grid;place-items:center;min-width:0;min-height:0;padding:0;border-radius:6px;cursor:pointer;color:#fff;font:600 var(--mf)/1 var(--f-mono);
+  border:1px solid rgba(255,255,255,.55);background:color-mix(in srgb,var(--qc,#000) 55%,rgba(0,0,0,.55));-webkit-tap-highlight-color:transparent}
+.mc b{transform:rotate(var(--tr));font-weight:inherit}
+.mc.me{background:rgba(0,0,0,.45);border-style:dashed;font-family:inherit;font-size:calc(var(--mf) * .8);color:rgba(255,255,255,.85)}
+.mc.sel{border:2px solid #fff;box-shadow:0 0 0 2px var(--qc),0 0 12px var(--qc)}
+.mc.lethal,.flife.lethal{color:#ff8a80}
+/* en modo «daño de comandante» el panel se marca con el color de quien hace el daño */
+.face.cmdmode{box-shadow:inset 0 0 0 5px var(--sc)}
+.face.cmdmode .fname{background:color-mix(in srgb,var(--sc) 70%,#000);padding:2px 12px;border-radius:999px}
 /* contadores extra (dentro del panel, girados con él) */
 /* Se desplaza si no cabe (sin centrar en vertical, que cortaría la parte de arriba) y, si el panel es ancho,
    pone las filas en dos columnas; en paneles bajos, los botones se encogen. */
