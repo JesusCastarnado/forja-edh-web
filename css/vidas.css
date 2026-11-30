@@ -10,6 +10,16 @@ html.standalone .lchead{padding-top:calc(env(safe-area-inset-top, 0px) + 14px)}
 .lcrow .eyebrow{min-width:80px}
 .seg .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .lcplayers{display:grid;gap:8px}
+/* Formas de mesa: dibujo del móvil con sus asientos; la flecha apunta a donde se sienta cada uno */
+.lctop{align-items:flex-start}
+.lclays{display:flex;gap:10px;flex-wrap:wrap}
+.lclay{display:grid;justify-items:center;gap:6px;width:96px;padding:8px 6px;font:inherit;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.lclay[aria-checked="true"]{border-color:var(--accent);color:var(--fg);box-shadow:0 0 0 1px var(--accent)}
+.lclay small{font-size:11px;line-height:1.25;text-align:center}
+.mini{display:grid;gap:2px;width:44px;aspect-ratio:9/16;padding:3px;border:1.5px solid currentColor;border-radius:7px}
+.mini i{display:grid;place-items:center;border-radius:3px;background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.lclay[aria-checked="true"] .mini i{background:color-mix(in srgb,var(--accent) 60%,transparent)}
+.mini b{font-size:8px;line-height:1;color:var(--fg);font-style:normal}
 .lcp{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1.3fr) auto auto;gap:8px;align-items:center}
 .lcdot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer}
 .lcp select{width:auto;max-width:140px}
@@ -49,6 +59,12 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .fdead{font-size:min(6cqh,18px);font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:#a03a34;padding:2px 10px;border-radius:6px}
 .face.dead{filter:grayscale(.85) brightness(.7)}
 .fmore{position:absolute;right:8px;bottom:8px;z-index:3;width:min(13cqh,44px);height:min(13cqh,44px);border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-size:min(8cqh,22px);line-height:1;cursor:pointer}
+/* asa de seis puntos para cambiar de sitio */
+.fgrip{position:absolute;left:8px;top:8px;z-index:3;width:min(13cqh,44px);height:min(13cqh,44px);display:grid;place-items:center;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:rgba(255,255,255,.85);cursor:grab;touch-action:none}
+.fgrip:active{cursor:grabbing}
+.lccell.lifted{opacity:.45}
+.lccell.dropto{outline:4px dashed #fff;outline-offset:-6px}
+.lcghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--pc);color:#fff;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.7)}
 /* contadores extra (dentro del panel, girados con él) */
 /* Se desplaza si no cabe (sin centrar en vertical, que cortaría la parte de arriba) y, si el panel es ancho,
    pone las filas en dos columnas; en paneles bajos, los botones se encogen. */

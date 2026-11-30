@@ -12,14 +12,43 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.ser
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const KEY = "forja-vidas";
 const COLORS = ["#6b4aa0", "#2468a0", "#2f7a46", "#a03a34", "#9a7424", "#2f7d78"];
-// Dónde va cada panel y hacia dónde mira (grados): arriba 180, columna izquierda 90, derecha −90, abajo 0.
+// Formas de sentarse a la mesa, para cada número de jugadores. Cada asiento: [fila, columna, columnas que ocupa,
+// hacia dónde mira en grados]: 180 = el que está enfrente (arriba), 90 = lado izquierdo, −90 = lado derecho, 0 = abajo.
+const T = 180, L = 90, R = -90, B = 0;
 const LAYOUTS = {
-  2: { rows: 2, cols: 1, cells: [[1, 1, 1, 180], [2, 1, 1, 0]] },
-  3: { rows: 2, cols: 2, cells: [[1, 1, 2, 180], [2, 1, 1, 90], [2, 2, 1, -90]] },
-  4: { rows: 2, cols: 2, cells: [[1, 1, 1, 90], [1, 2, 1, -90], [2, 1, 1, 90], [2, 2, 1, -90]] },
-  5: { rows: 3, cols: 2, cells: [[1, 1, 2, 180], [2, 1, 1, 90], [2, 2, 1, -90], [3, 1, 1, 90], [3, 2, 1, -90]] },
-  6: { rows: 3, cols: 2, cells: [[1, 1, 1, 90], [1, 2, 1, -90], [2, 1, 1, 90], [2, 2, 1, -90], [3, 1, 1, 90], [3, 2, 1, -90]] },
+  2: [
+    { id: "frente", label: "Uno enfrente del otro", rows: 2, cols: 1, cells: [[1, 1, 1, T], [2, 1, 1, B]] },
+    { id: "lados", label: "A los dos lados", rows: 1, cols: 2, cells: [[1, 1, 1, L], [1, 2, 1, R]] },
+    { id: "juntos", label: "Juntos, del mismo lado", rows: 1, cols: 2, cells: [[1, 1, 1, B], [1, 2, 1, B]] },
+  ],
+  3: [
+    { id: "arriba", label: "Uno enfrente y dos a los lados", rows: 2, cols: 2, cells: [[1, 1, 2, T], [2, 1, 1, L], [2, 2, 1, R]] },
+    { id: "abajo", label: "Dos a los lados y uno abajo", rows: 2, cols: 2, cells: [[1, 1, 1, L], [1, 2, 1, R], [2, 1, 2, B]] },
+    { id: "dosuno", label: "Dos enfrente de uno", rows: 2, cols: 2, cells: [[1, 1, 1, T], [1, 2, 1, T], [2, 1, 2, B]] },
+  ],
+  4: [
+    { id: "lados", label: "Dos a cada lado", rows: 2, cols: 2, cells: [[1, 1, 1, L], [1, 2, 1, R], [2, 1, 1, L], [2, 2, 1, R]] },
+    { id: "cruz", label: "Uno en cada lado de la mesa", rows: 3, cols: 2, cells: [[1, 1, 2, T], [2, 1, 1, L], [2, 2, 1, R], [3, 1, 2, B]] },
+    { id: "frente", label: "Dos enfrente de dos", rows: 2, cols: 2, cells: [[1, 1, 1, T], [1, 2, 1, T], [2, 1, 1, B], [2, 2, 1, B]] },
+  ],
+  5: [
+    { id: "arriba", label: "Uno enfrente y dos a cada lado", rows: 3, cols: 2, cells: [[1, 1, 2, T], [2, 1, 1, L], [2, 2, 1, R], [3, 1, 1, L], [3, 2, 1, R]] },
+    { id: "abajo", label: "Dos a cada lado y uno abajo", rows: 3, cols: 2, cells: [[1, 1, 1, L], [1, 2, 1, R], [2, 1, 1, L], [2, 2, 1, R], [3, 1, 2, B]] },
+    { id: "cabeceras", label: "Uno enfrente, uno a cada lado y dos abajo", rows: 3, cols: 2, cells: [[1, 1, 2, T], [2, 1, 1, L], [2, 2, 1, R], [3, 1, 1, B], [3, 2, 1, B]] },
+  ],
+  6: [
+    { id: "lados", label: "Tres a cada lado", rows: 3, cols: 2, cells: [[1, 1, 1, L], [1, 2, 1, R], [2, 1, 1, L], [2, 2, 1, R], [3, 1, 1, L], [3, 2, 1, R]] },
+    { id: "cabeceras", label: "Uno en cada cabecera y dos a cada lado", rows: 4, cols: 2, cells: [[1, 1, 2, T], [2, 1, 1, L], [2, 2, 1, R], [3, 1, 1, L], [3, 2, 1, R], [4, 1, 2, B]] },
+    { id: "frente", label: "Tres enfrente de tres", rows: 2, cols: 3, cells: [[1, 1, 1, T], [1, 2, 1, T], [1, 3, 1, T], [2, 1, 1, B], [2, 2, 1, B], [2, 3, 1, B]] },
+  ],
 };
+const layoutOf = (n = S.n) => LAYOUTS[n].find(l => l.id === (S.layouts || {})[n]) || LAYOUTS[n][0];
+// Quién se sienta en cada asiento (S.order[asiento] = jugador). Se puede cambiar arrastrando el asa «⠿».
+function seats() {
+  const o = Array.isArray(S.order) ? S.order.filter(i => Number.isInteger(i) && i >= 0 && i < S.n) : [];
+  if (o.length !== S.n || new Set(o).size !== S.n) S.order = [...Array(S.n).keys()];
+  return S.order;
+}
 
 /* ---------- estado ---------- */
 const blank = (i, start) => ({ name: `Jugador ${i + 1}`, color: COLORS[i % COLORS.length], art: "", cmdName: "", life: start, poison: 0, tax: 0, cmd: {} });
@@ -32,6 +61,12 @@ const isDead = (p, i) => p.life <= 0 || p.poison >= 10 || Object.entries(p.cmd).
 function renderSetup() {
   $("#sPlayers").innerHTML = [2, 3, 4, 5, 6].map(n => `<button class="btn sm" data-n="${n}" aria-pressed="${S.n === n}">${n}</button>`).join("");
   $("#sLife").innerHTML = [20, 30, 40].map(v => `<button class="btn sm" data-life="${v}" aria-pressed="${S.start === v}">${v}</button>`).join("");
+  // Formas de mesa: un dibujo del móvil con cada asiento; la flecha señala dónde se sienta cada jugador.
+  const cur = layoutOf();
+  $("#sLayout").innerHTML = LAYOUTS[S.n].map(l => `<button type="button" class="lclay" data-lay="${l.id}" role="radio" aria-checked="${l === cur}" title="${esc(l.label)}">
+      <span class="mini" style="grid-template-rows:repeat(${l.rows},1fr);grid-template-columns:repeat(${l.cols},1fr)">${l.cells.map(([r, c, s, rot]) =>
+        `<i style="grid-row:${r};grid-column:${c} / span ${s}"><b style="transform:rotate(${rot}deg)">▼</b></i>`).join("")}</span>
+      <small>${esc(l.label)}</small></button>`).join("");
   const decks = savedDecks();
   $("#sNames").innerHTML = S.players.slice(0, S.n).map((p, i) => `<div class="lcp" data-i="${i}">
       <button class="lcdot" data-color="${i}" style="background:${esc(p.color)}" title="Cambiar color" aria-label="Cambiar el color de ${esc(p.name)}"></button>
@@ -53,10 +88,11 @@ function savedDecks() {
 }
 function setPlayers(n) {
   for (let i = S.players.length; i < n; i++) S.players.push(blank(i, S.start));
-  S.n = n; save(); renderSetup();
+  S.n = n; S.order = null; save(); renderSetup();
 }
 $("#setup").addEventListener("click", e => {
-  const n = e.target.closest("[data-n]"), l = e.target.closest("[data-life]"), c = e.target.closest("[data-color]"), pick = e.target.closest("[data-pickcmd]");
+  const n = e.target.closest("[data-n]"), l = e.target.closest("[data-life]"), c = e.target.closest("[data-color]"), pick = e.target.closest("[data-pickcmd]"), lay = e.target.closest("[data-lay]");
+  if (lay) { S.layouts = { ...(S.layouts || {}), [S.n]: lay.dataset.lay }; save(); renderSetup(); return; }
   if (n) setPlayers(+n.dataset.n);
   else if (l) { const v = +l.dataset.life; S.players.forEach(p => { if (p.life === S.start) p.life = v; }); S.start = v; save(); renderSetup(); }
   else if (c) { const p = S.players[+c.dataset.color], k = COLORS.indexOf(p.color); p.color = COLORS[(k + 1) % COLORS.length]; save(); renderSetup(); }
@@ -96,11 +132,12 @@ function showSetup() {
   closeMenu(); renderSetup();
 }
 function renderTable() {
-  const L = LAYOUTS[S.n], grid = $("#grid");
-  grid.style.gridTemplateRows = `repeat(${L.rows}, minmax(0, 1fr))`;
-  grid.style.gridTemplateColumns = `repeat(${L.cols}, minmax(0, 1fr))`;
-  grid.innerHTML = L.cells.map(([r, c, span, rot], i) => `<section class="lccell" style="grid-row:${r};grid-column:${c} / span ${span}" data-rot="${rot}">
-      <div class="face" data-p="${i}" style="--pc:${esc(S.players[i].color)}"></div></section>`).join("");
+  const lay = layoutOf(), grid = $("#grid"), order = seats();
+  grid.style.gridTemplateRows = `repeat(${lay.rows}, minmax(0, 1fr))`;
+  grid.style.gridTemplateColumns = `repeat(${lay.cols}, minmax(0, 1fr))`;
+  grid.innerHTML = lay.cells.map(([r, c, span, rot], k) => { const i = order[k];
+    return `<section class="lccell" style="grid-row:${r};grid-column:${c} / span ${span}" data-rot="${rot}" data-seat="${k}">
+      <div class="face" data-p="${i}" style="--pc:${esc(S.players[i].color)}"></div></section>`; }).join("");
   for (let i = 0; i < S.n; i++) renderFace(i);
   fit();
 }
@@ -131,6 +168,7 @@ function renderFace(i, { keepExtra = false } = {}) {
       ${marks.length ? `<div class="fmarks">${marks.join(" · ")}</div>` : ""}
     </div>
     <button class="fmore" data-more="${i}" aria-label="Veneno, daño de comandante e impuesto de ${esc(p.name)}">⋯</button>
+    <button class="fgrip" data-grip="${i}" title="Mantén pulsado y arrastra a otro sitio" aria-label="Cambiar de sitio a ${esc(p.name)}: mantén pulsado y arrastra">${GRIP}</button>
     <div class="fextra" data-extra="${i}"${extraOpen ? "" : " hidden"}>${extraHTML(i)}</div>`;
 }
 // Contadores extra del jugador: veneno, impuesto y daño que le ha hecho el comandante de cada rival.
@@ -144,6 +182,50 @@ function extraHTML(i) {
     ${S.players.slice(0, S.n).map((q, j) => j === i ? "" : row(`⚔ ${esc(q.name)}`, "cmd:" + j, p.cmd[j] || 0)).join("")}
     <button class="xclose" data-xclose="${i}">Listo</button></div>`;
 }
+
+/* ---------- cambiar de sitio: arrastrar el asa «⠿» ---------- */
+// Mantén pulsado el asa de seis puntos de un panel y suéltalo sobre otro: los dos jugadores se cambian de sitio
+// (con sus vidas, contadores y colores; solo cambia dónde se ven).
+const GRIP = '<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true" fill="currentColor"><circle cx="3" cy="3" r="1.7"/><circle cx="9" cy="3" r="1.7"/><circle cx="3" cy="9" r="1.7"/><circle cx="9" cy="9" r="1.7"/><circle cx="3" cy="15" r="1.7"/><circle cx="9" cy="15" r="1.7"/></svg>';
+let drag = null;
+const cellAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest(".lccell"); };
+function dragStart() {
+  if (!drag || drag.on) return;
+  drag.on = true;
+  const p = S.players[drag.player], g = document.createElement("div");
+  g.className = "lcghost"; g.style.setProperty("--pc", p.color); g.innerHTML = `${GRIP}<span>${esc(p.name)}</span>`;
+  document.body.append(g); drag.ghost = g;
+  drag.cell.classList.add("lifted");
+  if (navigator.vibrate) navigator.vibrate(15);
+  dragMove(drag.x, drag.y);
+}
+function dragMove(x, y) {
+  drag.x = x; drag.y = y;
+  if (!drag.on) { if (Math.hypot(x - drag.x0, y - drag.y0) > 8) dragStart(); return; }
+  drag.ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -120%)`;
+  const over = cellAt(x, y);
+  document.querySelectorAll(".lccell.dropto").forEach(c => { if (c !== over) c.classList.remove("dropto"); });
+  if (over && over !== drag.cell) over.classList.add("dropto");
+}
+function dragEnd(drop) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  clearTimeout(d.timer);
+  if (d.ghost) d.ghost.remove();
+  document.querySelectorAll(".lccell.lifted, .lccell.dropto").forEach(c => c.classList.remove("lifted", "dropto"));
+  if (!d.on || !drop) return;
+  const over = cellAt(d.x, d.y); if (!over || over === d.cell) return;
+  const a = +d.cell.dataset.seat, b = +over.dataset.seat, o = seats();
+  [o[a], o[b]] = [o[b], o[a]]; save(); renderTable();
+}
+$("#grid").addEventListener("pointerdown", e => {
+  const g = e.target.closest("[data-grip]"); if (!g) return;
+  e.preventDefault(); e.stopPropagation();
+  drag = { player: +g.dataset.grip, cell: g.closest(".lccell"), x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false, ghost: null, timer: setTimeout(dragStart, 250) };
+}, true);
+addEventListener("pointermove", e => { if (drag) { e.preventDefault(); dragMove(e.clientX, e.clientY); } }, { passive: false });
+addEventListener("pointerup", () => dragEnd(true));
+addEventListener("pointercancel", () => dragEnd(false));
 
 /* ---------- tocar y mantener ---------- */
 const deltas = {}, deltaTimers = {};
