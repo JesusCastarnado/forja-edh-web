@@ -27,6 +27,7 @@
       <a href="#analizar" data-view="analizar">Analizar</a>
       <a href="#construir" data-view="construir">Construir</a>
       <a href="#guiado" data-view="guiado">Paso a paso</a>
+      <a href="#buscar" data-view="buscar">Buscador</a>
       <a href="#mazos" data-view="mazos">Mis mazos</a>
       <a href="#comparar" data-view="comparar">Comparar</a>
       <a href="#coleccion" data-view="coleccion">Colección</a>
@@ -378,6 +379,40 @@
       </div>
     </div>
   </div>
+</section>
+
+<!-- ===================== BUSCADOR ===================== -->
+<section id="view-buscar" hidden>
+  <div class="hero">
+    <h2>Pide las cartas como se lo pedirías a un amigo.</h2>
+    <p>Escribe en español qué buscas: colores (o un gremio, como Gruul o Dimir), qué tiene que hacer la carta, el tipo o lo que cueste. Te las enseñamos ordenadas por lo que más se juega en Commander. No mira ningún mazo: es un buscador aparte.</p>
+  </div>
+  <div class="panel sfpanel">
+    <form class="sfbar" id="sfForm" autocomplete="off">
+      <svg class="sfico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      <input type="search" id="sfQ" placeholder="Ej.: Gruul que limpie artefactos" aria-label="Qué cartas buscas">
+      <button class="btn primary" type="submit">Buscar</button>
+    </form>
+    <div class="sfex" id="sfEx" aria-label="Ejemplos"></div>
+    <div class="row sfopts">
+      <label class="f inline" for="sfSort">Ordenar
+        <select id="sfSort"><option value="edhrec">Más jugadas en Commander</option><option value="usd">Más baratas</option><option value="cmc">Por coste de maná</option><option value="released">Más nuevas</option></select></label>
+      <label class="chk"><input type="checkbox" id="sfLegal" checked> Solo legales en Commander</label>
+      <span class="grow"></span>
+      <button class="btn sm ai" id="sfAI" type="button" title="Que Claude entienda la petición y escriba la búsqueda">Afinar con IA</button>
+    </div>
+  </div>
+  <div class="sfund" id="sfUnd" hidden></div>
+  <div class="row between sfhead">
+    <div class="seg" role="tablist" aria-label="Qué ver">
+      <button class="btn sm" id="sfTabRes" role="tab" aria-selected="true">Resultados</button>
+      <button class="btn sm" id="sfTabFav" role="tab" aria-selected="false">★ Favoritas <span id="sfFavN"></span></button>
+    </div>
+    <span class="muted small" id="sfCount"></span>
+  </div>
+  <div class="status" id="sfStatus"></div>
+  <div class="ggrid sfgrid" id="sfGrid"></div>
+  <div class="row gmore"><button class="btn" id="sfMore" hidden>Ver más</button></div>
 </section>
 
 <!-- ===================== MANO ===================== -->

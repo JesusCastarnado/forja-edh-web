@@ -56,6 +56,20 @@ export function upsert({ id, name, cmds, cards, note = "" }) {
   } else { d.created = now; d.history = []; all.push(d); }
   return write(all) ? d.id : null;
 }
+// Añade una carta a un mazo guardado tocando solo su lista en texto (no se pierde nada aunque alguna carta no
+// se encuentre en Scryfall). La versión anterior pasa al historial. `price`: { usd, eur } de la carta.
+export function addCard(id, name, price = {}) {
+  const all = read(), d = all.find(x => x.id === id); if (!d) return false;
+  const now = Date.now(), line = "1 " + String(name);
+  d.history = [snapshot(d), ...(d.history || [])].slice(0, MAX_VERSIONS);
+  // Antes de un sideboard o maybeboard, si lo hay; si no, al final (en la sección del mazo).
+  const side = /^\s*(sideboard|maybeboard|considering)\b.*$/im.exec(d.text);
+  d.text = side ? d.text.slice(0, side.index).replace(/\s*$/, "") + "\n" + line + "\n\n" + d.text.slice(side.index).replace(/^\s*/, "") : d.text.replace(/\s*$/, "") + "\n" + line;
+  const s = d.stats || {}, usd = Math.round((s.usd || 0) + (price.usd || 0)), eur = Math.round((s.eur || 0) + (price.eur || 0));
+  d.stats = { ...s, total: (s.total || 0) + 1, usd, eur, price: usd };
+  d.note = `Añadida: ${String(name)}`.slice(0, 80); d.updated = now;
+  return write(all);
+}
 // Guía del mazo escrita con la IA: { text (markdown), at, forText (la lista para la que se escribió) }.
 export function setGuide(id, text) {
   const all = read(), d = all.find(x => x.id === id); if (!d) return false;

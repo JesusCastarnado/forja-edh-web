@@ -265,6 +265,50 @@ dialog::backdrop{background:rgb(0 0 0 / .6)}
   .gtype{flex:none}
 }
 
+/* ---------- Buscador ---------- */
+.sfpanel{display:grid;gap:12px}
+.sfbar{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px;transition:border-color .15s,box-shadow .15s}
+.sfbar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.sfico{flex:none;color:var(--muted)}
+.sfbar input{flex:1;min-width:0;border:0;background:none;font-size:18px;padding:8px 0;outline:none;box-shadow:none}
+.sfbar .btn{padding:10px 18px}
+.sfex{display:flex;flex-wrap:wrap;gap:6px}
+.sfchip{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;border:1px dashed var(--line);background:none;color:var(--muted);cursor:pointer;transition:color .12s,border-color .12s}
+.sfchip:hover{color:var(--fg);border-color:var(--accent);border-style:solid}
+.sfopts{align-items:center;gap:14px}
+.sfopts .grow{flex:1}
+.sfund{display:grid;gap:8px;margin-top:14px}
+.sfparts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sfparts .eyebrow{margin-right:4px}
+.sfpart{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px 3px 4px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.sfpart span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--raise);color:var(--muted)}
+.sfpart.k-color span{background:color-mix(in srgb,var(--mG) 25%,var(--raise));color:var(--fg)}
+.sfpart.k-effect{border-color:var(--accent)}
+.sfpart.k-effect span{background:var(--accent);color:var(--accent-ink)}
+.sfpart.k-type span,.sfpart.k-tribe span{background:color-mix(in srgb,var(--mU) 30%,var(--raise));color:var(--fg)}
+.sfpart.k-cost span,.sfpart.k-price span,.sfpart.k-stat span{background:color-mix(in srgb,var(--mR) 28%,var(--raise));color:var(--fg)}
+.sfai{margin:0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line))}
+.sfraw summary{cursor:pointer;color:var(--muted);font-size:13px}
+.sfraw input{flex:1;min-width:200px;font-family:var(--f-mono);font-size:13px}
+.sfhead{margin:16px 0 10px;align-items:center}
+.sfgrid .vcard{width:100%}
+.sfstar{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+@media (max-width:700px){ .sfbar input{font-size:16px} .sfbar .btn{padding:9px 12px} }
+/* Ficha de la carta: favorita y «Añadir a un mazo» */
+.favbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.addto{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.addopts{display:grid;gap:6px;max-height:260px;overflow:auto}
+.addopt{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--fg);background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 6px;cursor:pointer}
+.addopt:hover:not(:disabled){border-color:var(--accent)}
+.addopt:disabled{cursor:default;opacity:.6}
+.addopt .art{width:40px;height:30px;border-radius:6px;background:var(--line) center/cover}
+.addopt .nm{display:grid;min-width:0}
+.addopt .nm b,.addopt .nm small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addopt .nm small{color:var(--muted);font-size:12px}
+.addopt .st{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.addopt .st.ok{color:var(--good)}
+.addopt .st.no{color:var(--bad)}
+
 /* Separadores de la rejilla del Paso a paso: «En tu mazo» y «Sugerencias» */
 .gsep{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:2px 0 -4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .gsep::after{content:"";flex:1;height:1px;background:var(--line)}
