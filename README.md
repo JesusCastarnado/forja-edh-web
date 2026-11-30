@@ -121,7 +121,7 @@ Un buscador de cartas aparte, que no mira ningún mazo (`#buscar`). Pides las ca
 - Enseña **qué ha entendido** en pastillas (colores, «Hace…», tipo, coste) y las palabras que no ha entendido. La búsqueda de Scryfall se puede ver y editar a mano, o abrir en Scryfall.
 - **Afinar con IA** (si tienes la IA): Claude lee la petición y escribe la búsqueda; sale su explicación.
 - Hay ejemplos para pulsar y un interruptor «Solo legales en Commander».
-- **Favoritas**: en la ficha de cualquier carta (aquí o en cualquier parte de la web), «☆ Favorita» la guarda; salen en la pestaña «★ Favoritas» del buscador. Se guardan en este navegador.
+- **Favoritas**: en la ficha de cualquier carta (aquí o en cualquier parte de la web), «☆ Favorita» la guarda; salen en la pestaña «★ Favoritas» del buscador. Se guardan con la colección: en este navegador y, si has iniciado sesión, también en la nube (tabla `collections`, sin SQL nuevo), así que te salen en todos tus dispositivos.
 - **Añadir a un mazo**: en la ficha, «Añadir a un mazo ▾» lista tus mazos de «Mis mazos» (y el de Analizar si no está guardado) y la añade con un clic. Avisa si ya está o si se sale de los colores del comandante; la versión anterior queda en el historial del mazo.
 
 ### Mis mazos
@@ -336,10 +336,13 @@ Si cancelas una respuesta con «Detener», la función corta la llamada para no 
 
 ### Entrar
 
-En **Mis mazos**, en la caja «Guarda tus mazos en la nube»:
+Con el botón **Entrar** de arriba (o «Iniciar sesión» en Mis mazos) se abre la ventana de cuenta. La primera vez que alguien abre la web sin sesión, sale sola (salvo en un enlace de mazo compartido):
 
 - **Entrar con GitHub** (recomendado): al momento. La primera vez GitHub te pide autorizar la app «Forja EDH», que solo lee tu email.
 - **Con tu email**: te llega un enlace sin contraseña; ábrelo en el mismo navegador. El plan gratis de Supabase solo envía **2 correos por hora**.
+- **Continuar como invitado**: se puede usar todo; mazos, colección y favoritas se guardan solo en ese navegador. La web lo recuerda y no vuelve a preguntar; se puede entrar más tarde con «Entrar».
+
+Con la sesión iniciada, el botón de arriba enseña tu foto (de GitHub) o tu inicial y tu nombre; al pulsarlo ves tu cuenta, cuándo se sincronizó por última vez, «Sincronizar ahora» y «Cerrar sesión».
 
 Cada navegador recuerda la sesión, así que solo hay que entrar una vez por dispositivo.
 

@@ -770,14 +770,11 @@ function renderCloud(s = Cloud.state()) {
   if (!s.configured) { box.hidden = true; return; }
   box.hidden = false;
   if (!s.user) {
-    const typed = $("#cloudEmail") ? $("#cloudEmail").value : "", note = $("#cloudStatus") ? $("#cloudStatus").innerHTML : "";
-    box.innerHTML = `<div class="dcl"><div><b>Guarda tus mazos en la nube</b><p class="muted small">Entra y tus mazos se sincronizan entre tus dispositivos y entre la versión local y la publicada. Con GitHub entras al momento; con el email te llega un enlace (sin contraseña).</p></div>
-      <div class="dlogin"><button type="button" class="btn primary sm" data-cloud="github" ${s.ready ? "" : "disabled"}>${s.ready ? "Entrar con GitHub" : "Conectando…"}</button>
-      <form class="row" id="cloudForm"><input type="email" id="cloudEmail" required autocomplete="email" placeholder="o con tu email" aria-label="Tu email" style="width:min(220px,100%)"><button class="btn sm" ${s.ready ? "" : "disabled"}>Enviar enlace</button></form></div></div>
-      <div class="status" id="cloudStatus">${note || (s.error ? `<span class="no">${esc(s.error)}</span>` : "")}</div>`;
-    $("#cloudEmail").value = typed;
+    box.innerHTML = `<div class="dcl"><div><b>Estás como invitado</b><p class="muted small">Tus mazos se guardan solo en este navegador. Entra y se sincronizan entre tus dispositivos (junto con tu colección y tus favoritas).</p></div>
+      <div class="row"><button type="button" class="btn primary sm" data-cloud="login">Iniciar sesión</button></div></div>
+      ${s.error ? `<div class="status"><span class="no">${esc(s.error)}</span></div>` : ""}`;
   } else {
-    box.innerHTML = `<div class="dcl"><div><b>Mazos sincronizados en la nube</b><p class="muted small">Sesión iniciada como ${esc(s.user.email || "")} · ${s.syncing ? "sincronizando…" : s.lastSync ? "última sincronización " + ago(s.lastSync) : "pendiente de sincronizar"}</p>${s.error ? `<p class="no small">${esc(s.error)}</p>` : ""}</div>
+    box.innerHTML = `<div class="dcl"><div><b>Mazos, colección y favoritas sincronizados en la nube</b><p class="muted small">Sesión iniciada como ${esc(s.user.email || "")} · ${s.syncing ? "sincronizando…" : s.lastSync ? "última sincronización " + ago(s.lastSync) : "pendiente de sincronizar"}</p>${s.error ? `<p class="no small">${esc(s.error)}</p>` : ""}</div>
       <div class="row"><button class="btn sm" data-cloud="sync" ${s.syncing ? "disabled" : ""}>Sincronizar ahora</button><button class="btn sm" data-cloud="out">Cerrar sesión</button></div></div>`;
   }
 }
@@ -794,6 +791,7 @@ $("#cloudBox").addEventListener("submit", async e => {
 });
 $("#cloudBox").addEventListener("click", async e => {
   const b = e.target.closest("[data-cloud]"); if (!b) return;
+  if (b.dataset.cloud === "login") { openLogin(); return; }
   if (b.dataset.cloud === "github") {
     b.disabled = true;
     try { await Cloud.signInWithGitHub(); }
@@ -801,6 +799,96 @@ $("#cloudBox").addEventListener("click", async e => {
   } else if (b.dataset.cloud === "sync") Cloud.sync();
   else if (b.dataset.cloud === "out" && confirm("¿Cerrar sesión? Los mazos se quedan en este navegador, pero dejarán de sincronizarse.")) Cloud.signOut();
 });
+/* ---------- cuenta: iniciar sesión o seguir como invitado ---------- */
+// Un botón arriba («Entrar» o tu nombre) abre la ventana de cuenta. La primera vez que alguien entra en la web
+// sin sesión se le enseña sola, con «Continuar como invitado» (se recuerda en el navegador).
+const GUEST = "forja-invitado";
+const GH_ICON = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
+const userName = u => { const m = (u && u.user_metadata) || {}; return String(m.user_name || m.preferred_username || m.name || m.full_name || (u && u.email ? u.email.split("@")[0] : "") || "Tu cuenta"); };
+const userAvatar = u => ((u && u.user_metadata) || {}).avatar_url || "";
+function renderAccountBtn(s = Cloud.state()) {
+  const b = $("#btnAccount");
+  b.hidden = !s.configured;
+  if (!s.user) { b.innerHTML = "Entrar"; b.classList.remove("in"); b.title = "Iniciar sesión"; return; }
+  const av = userAvatar(s.user), nm = userName(s.user);
+  b.innerHTML = `${av ? `<img src="${esc(av)}" alt="">` : `<span class="avi">${esc(nm[0].toUpperCase())}</span>`}<span class="an">${esc(nm)}</span>${s.syncing ? '<span class="spin" aria-label="Sincronizando"></span>' : ""}`;
+  b.classList.add("in"); b.title = `Sesión iniciada como ${s.user.email || nm}`;
+}
+function renderLogin(s = Cloud.state()) {
+  const body = $("#loginBody");
+  if (s.user) {
+    const av = userAvatar(s.user), nm = userName(s.user);
+    body.innerHTML = `<div class="lghead">${av ? `<img class="lgav" src="${esc(av)}" alt="">` : `<span class="lgav avi">${esc(nm[0].toUpperCase())}</span>`}
+        <div><h3 id="loginTitle">${esc(nm)}</h3><p class="muted small">${esc(s.user.email || "")}</p></div></div>
+      <p class="small" style="margin:0">Tus mazos, tu colección, tu lista de deseos y tus favoritas se guardan en la nube y te salen en todos tus dispositivos.</p>
+      <p class="muted small" style="margin:0">${s.syncing ? "Sincronizando…" : s.lastSync ? "Última sincronización " + ago(s.lastSync) : "Pendiente de sincronizar"}</p>
+      ${s.error ? `<p class="no small" style="margin:0">${esc(s.error)}</p>` : ""}${s.colError ? `<p class="lo small" style="margin:0">${esc(s.colError)}</p>` : ""}
+      <div class="row" style="justify-content:flex-end"><button class="btn sm" data-lg="sync" ${s.syncing ? "disabled" : ""}>Sincronizar ahora</button><button class="btn sm" data-lg="out">Cerrar sesión</button><button class="btn sm primary" data-lg="close">Listo</button></div>`;
+    return;
+  }
+  const typed = $("#lgEmail") ? $("#lgEmail").value : "", note = $("#lgStatus") ? $("#lgStatus").innerHTML : "";
+  body.innerHTML = `<div class="lgbrand">Forja <span>EDH</span></div>
+    <h3 id="loginTitle">Entra en tu cuenta</h3>
+    <ul class="lgperks">
+      <li>Tus mazos, colección y favoritas en el móvil y en el ordenador</li>
+      <li>Compartir mazos, recibir sugerencias y publicar en la comunidad</li>
+      <li>Nada se pierde aunque borres el navegador</li>
+    </ul>
+    <button type="button" class="btn lggh" data-lg="github" ${s.ready ? "" : "disabled"}>${GH_ICON}<span>${s.ready ? "Entrar con GitHub" : "Conectando…"}</span></button>
+    <div class="lgor"><span>o con tu email</span></div>
+    <form class="lgmail" id="lgForm"><input type="email" id="lgEmail" required autocomplete="email" placeholder="tu@email.com" aria-label="Tu email"><button class="btn" ${s.ready ? "" : "disabled"}>Enviarme un enlace</button></form>
+    <p class="muted small" style="margin:0">Sin contraseña: te llega un enlace por email; ábrelo en este mismo navegador.</p>
+    <div class="status" id="lgStatus">${note || (s.error ? `<span class="no">${esc(s.error)}</span>` : "")}</div>
+    <div class="lgguest"><button type="button" class="btn" data-lg="guest">Continuar como invitado</button>
+      <p class="muted small">Como invitado puedes usarlo todo; tus mazos y favoritas se guardan solo en este navegador. Puedes entrar cuando quieras con «Entrar», arriba.</p></div>`;
+  $("#lgEmail").value = typed;
+}
+function openLogin() { renderLogin(); if (!$("#loginDlg").open) $("#loginDlg").showModal(); }
+$("#btnAccount").onclick = openLogin;
+$("#loginDlg").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("#lgEmail").value.trim(), st = $("#lgStatus"), btn = e.target.querySelector("button");
+  btn.disabled = true; st.innerHTML = '<span class="spin"></span><span>Enviando…</span>';
+  try { await Cloud.signIn(email); markPending(); st.innerHTML = `<span class="ok">Te hemos enviado un enlace a ${esc(email)}. Ábrelo en este mismo navegador para entrar (mira también en spam).</span>`; }
+  catch (err) { st.innerHTML = `<span class="no">No se pudo enviar el enlace: ${esc(err.message || err)}${/rate/i.test(err.message || "") ? " (el plan gratis solo envía 2 correos por hora: prueba con GitHub)" : ""}</span>`; }
+  finally { btn.disabled = false; }
+});
+$("#loginDlg").addEventListener("click", async e => {
+  if (e.target === $("#loginDlg")) { $("#loginDlg").close(); return; } // clic fuera de la ventana
+  const b = e.target.closest("[data-lg]"); if (!b) return;
+  const a = b.dataset.lg;
+  if (a === "github") {
+    b.disabled = true; markPending();
+    try { await Cloud.signInWithGitHub(); }
+    catch (err) { b.disabled = false; $("#lgStatus").innerHTML = `<span class="no">No se pudo entrar con GitHub: ${esc(err.message || err)}</span>`; }
+  } else if (a === "guest") { store.set(GUEST, "1"); $("#loginDlg").close(); toast("Modo invitado: todo se guarda en este navegador"); }
+  else if (a === "sync") Cloud.sync();
+  else if (a === "out") { if (confirm("¿Cerrar sesión? Tus mazos y favoritas se quedan en este navegador, pero dejarán de sincronizarse.")) { await Cloud.signOut(); $("#loginDlg").close(); } }
+  else if (a === "close") $("#loginDlg").close();
+});
+// La primera vez (sin sesión y sin haber elegido «invitado»), la ventana sale sola. No en un enlace de mazo compartido.
+Cloud.whenReady().then(ok => {
+  if (!ok || Cloud.state().user || store.get(GUEST) || /^#compartido\//.test(location.hash)) return;
+  setTimeout(() => { if (!Cloud.state().user && !document.querySelector("dialog[open]")) openLogin(); }, 600);
+});
+// Se marca al pulsar «Entrar con GitHub» o al pedir el enlace: así el aviso «Sesión iniciada» sale al volver
+// del inicio de sesión, y no cada vez que se abre la web con la sesión ya guardada.
+const LOGIN_PENDING = "forja-login-pendiente";
+const markPending = () => { try { sessionStorage.setItem(LOGIN_PENDING, "1"); localStorage.setItem(LOGIN_PENDING, String(Date.now())); } catch {} };
+function takePending() {
+  try {
+    const s = sessionStorage.getItem(LOGIN_PENDING), l = +localStorage.getItem(LOGIN_PENDING) || 0; // el enlace del email puede abrir otra pestaña
+    sessionStorage.removeItem(LOGIN_PENDING); localStorage.removeItem(LOGIN_PENDING);
+    return !!s || Date.now() - l < 3600_000;
+  } catch { return false; }
+}
+Cloud.onState(s => {
+  renderAccountBtn(s);
+  if ($("#loginDlg").open) renderLogin(s);
+  if (s.user && takePending()) { if ($("#loginDlg").open) $("#loginDlg").close(); toast(`Sesión iniciada como ${userName(s.user)}`); }
+});
+renderAccountBtn();
+
 Cloud.onState(s => {
   renderCloud(s);
   if (!$("#view-mazos").hidden) renderDecks();

@@ -104,7 +104,7 @@ async function showFavs() {
   const grid = $("#sfGrid"), favs = Favs.list();
   $("#sfUnd").hidden = true; $("#sfMore").hidden = true;
   $("#sfCount").textContent = favs.length ? `${favs.length} ${favs.length === 1 ? "favorita" : "favoritas"}` : "";
-  if (!favs.length) { grid.innerHTML = '<p class="muted">Aún no tienes favoritas. Abre una carta y pulsa «☆ Favorita» para guardarla aquí.</p>'; return; }
+  if (!favs.length) { grid.innerHTML = '<p class="muted">Aún no tienes favoritas. Abre una carta y pulsa «☆ Favorita» para guardarla aquí. Si has iniciado sesión, se guardan también en la nube.</p>'; return; }
   const missing = favs.map(f => f.name).filter(n => !SF.cached(n));
   if (missing.length) { grid.innerHTML = H.thinking("Cargando tus favoritas…"); await SF.collection(missing, { fuzzyLimit: 5 }).catch(() => {}); if (st.tab !== "fav") return; }
   grid.innerHTML = favs.map(f => SF.cached(f.name)).filter(Boolean).map(tile).join("");

@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 48, fecha: "2026-11-30", titulo: "Inicia sesión (o sigue como invitado)", ir: "",
+    texto: "Arriba hay un botón «Entrar» con tu cuenta: entra con GitHub o con un enlace a tu email, o sigue como invitado. Con sesión, tus mazos, tu colección y ahora también tus cartas favoritas se guardan en la nube y te salen en todos tus dispositivos." },
   { id: 47, fecha: "2026-11-30", titulo: "Buscador de cartas en español", ir: "#buscar",
     texto: "Nueva pestaña «Buscador»: pide las cartas como se lo dirías a un amigo («Gruul que limpie artefactos», «Dimir que milee a toda la mesa», «ping de poco daño en rojo») y te las enseña ordenadas por lo que más se juega en Commander. Te dice qué ha entendido, y si tienes la IA, «Afinar con IA» lo entiende aún mejor. Y en la ficha de cualquier carta ahora puedes guardarla en favoritas o añadirla directamente a uno de tus mazos." },
   { id: 46, fecha: "2026-11-30", titulo: "Quita cartas más rápido", ir: "#guiado",
