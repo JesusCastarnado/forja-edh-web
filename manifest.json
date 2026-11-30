@@ -17,6 +17,7 @@
   "shortcuts": [
     { "name": "Paso a paso", "url": "/#guiado", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Mis mazos", "url": "/#mazos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Probar mano", "url": "/#mano", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Probar mano", "url": "/#mano", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Contador de vidas", "url": "/vidas.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -2,8 +2,10 @@
 // Estrategia «red primero»: siempre se pide la versión nueva y la copia guardada solo se usa si no
 // hay internet, así un cambio publicado se ve al momento. Lo de otros sitios (Scryfall, Supabase,
 // EDHREC…) y /api/ no se toca: va siempre directo a la red.
-const CACHE = "forja-v1";
-const SHELL = ["/", "/index.html", "/css/styles.css", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "forja-v2";
+// El contador de vidas se guarda entero desde el principio: en las tiendas a menudo no hay cobertura.
+const SHELL = ["/", "/index.html", "/css/styles.css", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png",
+  "/vidas.html", "/css/vidas.css", "/js/vidas.js", "/js/scryfall.js", "/js/currency.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));

@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 50, fecha: "2026-11-30", titulo: "Contador de vidas para jugar en persona", ir: "vidas.html",
+    texto: "Deja el móvil en el centro de la mesa: cada jugador tiene su panel girado hacia él, con el arte de su comandante si quieres. Toca arriba para sumar y abajo para restar (mantén pulsado para ir de 10 en 10), y con «⋯» llevas veneno, daño de comandante e impuesto. Tiene «¿Quién empieza?», dados y moneda, la pantalla no se apaga y funciona sin conexión. Está en «Más» y en el icono de la app." },
   { id: 49, fecha: "2026-11-30", titulo: "Una web más ordenada", ir: "",
     texto: "La cabecera cabe en una sola fila: Analizar, Construir, Buscador, Mis mazos y Colección, y en «Más» Comparar y Probar mano. Paso a paso y el generador automático están juntos en «Construir». La campana te avisa de las novedades, y en el menú de tu cuenta tienes la moneda, Sugerencias y Apoyar." },
   { id: 48, fecha: "2026-11-30", titulo: "Inicia sesión (o sigue como invitado)", ir: "",
