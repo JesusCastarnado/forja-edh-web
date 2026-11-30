@@ -31,6 +31,7 @@
   <div class="panel lcform">
     <div class="lcrow"><span class="eyebrow">Jugadores</span><div class="seg" id="sPlayers"></div></div>
     <div class="lcrow"><span class="eyebrow">Vidas</span><div class="seg" id="sLife"></div></div>
+    <div class="lcrow lctop"><span class="eyebrow">Mesa</span><div class="lclays" id="sLayout" role="radiogroup" aria-label="Cómo os sentáis alrededor del móvil"></div></div>
     <div class="lcplayers" id="sNames"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn primary" id="sStart">Empezar</button></div>
     <p class="muted small" style="margin:0" id="sResume" hidden></p>
@@ -48,7 +49,8 @@
       <div class="row lcdice"><button class="btn" data-m="d6">Dado de 6</button><button class="btn" data-m="d20">Dado de 20</button><button class="btn" data-m="coin">Moneda</button></div>
       <p class="lcroll" id="roll" aria-live="polite"></p>
       <button class="btn" data-m="reset">Reiniciar vidas</button>
-      <button class="btn" data-m="setup">Cambiar jugadores</button>
+      <button class="btn" data-m="setup">Cambiar jugadores o mesa</button>
+      <p class="muted small" style="margin:0;text-align:center">Para cambiar a alguien de sitio, arrastra el asa ⠿ de su panel hasta otro.</p>
       <a class="btn" href="index.html#analizar">Salir a la web</a>
       <button class="btn primary" data-m="close">Volver a la partida</button>
     </div>
