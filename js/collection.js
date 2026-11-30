@@ -4,8 +4,10 @@ import { norm } from "./scryfall.js";
 import { isBasic } from "./analysis.js";
 
 const KEY = "forja-coleccion";
-// items: { clave: { n: nombre, q: copias, w: en la lista de deseos, u: última modificación en ms } }
-// Una carta con q = 0 y w = false se queda como «borrada» para que el borrado también se sincronice.
+// items: { clave: { n: nombre, q: copias, w: en la lista de deseos, f: favorita, fa: cuándo se marcó favorita,
+//          u: última modificación en ms } }
+// Una carta con q = 0, w = false y f = false se queda como «borrada» para que el borrado también se sincronice.
+// Las favoritas viven aquí para viajar a la nube con la colección (misma tabla `collections`, sin SQL nuevo).
 let items = load();
 const listeners = new Set();
 export const onChange = cb => listeners.add(cb);
@@ -43,6 +45,21 @@ export function bulk(list, mode = "add") {
 export function addWishes(names) { for (const n of names) if (!owns(n)) touch(n, it => { it.w = true; }); persist(); }
 export function clearOwned() { for (const it of owned()) touch(it.n, x => { x.q = 0; }); persist(); }
 
+// Favoritas (las más recientes primero).
+export const isFav = name => !!(items[norm(name)] || {}).f;
+export const favs = () => Object.values(items).filter(x => x.f).sort((a, b) => (b.fa || 0) - (a.fa || 0));
+export function setFav(name, on) { touch(name, it => { it.f = !!on; it.fa = on ? Date.now() : 0; }); persist(); }
+// Las favoritas de antes (se guardaban aparte, en «forja-favoritas») pasan aquí una sola vez.
+function migrateFavs() {
+  try {
+    const old = JSON.parse(localStorage.getItem("forja-favoritas") || "null");
+    if (!Array.isArray(old)) return;
+    for (const x of old) if (x && typeof x.name === "string") touch(x.name, it => { it.f = true; it.fa = +x.at || Date.now(); });
+    localStorage.removeItem("forja-favoritas");
+    persist();
+  } catch {}
+}
+
 // Para la sincronización (cloud.js).
 export const _raw = () => items;
 // Mezcla lo que hay en la nube. Devuelve { changed: cambió algo aquí, push: hay que subir lo de aquí }.
@@ -53,7 +70,7 @@ export function merge(remote) {
   for (const [k, r] of Object.entries(remote)) {
     if (!r || typeof r !== "object") continue;
     const l = out[k];
-    if (!l || (+r.u || 0) > (+l.u || 0)) { out[k] = { n: String(r.n || k), q: Math.max(0, +r.q || 0), w: !!r.w, u: +r.u || 0 }; changed = true; }
+    if (!l || (+r.u || 0) > (+l.u || 0)) { out[k] = { n: String(r.n || k), q: Math.max(0, +r.q || 0), w: !!r.w, f: !!r.f, fa: +r.fa || 0, u: +r.u || 0 }; changed = true; }
     else if ((+l.u || 0) > (+r.u || 0)) push = true;
   }
   for (const k of Object.keys(out)) if (!remote[k]) push = true;
@@ -61,3 +78,6 @@ export function merge(remote) {
   if (changed) persist("sync");
   return { changed, push };
 }
+
+// Al cargar (al final, cuando ya existe todo lo de arriba).
+migrateFavs();

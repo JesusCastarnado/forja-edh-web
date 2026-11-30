@@ -39,6 +39,7 @@
     <button class="btn sm bizumbtn" id="btnBizum" hidden title="Invítame a un café (Bizum o PayPal)">☕ Apoyar</button>
     <a class="btn sm newsbtn" href="#sugerencias" id="btnFeedback" title="Ideas y fallos: cuéntanos qué mejorar">Sugerencias</a>
     <a class="btn sm newsbtn" href="#novedades" id="btnNews" title="Lo último que se ha añadido">Novedades<span class="nbadge" id="newsBadge" hidden></span></a>
+    <button class="btn sm acctbtn" id="btnAccount" hidden title="Tu cuenta">Entrar</button>
     <select id="currency" class="cursel" aria-label="Moneda de los precios" title="Moneda de los precios"><option value="usd">$ USD</option><option value="eur">€ EUR</option></select>
     <button class="btn sm" id="btnPass" hidden>Clave IA</button>
   </div>
@@ -529,6 +530,8 @@
   </div>
   <div class="row" style="justify-content:flex-end"><button class="btn sm" id="bizumClose">Cerrar</button></div>
 </dialog>
+<!-- Cuenta: iniciar sesión o seguir como invitado (y, con sesión, el estado de la nube) -->
+<dialog id="loginDlg" class="logindlg" aria-labelledby="loginTitle"><div id="loginBody"></div></dialog>
 <dialog id="nameDlg">
   <form method="dialog" class="form">
     <h3 style="margin:0" id="nameTitle">Guardar mazo</h3>
