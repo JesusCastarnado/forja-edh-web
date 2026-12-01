@@ -1124,12 +1124,13 @@ function bindTable() {
   // Menú contextual (clic derecho o pulsación larga).
   document.addEventListener("contextmenu", e => {
     if ($("#tableView").hidden) return;
+    if (Date.now() - lpAt < 1500) { e.preventDefault(); return; }
     // Clic derecho en el cuadro de fuerza o de resistencia de una carta mía: −1.
     const pt = e.target.closest("#bf [data-pt]");
     if (pt && G) { e.preventDefault(); const el = pt.closest(".pc[data-i]"); if (el) bumpPT(el.dataset.i, pt.dataset.pt, -1); return; }
     // Cartas y paneles de los demás: señalar (también para quien solo mira).
     const oc = e.target.closest("#opps .pc[data-oi]"), os = e.target.closest("#opps [data-seat]");
-    if (oc && mobMQ().matches) { e.preventDefault(); cardSheet(`<div class="pc">${cardImg(oc.dataset.zoom, oc.dataset.zu, "img")}</div>`, [["Señalar esta carta", () => ping(oc.dataset.oid, oc.dataset.oi)], [`Señalar a ${nameOf(oc.dataset.oid)}`, () => ping(oc.dataset.oid)]]); return; }
+    if (oc && mobMQ().matches) { e.preventDefault(); oppSheet(oc); return; }
     if (oc) { e.preventDefault(); menu(e, [["Señalar esta carta", () => ping(oc.dataset.oid, oc.dataset.oi), "S"], [`Señalar a ${nameOf(oc.dataset.oid)}`, () => ping(oc.dataset.oid)]]); return; }
     if (os && !e.target.closest("[data-ozone], button")) { e.preventDefault(); menu(e, [[`Señalar a ${nameOf(os.dataset.seat)}`, () => ping(os.dataset.seat)]]); return; }
     if (!G) return;
@@ -1149,7 +1150,7 @@ function bindTable() {
     const oc = e.target.closest("#opps .pc[data-oi]"); if (oc && (!e.relatedTarget || !oc.contains(e.relatedTarget))) hoverO = null;
   });
 
-  bindDrag(); bindZoom();
+  bindDrag(); bindZoom(); bindLongPress();
 }
 /* ===================== atajos de teclado ===================== */
 let hoverI = null, hoverO = null; // carta mía / de otro jugador bajo el ratón
@@ -1563,6 +1564,7 @@ function bindDrag() {
   });
   document.addEventListener("pointermove", e => {
     if (!st) return;
+    if (sheetOpen()) { st = null; return; } // la pulsación larga abrió la ficha: no arrastra
     if (!st.on) {
       if (Math.hypot(e.clientX - st.x0, e.clientY - st.y0) < 6) return;
       st.on = true; dragging = true; hideZoom();
@@ -1629,7 +1631,7 @@ function cardSheet(cardHtml, items) {
     el = document.createElement("div"); el.id = "csheet"; el.className = "csheet"; el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", e => {
       const b = e.target.closest("[data-cs]");
-      if (b) { const it = el._items[+b.dataset.cs]; closeSheet(); if (it) it[1](); return; }
+      if (b) { const it = el._items[+b.dataset.cs]; closeSheet(); if (it) setTimeout(it[1]); return; } // después del clic: si abre un menú, que no lo cierre este mismo clic
       if (e.target === el || e.target.closest("[data-csclose]")) closeSheet();
     });
     el.addEventListener("contextmenu", e => e.preventDefault());
@@ -1638,6 +1640,35 @@ function cardSheet(cardHtml, items) {
   el.innerHTML = `<div class="csbox" role="dialog" aria-label="Carta"><div class="cscard">${cardHtml}</div>
     <div class="csacts">${items.map((x, k) => x ? `<button class="btn${k === 0 ? " primary" : ""}" data-cs="${k}">${esc(x[0])}</button>` : "").join("")}<button class="btn" data-csclose>Cerrar</button></div></div>`;
   el.hidden = false; hideMenu();
+}
+const sheetOpen = () => { const el = $("#csheet"); return !!el && !el.hidden; };
+function oppSheet(oc) {
+  cardSheet(`<div class="pc">${cardImg(oc.dataset.zoom, oc.dataset.zu, "img")}</div>`, [["Señalar esta carta", () => ping(oc.dataset.oid, oc.dataset.oi)], [`Señalar a ${nameOf(oc.dataset.oid)}`, () => ping(oc.dataset.oid)]]);
+}
+// Pulsación larga en pantallas táctiles. Safari del iPhone no la convierte en «clic derecho», así que se
+// detecta aquí: en una carta del campo (tuya o de otro) abre su ficha; en el cuadro de fuerza o
+// resistencia de una tuya, resta 1 (un toque suma 1, como el clic).
+var lpAt = 0; // cuándo saltó la última pulsación larga (Android manda además «clic derecho»: no repetir)
+function bindLongPress() {
+  let t = null, x0 = 0, y0 = 0;
+  const cancel = () => { clearTimeout(t); t = null; };
+  const swallowClick = () => { justDragged = true; setTimeout(() => { justDragged = false; }, 450); };
+  document.addEventListener("pointerdown", e => {
+    cancel();
+    if (e.pointerType !== "touch" || $("#tableView").hidden || sheetOpen()) return;
+    const pt = e.target.closest("#bf [data-pt]"), own = e.target.closest("#bf .pc[data-i]"), opp = e.target.closest("#opps .seat:not(.mini) .pc[data-oi]");
+    if (!own && !opp) return;
+    x0 = e.clientX; y0 = e.clientY;
+    t = setTimeout(() => {
+      t = null; swallowClick(); lpAt = Date.now();
+      if (navigator.vibrate) navigator.vibrate(15);
+      if (pt && G) bumpPT(own.dataset.i, pt.dataset.pt, -1);
+      else if (own && G) ownSheet(own.dataset.i);
+      else if (opp) oppSheet(opp);
+    }, 450);
+  });
+  document.addEventListener("pointermove", e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) cancel(); });
+  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, cancel));
 }
 function closeSheet() { const el = $("#csheet"); if (el) el.hidden = true; }
 function ownSheet(i) {

@@ -251,7 +251,9 @@ En la mesa:
   - Toca una ficha y su campo se pone en grande; el tuyo pasa a ficha. Toca la tuya para volver. Cuando empieza tu turno vuelves solo a tu campo.
   - Tu mano es una fila de cartas a todo el ancho, sin abanico. Encima, BIB, CEM, EXILIO y CMD son botones.
   - Toca una carta de tu mano y se abre en grande, para leerla, con botones grandes: «Al campo», al cementerio, al exilio, enseñarla… También puedes seguir arrastrándola.
-  - Mantén pulsada una carta del campo (tuya o de otro) para verla en grande con sus acciones.
+  - Mantén pulsada una carta del campo (tuya o de otro) para verla en grande con sus acciones. En las tuyas están girar, +1/−1 contador, «Fuerza/resistencia y contadores de habilidad…» (arrollar, toque mortal…), boca abajo, señalar, copiar y mandarla a otra zona. Un toque corto la gira, como siempre.
+  - En el cuadro de fuerza o resistencia de una criatura tuya, un toque suma 1 y una pulsación larga resta 1 (en el PC, clic y clic derecho).
+  - La pulsación larga la detecta la propia web, porque Safari del iPhone no la convierte en «clic derecho».
   - El campo de un rival en grande enseña su mano como un contador (✋) y sus zonas como botones.
 - **Atajos de teclado** (botón «Atajos» o tecla `?`). Con el ratón encima de una carta tuya: `G` girar/enderezar, `C` copiarla (crea una ficha igual), `J` jugarla, `M` a la mano, `Supr` al cementerio, `X` al exilio, `A`/`Z` encima/debajo de la biblioteca, `V` boca abajo, `T` transformar, `S` señalar (también las cartas de los demás), `K` atacar o bloquear, `H` fuerza/resistencia y contadores de habilidad, `+`/`−` contadores. En cualquier sitio: `Ctrl+Z` deshacer, `R` robar, `B` barajar, `E` enderezar todo, `Espacio` o `P` pasar turno, `F` crear ficha, `D` dado, `L` registro. El menú del clic derecho también enseña la tecla de cada opción.
 - A la derecha, el **registro** de todo lo que hace cada uno y el **chat**. Pasa el ratón por una carta para verla en grande.
