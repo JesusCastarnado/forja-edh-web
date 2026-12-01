@@ -2,7 +2,7 @@
 
 Constructor y analizador de mazos de **Magic: The Gathering** para el formato **Commander (EDH)**.
 
-- **Web publicada:** https://forja-edh-web.vercel.app
+- **Web publicada:** https://forjaedh.com
 - **Cartas, imágenes, precios (en $ o en €) y novedades:** en directo desde [Scryfall](https://scryfall.com).
 - **Combos:** con los datos gratuitos de [Commander Spellbook](https://commanderspellbook.com).
 - **Sinergia con el comandante:** con los datos públicos de [EDHREC](https://edhrec.com) de cada comandante.
@@ -192,7 +192,7 @@ Para activarlo hay que ejecutar en Supabase la parte de `supabase/schema.sql` qu
 
 ### Novedades
 
-El botón **Novedades** de arriba abre la lista de lo último que se ha añadido a la web, agrupado por fecha y con un enlace para ir a probar cada cosa. El botón muestra cuántas novedades no has visto todavía (se recuerda en tu navegador). Se puede enlazar directamente: https://forja-edh-web.vercel.app/#novedades
+El botón **Novedades** de arriba abre la lista de lo último que se ha añadido a la web, agrupado por fecha y con un enlace para ir a probar cada cosa. El botón muestra cuántas novedades no has visto todavía (se recuerda en tu navegador). Se puede enlazar directamente: https://forjaedh.com/#novedades
 
 Para añadir una novedad, se pone **arriba** en `js/changelog.js` con el siguiente número de `id`, la fecha, un título, un texto corto pensado para quien visita la web y la pestaña donde está (`ir`).
 
@@ -296,7 +296,7 @@ Cómo funciona por dentro: usa **Supabase Realtime** (el mismo proyecto de Supab
 
 | | Web publicada | En local |
 |---|---|---|
-| Dirección | https://forja-edh-web.vercel.app | http://localhost:8080 |
+| Dirección | https://forjaedh.com | http://localhost:8080 |
 | Hay que instalar algo | No | No (Windows y la app de Claude) |
 | IA | Desactivada (o con clave de API) | Sí, con tu cuenta de Claude |
 | Mis mazos y colección en la nube | Sí | Sí |
@@ -361,7 +361,7 @@ Si no pones `ALLOWED_EMAILS` (ni `APP_PASSWORD`, la protección antigua por cont
 
 ### Pantalla Admin: quién tiene IA y cuánto se gasta
 
-Solo para el administrador (tú): con la sesión iniciada aparece el botón **Admin** arriba (o https://forja-edh-web.vercel.app/#admin).
+Solo para el administrador (tú): con la sesión iniciada aparece el botón **Admin** arriba (o https://forjaedh.com/#admin).
 
 - **Acceso a la IA**: escribe un email y pulsa **Dar acceso**, o pulsa **Dar IA** en alguien de la lista «Gente que ha entrado en la web». Puedes **pausar** o **quitar** el acceso. Los cambios son al momento, sin tocar Vercel. Tu amigo tiene que entrar en «Mis mazos» con una cuenta que tenga ese email.
 - **Consumo**: lo gastado este mes frente a tu límite (escríbelo una vez; se recuerda), respuestas y tokens, un gráfico de gasto por día de los últimos 30 días, el gasto por persona y por función (Optimizar, Autorrellenar, ¿Encaja?…) y las últimas respuestas. El coste se calcula con los precios de la API; el dato exacto siempre está en la consola de Anthropic. Solo cuenta la IA de la web publicada.
@@ -416,7 +416,7 @@ Cada navegador recuerda la sesión, así que solo hay que entrar una vez por dis
 
 ### Compartir un mazo y recibir sugerencias
 
-1. En **Mis mazos**, con la sesión iniciada, pulsa **Compartir** en un mazo. Se copia un enlace del tipo `https://forja-edh-web.vercel.app/#compartido/…`.
+1. En **Mis mazos**, con la sesión iniciada, pulsa **Compartir** en un mazo. Se copia un enlace del tipo `https://forjaedh.com/#compartido/…`.
 2. Tu amigo lo abre (no necesita cuenta) y ve el mazo con las imágenes:
    - pulsa las cartas que **quitaría** (se marcan en rojo),
    - busca las que **añadiría** (solo salen cartas legales en tus colores),
