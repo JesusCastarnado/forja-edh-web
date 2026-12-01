@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 58, fecha: "2026-12-01", titulo: "Jugar online en el móvil: tu campo a pantalla completa", ir: "jugar.html",
+    texto: "En el móvil, tu campo ocupa ahora toda la pantalla y los rivales van en miniatura en una barra a un lado, con sus vidas y de quién es el turno. Toca un rival para ver su campo en grande (el tuyo pasa a la barra) y tócate a ti para volver. Cuando empieza tu turno vuelves solo a tu campo." },
   { id: 57, fecha: "2026-12-01", titulo: "Entrar con un código por email", ir: "",
     texto: "El enlace del correo fallaba si lo abrías en otro navegador o en la app del correo. Ahora te llega un código: escríbelo en la ventana de «Entrar» (puedes leerlo en el móvil y escribirlo en el ordenador). Es la misma cuenta de siempre, con todos tus mazos." },
   { id: 56, fecha: "2026-12-01", titulo: "Gira las cartas de dos caras", ir: "#buscar",

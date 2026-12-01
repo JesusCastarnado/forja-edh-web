@@ -878,8 +878,26 @@ function render() {
   const ids = (R.order || []).filter(id => id !== ME.id);
   $("#seats").dataset.n = Math.min(4, ids.length + (G ? 1 : 0)) || 1;
   $("#attackBtn").hidden = !canAttack();
-  renderOpps(ids); renderMine(); renderMull(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
+  renderOpps(ids); renderMine(); applyFocus(); renderMull(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
   if (zoomEl && !zoomEl.isConnected) hideZoom();
+}
+// Móvil: un panel ocupa la pantalla (el tuyo, o el del rival que toques) y los demás van en miniatura
+// en una barra a la derecha. Tocar una miniatura la pone en grande y el panel grande pasa a la barra.
+function mobMQ() { return (mobMQ.q ||= matchMedia("(max-width:760px)")); }
+var focusId = null, focusAct = null; // focusId null = tu panel
+function applyFocus() {
+  const seats = $("#seats"), all = [...seats.querySelectorAll(".seat[data-seat]")].filter(x => !x.hidden);
+  const act = R ? activeId() : null;
+  if (act !== focusAct) { if (act === ME.id) focusId = null; focusAct = act; } // al empezar tu turno vuelves a tu campo
+  if (focusId && !all.some(x => x.dataset.seat === focusId)) focusId = null;
+  const big = focusId || (G ? ME.id : all[0] && all[0].dataset.seat), mob = mobMQ().matches && all.length > 1;
+  seats.classList.toggle("mob", mob);
+  seats.style.setProperty("--r", Math.max(1, all.length - 1));
+  for (const x of all) {
+    const isBig = x.dataset.seat === big;
+    x.classList.toggle("big", mob && isBig); x.classList.toggle("mini", mob && !isBig);
+    if (mob && !isBig) x.title = x.id === "mySeat" ? "Volver a tu campo" : `Ver el campo de ${nameOf(x.dataset.seat)}`; else x.removeAttribute("title");
+  }
 }
 // Arte del comandante para el fondo de cada panel (como un tapete).
 const artOf = name => { const c = name && SF.cached(name); return (c && c.art) || ""; };
@@ -985,6 +1003,16 @@ function renderMine() {
 /* ===================== interacción con la mesa ===================== */
 function bindTable() {
   bindMull();
+  matchMedia("(max-width:760px)").addEventListener("change", () => applyFocus());
+  // Tocar una miniatura de la barra (móvil): ese panel pasa a ser el grande. Se coge antes que nada,
+  // para que el toque no abra menús ni mueva cartas del panel pequeño.
+  const pickMini = e => {
+    const m = mobMQ().matches && e.target.closest("#seats.mob .seat.mini"); if (!m) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.type !== "click") return;
+    focusId = m.id === "mySeat" ? null : m.dataset.seat; hideZoom(); applyFocus();
+  };
+  ["click", "contextmenu", "dblclick"].forEach(t => $("#seats").addEventListener(t, pickMini, true));
   $("#passTurn").addEventListener("click", () => {
     if (activeId() !== ME.id) return;
     passTurn();

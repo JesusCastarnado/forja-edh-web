@@ -276,5 +276,25 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   /* «Pasar turno» lo primero y más grande, para encontrarlo con el pulgar */
   .tbar #passTurn{order:-1;padding:6px 14px;font-size:14px}
 }
+/* Móvil con rivales: un panel grande (el tuyo o el que toques) y los demás en miniatura en una barra a la derecha */
+@media (max-width:760px){
+  .seats.mob,.seats.mob[data-n="3"],.seats.mob[data-n="4"]{grid-template-columns:minmax(0,1fr) 78px;grid-template-rows:repeat(var(--r,1),minmax(0,1fr));gap:5px}
+  .seats.mob .seat.big,.seats.mob #mySeat.big{grid-column:1;grid-row:1/-1}
+  .seats.mob .seat.mini,.seats.mob #mySeat.mini{grid-column:2;grid-row:auto;cursor:pointer;border-radius:10px}
+  .seat.mini .seatbottom,.seat.mini .offacts,.seat.mini .ltag,.seat.mini .lbtn,.seat.mini .ldetail,.seat.mini .sname .tag{display:none}
+  /* el panel grande es más estrecho: el nombre, a la derecha para no tapar las vidas */
+  .seats.mob .seat.big .sname{left:auto;right:6px;transform:none;max-width:48%}
+  .seat.mini .bf,.seat.mini .obf{bottom:0;pointer-events:none}
+  .seat.mini .bf .pc,.seat.mini .obf .pc{width:min(16cqw,20cqh)}
+  .seat.mini .bfmsg{display:none}
+  .seat.mini .sname{top:auto;bottom:4px;font-size:10px;padding:2px 5px;max-width:92%;border-radius:6px}
+  .seat.mini .life{left:50%;top:4px;transform:translateX(-50%);padding:2px 6px;border-radius:8px}
+  .seat.mini .lnum{font-size:20px}
+  .seat.mini .lrow{gap:0}
+  .seat.mini .olife{padding:2px 6px}
+  .seat.mini::after{content:"⤢";position:absolute;right:3px;top:3px;z-index:7;font-size:11px;line-height:1;color:var(--muted)}
+  .seat.mini.active::before{content:"Su turno";position:absolute;left:0;right:0;bottom:24px;z-index:7;text-align:center;font-size:9px;font-weight:700;color:var(--accent);text-shadow:0 1px 2px #000}
+  #mySeat.mini.active::before{content:"Tu turno"}
+}
 /* En pantallas táctiles no hay teclado: los atajos sobran */
 @media (hover:none) and (pointer:coarse){ #keysBtn{display:none} }
