@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 57, fecha: "2026-12-01", titulo: "Entrar con un código por email", ir: "",
+    texto: "El enlace del correo fallaba si lo abrías en otro navegador o en la app del correo. Ahora te llega un código: escríbelo en la ventana de «Entrar» (puedes leerlo en el móvil y escribirlo en el ordenador). Es la misma cuenta de siempre, con todos tus mazos." },
   { id: 56, fecha: "2026-12-01", titulo: "Gira las cartas de dos caras", ir: "#buscar",
     texto: "Al abrir una carta de dos caras ahora ves una sola carta: tócala (o pulsa «↻ Girar carta») y se da la vuelta para ver la otra cara. Y en los mazos compartidos y de la comunidad, la imagen del comandante también abre su carta en grande." },
   { id: 55, fecha: "2026-12-01", titulo: "Contador de vidas: el mapa se abre en grande", ir: "vidas.html",

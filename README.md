@@ -355,7 +355,8 @@ Si cancelas una respuesta con «Detener», la función corta la llamada para no 
 Con el botón **Entrar** de arriba (o «Iniciar sesión» en Mis mazos) se abre la ventana de cuenta. La primera vez que alguien abre la web sin sesión, sale sola (salvo en un enlace de mazo compartido):
 
 - **Entrar con GitHub** (recomendado): al momento. La primera vez GitHub te pide autorizar la app «Forja EDH», que solo lee tu email.
-- **Con tu email**: te llega un enlace sin contraseña; ábrelo en el mismo navegador. El plan gratis de Supabase solo envía **2 correos por hora**.
+- **Con tu email**: sin contraseña. Te llega un **código** y lo escribes en la ventana (si lo pegas, entra solo). Da igual dónde leas el correo: puedes mirarlo en el móvil y escribir el código en el ordenador. El mismo correo trae también un enlace, que sirve si lo abres en el mismo navegador. «Reenviar el código» (cada 60 s) y «Usar otro email» están debajo. Si la web se recarga mientras miras el correo, sigues en el paso del código durante una hora. El plan gratis de Supabase solo envía **2 correos por hora**.
+- **Tu cuenta no cambia**: entrar con código o con enlace es la misma cuenta del mismo email, con todos sus mazos. Y si entras con GitHub y el email de GitHub es el mismo, Supabase lo une a esa misma cuenta.
 - **Continuar como invitado**: se puede usar todo; mazos, colección y favoritas se guardan solo en ese navegador. La web lo recuerda y no vuelve a preguntar; se puede entrar más tarde con «Entrar».
 
 Con la sesión iniciada, el botón de arriba enseña tu foto (de GitHub) o tu inicial y tu nombre; al pulsarlo ves tu cuenta, cuándo se sincronizó por última vez, «Sincronizar ahora» y «Cerrar sesión».
@@ -476,6 +477,7 @@ Solo hace falta si quieres tu propia copia (otra cuenta, otro proyecto).
 3. **Authentication → URL Configuration**:
    - **Site URL**: la dirección de tu web en Vercel.
    - **Redirect URLs**: `https://TU-WEB.vercel.app/**` y `http://localhost:8080/**`.
+   - **Authentication → Emails → Templates**: para que el correo traiga el código, añade `{{ .Token }}` en las plantillas **Magic Link** (quien ya tiene cuenta) y **Confirm signup** (quien entra por primera vez). Por ejemplo: `<h2>Tu código para Forja EDH</h2><p style="font-size:28px;letter-spacing:4px"><b>{{ .Token }}</b></p><p>O entra con este enlace (en el mismo navegador): <a href="{{ .ConfirmationURL }}">Entrar</a></p>`. Si no lo añades, el correo solo trae el enlace y no hay código que escribir.
 4. **Project Settings → API Keys**: copia la **Project URL** (`https://xxxx.supabase.co`) y la **Publishable key** (`sb_publishable_…`) en `js/config.js`. No uses nunca la *secret key*.
 
 ### 3. Entrar con GitHub
@@ -516,7 +518,7 @@ git push
 
 ## Problemas frecuentes
 
-**«No se pudo enviar el enlace: email rate limit exceeded»**
+**«No se pudo enviar el código: email rate limit exceeded»**
 Supabase gratis solo envía 2 correos de inicio de sesión por hora. Entra con **GitHub** o espera una hora.
 
 **Mis mazos sale vacío en local**
@@ -526,7 +528,13 @@ Si el puerto 8080 estaba ocupado, `serve.ps1` arranca en el 8081 (lo dice en la 
 Si llevas una semana sin usar la web, Supabase pausa el proyecto. Entra en https://supabase.com, abre el proyecto y pulsa **Restore**. Tus mazos siguen ahí.
 
 **El enlace del email no me deja entrar**
-Ábrelo en el mismo navegador donde lo pediste. Si lo abres en otro, ese navegador no tiene la información para completar el inicio de sesión.
+Escribe el **código** del mismo correo en la ventana de «Entrar»: funciona en cualquier dispositivo. El enlace solo sirve en el mismo navegador donde lo pediste (en otro, o en el navegador de la app de correo, no tiene la información para completar el inicio de sesión).
+
+**El correo no trae ningún código**
+Falta `{{ .Token }}` en las plantillas de correo de Supabase (ver [Base de datos en Supabase](#2-base-de-datos-en-supabase)).
+
+**«El código no es correcto o ha caducado»**
+Cada correo nuevo anula el código anterior: usa el del último que te ha llegado. Los códigos caducan a la hora.
 
 **La IA dice que no está activa**
 En la web publicada es lo normal si no has puesto `ANTHROPIC_API_KEY`. En local, arranca la web con `dev\serve.ps1`; si dice que Claude no tiene la sesión iniciada, ejecuta una vez `dev\serve.ps1 -Login`.

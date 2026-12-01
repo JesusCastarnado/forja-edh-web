@@ -70,6 +70,13 @@ export async function signIn(email) {
   const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
   if (error) throw error;
 }
+// El mismo correo trae un código: escribirlo aquí entra sin abrir el enlace, así que funciona aunque el
+// correo se abra en otro navegador o en el móvil. Es la misma cuenta que con el enlace (o con GitHub, si el email coincide).
+export async function verifyCode(email, code) {
+  if (!client) throw new Error("La nube no está disponible");
+  const { error } = await client.auth.verifyOtp({ email, token: code, type: "email" });
+  if (error) throw error;
+}
 // Entrar con GitHub: sin correo de por medio (el plan gratis de Supabase solo envía 2 correos por hora).
 export async function signInWithGitHub() {
   if (!client) throw new Error("La nube no está disponible");
