@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 67, fecha: "2026-12-01", titulo: "Jugar online: equipos y auras", ir: "jugar.html",
+    texto: "Equipa un equipo o anexa un aura a una de tus criaturas («Equipar a…» o arrastrándolo encima). Va detrás de la criatura y la web le suma lo que dice su texto: la fuerza/resistencia y habilidades como arrollar, vuela o vínculo vital, que cuentan en el combate y ven todos. Al quitarlo, sus efectos se van. Si la criatura sale del campo, los equipos se quedan sueltos y las auras van al cementerio." },
   { id: 66, fecha: "2026-12-01", titulo: "Jugar en el móvil: hasta abajo y cartas más rápidas", ir: "jugar.html",
     texto: "En el móvil en horizontal ya no queda una franja vacía debajo de tu mano. Y las cartas salen antes: la mesa ya no vuelve a cargar sus imágenes con cada cambio, las de tu mazo se piden al empezar la partida y los rivales reciben la imagen de tus cartas sin tener que buscarla." },
   { id: 65, fecha: "2026-12-01", titulo: "Jugar online: la pila, etiquetas, monarca y más", ir: "jugar.html",
