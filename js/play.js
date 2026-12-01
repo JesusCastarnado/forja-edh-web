@@ -246,6 +246,8 @@ function onMsg(k, m) {
     if (!m.ok) { reqNote = m.full ? "La partida ya está llena. Puedes seguir mirando." : "El anfitrión no te ha dejado entrar. Puedes seguir mirando."; setTimeout(() => { reqNote = ""; renderReqs(); }, 7000); }
     render(); return;
   }
+  if (k === "give" || k === "ret") { if (m.g && m.g.to === ME.id) receiveCard(k, m.g); return; }
+  if (k === "gack") { if (m.to === ME.id && G && G.out) { const n = G.out.length; G.out = G.out.filter(p => p.k !== m.key); if (G.out.length !== n) save(); } return; }
   if (k === "room") { if (m.R && m.R.v > R.v) { R = m.R; onRoomState(); } return; }
   if (k === "pub") { if (m.p && m.p.id && m.p.id !== ME.id) { pubs.set(m.p.id, m.p); resolveNames(m.p); scheduleRender(); } return; }
   if (k === "log") {
@@ -766,7 +768,8 @@ function myPub() {
         P: s.isCr ? s.pow : null, T: s.isCr ? s.tou : null, pm: s.pm || 0, tm: s.tm || 0, k: (s.kw || []).filter(k => KW_ES[k]), kx: b.kx || [], pw: s.isPw ? 1 : 0, bt: /Battle/.test(s.type || "") ? 1 : 0,
         lb: b.lb && b.lb.length ? b.lb : undefined,
         // Anexada a (equipos y auras) y habilidades que le dan las suyas.
-        a: b.at && bfOf(b.at) ? b.at : undefined, gk: s.gk && s.gk.length ? s.gk : undefined };
+        a: b.at && bfOf(b.at) ? b.at : undefined, gk: s.gk && s.gk.length ? s.gk : undefined,
+        o: C(b.i).own || undefined }; // de quién es, si no es mía (me han dado el control)
     }),
     // La pila (mis habilidades), monarca / iniciativa (cuándo los tomé) y mis contadores de jugador.
     stk: G.stk || [], mon: G.mon || 0, ini: G.ini || 0, pc: G.pc || {},
@@ -802,6 +805,14 @@ function move(i, to, opts = {}) {
   }
   const auraGone = () => { for (const a of auras) { addLog(`pone ${G.cards[a].n} en el cementerio (estaba anexada a ${c.n})`); move(a, "gy", { quiet: true, force: true }); } };
   if (c.tok && to !== "bf") { delete G.cards[i]; if (!opts.quiet) addLog(`retira la ficha ${c.n}`); auraGone(); changed(); return; }
+  // Una carta prestada (es de otro jugador) que sale de mi campo: va a la zona de su dueño, no a la mía.
+  if (from === "bf" && c.own && c.own !== ME.id && to !== "bf") {
+    const nm = prevBf && prevBf.f ? "una carta boca abajo" : c.n;
+    noUndo(); returnCard(i, to, opts);
+    const dest = { hand: "a la mano", gy: "al cementerio", ex: "al exilio", lib: "a la biblioteca", cz: "a la zona de mando" }[to] || `a ${ZN[to]}`;
+    if (!opts.quiet) addLog(`manda ${nm} ${dest} de ${nameOf(c.own)} (es suya)`);
+    auraGone(); changed(); return;
+  }
   // El comandante que iría al cementerio o al exilio vuelve a la zona de mando.
   if (c.cmd && (to === "gy" || to === "ex") && !opts.force) to = "cz";
   if (to === "bf") {
@@ -845,6 +856,73 @@ function detach(i, quiet) {
   const p = freeSpot(G.cards[i]); b.x = p.x; b.y = p.y;
   if (!quiet) addLog(`quita ${G.cards[i].n} de ${h ? nameOrHidden(h.i, h) : "su criatura"}`);
   changed();
+}
+/* ===================== pasar una carta a otro jugador ===================== */
+// «Dar el control a…» (o arrastrar la carta al panel de otro jugador): la carta sale de tu campo y entra
+// en el suyo, tal como estaba (girada, contadores, etiquetas…). Sigue siendo tuya: si sale de su campo,
+// vuelve a tu mano, cementerio, exilio o biblioteca (y tu comandante, a tu zona de mando).
+// Cada mesa es de su dueño, así que va por mensaje: quien la manda la reenvía hasta que el otro dice
+// que la tiene (G.out), y quien la recibe no la mete dos veces (G.inK).
+const giveTargets = () => (R.order || []).filter(id => id !== ME.id && !isDead(id));
+function giveMenu(i) {
+  const ts = giveTargets(), c = G.cards[i];
+  const items = ts.length ? ts.map(id => [`${c.own === id ? "Devolvérsela a" : "Darle el control a"} ${nameOf(id)}`, () => giveCard(i, id)]) : [["No hay más jugadores en la partida", () => {}]];
+  menu(fakeEv(innerWidth / 2 - 130, Math.max(60, innerHeight / 4)), items);
+}
+function giveCard(i, to) {
+  const b = bfOf(i), c = G.cards[i]; if (!b || !c || to === ME.id || !giveTargets().includes(to)) return;
+  noUndo();
+  // Lo que lleva anexado se queda en tu campo, suelto; y si ella va anexada a algo, deja de estarlo.
+  for (const a of G.bf) if (a.at === i) { delete a.at; a.x = b.x; a.y = b.y; }
+  const st = { t: b.t ? 1 : 0, f: b.f ? 1 : 0, c: b.c || 0, tf: b.tf ? 1 : 0, kx: b.kx || [], pm: b.pm || 0, tm: b.tm || 0, lb: b.lb || [] };
+  const own = c.own || ME.id, nm = nameOrHidden(i, b);
+  take(i); delete G.cards[i];
+  queueOut({ kind: "give", to, card: { n: c.n, u: c.u || null, tok: c.tok ? 1 : 0, cmd: c.cmd ? 1 : 0 }, own, oi: c.oi || i, st });
+  addLog(own === to ? `le devuelve ${nm} a ${nameOf(to)}` : `le da el control de ${nm} a ${nameOf(to)}`, false, b.f ? null : [c.n]);
+  changed();
+}
+// Una carta prestada sale del campo de quien la tiene: vuelve a su dueño, a la zona que toque.
+function returnCard(i, zone, opts) {
+  const c = G.cards[i];
+  queueOut({ kind: "ret", to: c.own, card: { n: c.n, u: c.u || null, cmd: c.cmd ? 1 : 0 }, oi: c.oi || null, zone, bottom: !!opts.bottom });
+  delete G.cards[i];
+}
+function queueOut(p) {
+  G.out = [...(G.out || []), { ...p, k: rid(), from: ME.id, at: Date.now() }];
+  flushOut();
+}
+function flushOut() {
+  if (!net || !G || !G.out || !G.out.length) return;
+  for (const p of G.out) if (people.some(x => x.id === p.to)) net.send(p.kind, { g: p });
+}
+function receiveCard(kind, g) {
+  if (!G || typeof g.k !== "string" || !g.card || typeof g.card.n !== "string") return; // sin mesa aún: lo reenviará
+  const ack = () => net && net.send("gack", { to: g.from, key: g.k });
+  G.inK = G.inK || [];
+  if (G.inK.includes(g.k)) { ack(); return; }
+  noUndo();
+  const card = { n: g.card.n.slice(0, 200), ...(g.card.u && /^https:\/\/cards\.scryfall\.io\//.test(g.card.u) ? { u: g.card.u } : {}), ...(g.card.tok ? { tok: 1 } : {}), ...(g.card.cmd ? { cmd: 1 } : {}) };
+  if (kind === "give") {
+    // Si es mía (me la devuelven), con su id de antes; si no, una nueva que recuerda quién es su dueño.
+    const mine = g.own === ME.id, i = mine && g.oi && !G.cards[g.oi] ? g.oi : "c" + (++G.n);
+    G.cards[i] = mine ? card : { ...card, own: String(g.own), oi: String(g.oi || "") };
+    placeGiven(i, g);
+  } else {
+    // Vuelve una carta mía: a la zona que diga (el comandante al cementerio o al exilio → zona de mando).
+    const i = g.oi && !G.cards[g.oi] ? g.oi : "c" + (++G.n);
+    G.cards[i] = card;
+    let z = ["hand", "gy", "ex", "lib"].includes(g.zone) || (g.zone === "cz" && card.cmd) ? g.zone : "gy";
+    if (card.cmd && (z === "gy" || z === "ex")) z = "cz";
+    if (z === "lib") { g.bottom ? G.lib.push(i) : G.lib.unshift(i); } else G[z].push(i);
+    addLog(`recupera ${z === "hand" || z === "lib" ? "una carta suya" : card.n} en ${ZN[z]}`);
+  }
+  G.inK = [...G.inK, g.k].slice(-200);
+  ack(); changed();
+}
+function placeGiven(i, g) {
+  const s = g.st || {}, pos = freeSpot(G.cards[i]);
+  G.bf.push({ i, x: pos.x, y: pos.y, t: !!s.t, f: !!s.f, c: +s.c || 0, tf: !!s.tf, kx: Array.isArray(s.kx) ? s.kx.filter(k => KW_ES[k]) : [], pm: +s.pm || 0, tm: +s.tm || 0,
+    lb: Array.isArray(s.lb) ? s.lb.slice(0, 4).map(l => ({ t: String(l && l.t || "").slice(0, 20), c: lblCol(l && l.c)[0] })) : [] });
 }
 // Criaturas mías a las que se puede anexar (no la propia carta ni las que ya van anexadas a algo).
 const attachTargets = i => G.bf.filter(x => x.i !== i && !x.at && (ownStats(x.i) || {}).isCr);
@@ -1136,7 +1214,7 @@ function renderPlayers() {
   $("#ppList").innerHTML = order.map((id, k) => {
     const me = id === ME.id, p = me ? G : pubs.get(id), on = me || people.some(x => x.id === id);
     const life = p ? p.life : "–", poison = p && p.poison;
-    return `<button class="pprow${id === bigId ? " on" : ""}${id === act ? " act" : ""}${isDead(id) ? " dead" : ""}${on ? "" : " off"}" data-pp="${esc(id)}" style="--pc:${PCOL[k % PCOL.length]}" title="${me ? "Tu campo" : `Ver el campo de ${esc(nameOf(id))}`}">
+    return `<button class="pprow${id === bigId ? " on" : ""}${id === act ? " act" : ""}${isDead(id) ? " dead" : ""}${on ? "" : " off"}" data-pp="${esc(id)}"${me || isDead(id) ? "" : ' data-drop="give"'} style="--pc:${PCOL[k % PCOL.length]}" title="${me ? "Tu campo" : `Ver el campo de ${esc(nameOf(id))}`}">
       <i class="ppc"></i><span class="ppn">${esc(nameOf(id))}${me ? "<small>Tú</small>" : ""}</span>${markHtml(id)}${poison ? `<span class="ppx" title="Veneno">☠${poison}</span>` : ""}${id === act ? '<span class="ppt" title="Es su turno"></span>' : ""}<b class="ppl${typeof life === "number" && life <= 0 ? " bad" : ""}">${life}</b></button>`;
   }).join("");
   $("#ppanel").classList.toggle("fold", !ppOpen);
@@ -1192,13 +1270,15 @@ function attLayout(list, hostOf) {
   return [...att, ...list.filter(b => !isAtt(b)).map(b => ({ b, x: b.x, y: b.y, k: 0, n: cnt[b.i] || 0 }))];
 }
 const attStyle = L => `left:${L.x * 100}%;top:${L.y * 100}%${L.k ? `;--k:${L.k}` : ""}`;
+// Carta de otro jugador que controla quien la tiene en su campo: «de Ana» (o «tuya»).
+const ctlChip = own => own && typeof own === "string" ? `<span class="ctl" title="${own === ME.id ? "Es tuya: le diste el control" : `Es de ${esc(nameOf(own))}: te dio el control`}">${own === ME.id ? "tuya" : `de ${esc(nameOf(own))}`}</span>` : "";
 const attChip = n => n ? `<span class="attn" title="${n} ${n === 1 ? "equipo o aura" : "equipos o auras"}">⛓${n > 1 ? n : ""}</span>` : "";
 // Etiquetas de una carta (texto corto con color), abajo a la izquierda. Las ven todos.
 const LBL_COLS = [["w", "#f4f1ea", "Blanco"], ["u", "#5b9cf0", "Azul"], ["b", "#3d3540", "Negro"], ["r", "#e2574c", "Rojo"], ["g", "#46c07a", "Verde"], ["s", "#9aa0a6", "Gris"], ["y", "#f2c230", "Amarillo"]];
 const lblCol = k => (LBL_COLS.find(x => x[0] === k) || LBL_COLS[5]);
 const lblHtml = lb => Array.isArray(lb) && lb.length ? `<span class="lbls">${lb.slice(0, 4).map(l => `<i class="lb-${lblCol(l && l.c)[0]}" title="${esc(l && l.t)}">${esc(String((l && l.t) || "").slice(0, 20))}</i>`).join("")}</span>` : "";
 const cardOnBoard = (L, owner) => { const b = L.b, s = pubStats(b);
-  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}${L.k ? " att" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="${attStyle(L)}"${zoomAttr(b.n, b.u)}>${attChip(L.n)}${b.f ? "" : cardImg(b.n, b.u || (typeof b.s === "string" && /^https:\/\/cards\.scryfall\.io\//.test(b.s) ? b.s : null))}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${lblHtml(b.lb)}${ptHtml(s, false)}</div>`; };
+  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}${L.k ? " att" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="${attStyle(L)}"${zoomAttr(b.n, b.u)}>${attChip(L.n)}${ctlChip(b.o)}${b.f ? "" : cardImg(b.n, b.u || (typeof b.s === "string" && /^https:\/\/cards\.scryfall\.io\//.test(b.s) ? b.s : null))}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${lblHtml(b.lb)}${ptHtml(s, false)}</div>`; };
 function renderOpps(ids) {
   $("#opps").innerHTML = ids.map((id, k) => {
     const p = pubs.get(id), on = people.some(x => x.id === id), order = `order:${seatOrder(k)}`;
@@ -1210,7 +1290,7 @@ function renderOpps(ids) {
     const backs = [...Array(n)].map((_, j) => { const off = j - mid; return `<div class="hc ob" style="--r:${(off * 3).toFixed(1)}deg;--dy:${(off * off * 0.5).toFixed(1)}px;z-index:${j + 1}"><div class="pc back"></div></div>`; }).join("");
     const tile = (z, label) => { const last = p[z][p[z].length - 1];
       return `<div class="zone" data-ozone="${z}" data-oid="${esc(id)}" title="Ver ${z === "gy" ? "su cementerio" : "su exilio"}"><span class="zpill">${label} <b>${p[z].length}</b> <span class="zcar">▾</span></span><div class="ztile">${last ? `<div class="pc"${zoomAttr(last)}>${cardImg(last)}</div>` : ""}</div></div>`; };
-    return `<section class="seat${activeId() === id ? " active" : ""}${on ? "" : " off"}${isDead(id) ? " dead" : ""}" data-seat="${esc(id)}" style="${order}">
+    return `<section class="seat${activeId() === id ? " active" : ""}${on ? "" : " off"}${isDead(id) ? " dead" : ""}" data-seat="${esc(id)}"${isDead(id) ? "" : ' data-drop="give"'} style="${order}">
       <div class="seatbg${matClass(p.mat)}"${matClass(p.mat) ? "" : bgStyle(p.art || artOf(p.cz[0] && p.cz[0].n))}></div>${acts}
       <div class="obf">${attLayout(p.bf, b => b.a).map(L => cardOnBoard(L, id)).join("")}</div>
       <div class="life olife"><span class="lnum${p.life <= 0 ? " bad" : ""}" title="Vidas">${p.life}</span>
@@ -1253,7 +1333,7 @@ function renderMine() {
   $("#mySeatName").innerHTML = `${esc(ME.name || "Tú")} <span class="tag">Tú</span>${markHtml(ME.id)}${G.dead ? ' <span class="tag bad">Eliminado</span>' : ""}`;
   $("#bf").innerHTML = attLayout(G.bf, b => b.at).map(L => {
     const b = L.b, c = G.cards[b.i], u = faceU(c, b);
-    return `<div class="pc own${b.t ? " tap" : ""}${b.f ? " down" : ""}${L.k ? " att" : ""}" data-i="${b.i}" data-z="bf" style="${attStyle(L)}"${zoomAttr(c.n, u)}>${attChip(L.n)}${b.f ? "" : cardImg(c.n, u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${c.tok ? '<span class="tokb">Ficha</span>' : ""}${kwxHtml(ownStats(b.i))}${lblHtml(b.lb)}${ptHtml(ownStats(b.i), true)}</div>`;
+    return `<div class="pc own${b.t ? " tap" : ""}${b.f ? " down" : ""}${L.k ? " att" : ""}" data-i="${b.i}" data-z="bf" style="${attStyle(L)}"${zoomAttr(c.n, u)}>${attChip(L.n)}${b.f ? "" : cardImg(c.n, u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${c.tok ? '<span class="tokb">Ficha</span>' : ""}${ctlChip(c.own)}${kwxHtml(ownStats(b.i))}${lblHtml(b.lb)}${ptHtml(ownStats(b.i), true)}</div>`;
   }).join("") || '<p class="muted bfmsg">Tu campo de batalla: arrastra aquí las cartas de tu mano.</p>';
   // Mano en abanico: cada carta un poco girada y más baja cuanto más lejos del centro, con su coste encima.
   const n = G.hand.length, mid = (n - 1) / 2, step = Math.min(4, 36 / Math.max(n, 1));
@@ -1286,6 +1366,7 @@ function renderMine() {
 /* ===================== interacción con la mesa ===================== */
 function bindTable() {
   bindMull(); bindHand(); bindPtDlg(); bindLblDlg(); bindStack(); bindPcDlg();
+  setInterval(flushOut, 2500); // cartas pasadas a otro jugador que aún no han llegado: se reenvían
   // Menú ☰ de la partida (panel a la derecha). Se cierra al elegir algo, al tocar fuera o con Esc.
   const drawer = $("#tdrawer");
   const openDrawer = on => { drawer.hidden = !on; $("#menuBtn").setAttribute("aria-expanded", String(on)); if (on) renderMatPick(); };
@@ -1874,6 +1955,8 @@ const CARD_ACTS = [
   { key: "", label: "Contadores de habilidad…", when: (z, c, b) => !!b, run: i => kwKey(i) },
   { key: "", label: b => (b.lb && b.lb.length ? `Etiquetas (${b.lb.length})…` : "Añadir etiqueta…"), when: (z, c, b) => !!b, run: i => lblDialog(i) },
   { key: "", label: "Poner una habilidad en la pila", when: (z, c, b) => !!b, run: i => toStack(i) },
+  { key: "", label: b => { const c = G.cards[b.i]; return c.own && c.own !== ME.id && giveTargets().length === 1 ? `Devolvérsela a ${nameOf(c.own)}` : "Darle el control a…"; },
+    when: (z, c, b) => !!b && giveTargets().length > 0, run: i => { const t = giveTargets(), c = G.cards[i]; if (t.length === 1 && c.own === t[0]) giveCard(i, t[0]); else giveMenu(i); } },
   { key: "V", label: b => (b.f ? "Poner boca arriba" : "Poner boca abajo"), when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.f = !b.f; addLog(b.f ? `pone ${G.cards[i].n} boca abajo` : `pone boca arriba ${G.cards[i].n}`); changed(); } },
   { key: "T", label: b => (b.tf ? "Volver a la cara de delante" : "Transformar"), when: (z, c, b) => !!b && !b.f && !!backOf(c.n),
     run: i => { const b = bfOf(i), n = G.cards[i].n; b.tf = !b.tf; addLog(b.tf ? `transforma ${faceName(n)} en ${faceName(n, true)}` : `vuelve ${faceName(n, true)} a su cara de delante (${faceName(n)})`); changed(); } },
@@ -2077,7 +2160,9 @@ function bindDrag() {
     const t = e.type === "pointerup" ? dropAt(e) : null;
     if (t) {
       const to = t.dataset.drop;
-      if (s.z === "lib" && to === "hand") draw(1);
+      // Soltada en el panel (o en la fila de la lista) de otro jugador: le das el control (solo cartas del campo).
+      if (to === "give") { if (s.z === "bf") giveCard(s.i, t.dataset.seat || t.dataset.pp); }
+      else if (s.z === "lib" && to === "hand") draw(1);
       else if (to === "bf") {
         const r = $("#bf").getBoundingClientRect();
         const bw = Math.min(s.w, s.h) / r.width, bh = Math.max(s.w, s.h) / r.height; // tamaño de una carta del campo (aprox.)

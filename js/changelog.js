@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 68, fecha: "2026-12-01", titulo: "Jugar online: pasar cartas a otro jugador", ir: "jugar.html",
+    texto: "Dale el control de una carta de tu campo a otro jugador: con «Darle el control a…» en su menú o, en el ordenador, arrastrándola a su panel. Entra en su campo tal como estaba y con la marca «de» tu nombre. Sigue siendo tuya: si la manda al cementerio, al exilio o a la mano, vuelve a los tuyos, y puede devolvértela cuando quiera." },
   { id: 67, fecha: "2026-12-01", titulo: "Jugar online: equipos y auras", ir: "jugar.html",
     texto: "Equipa un equipo o anexa un aura a una de tus criaturas («Equipar a…» o arrastrándolo encima). Va detrás de la criatura y la web le suma lo que dice su texto: la fuerza/resistencia y habilidades como arrollar, vuela o vínculo vital, que cuentan en el combate y ven todos. Al quitarlo, sus efectos se van. Si la criatura sale del campo, los equipos se quedan sueltos y las auras van al cementerio." },
   { id: 66, fecha: "2026-12-01", titulo: "Jugar en el móvil: hasta abajo y cartas más rápidas", ir: "jugar.html",

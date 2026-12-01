@@ -239,6 +239,11 @@ En la mesa:
   - Para quitarlo: «Desequipar de…» / «Quitar de…», «Quitar» en la ventana o arrastrarlo fuera de la criatura. Sus efectos se van con él.
   - Si la criatura sale del campo, sus equipos se quedan en el campo sueltos y sus auras van al cementerio.
   - De momento solo a tus criaturas, no a las de otro jugador.
+- **Pasar una carta a otro jugador** (darle el control): clic derecho (pulsación larga en el móvil) en una carta de tu campo → «Darle el control a…» y eliges a quién. En el PC también puedes arrastrarla a su panel, y en el móvil, a su fila en la lista de jugadores.
+  - Entra en su campo tal como estaba: girada, con sus contadores, etiquetas y cambios de fuerza/resistencia. Lleva la marca «de Nombre» (y «tuya» en su campo, para ti).
+  - Sigue siendo tuya: si sale de su campo, vuelve a **tu** mano, cementerio, exilio o biblioteca, y tu comandante a tu zona de mando. Quien la tiene puede «Devolvérsela a…» directamente.
+  - Lo que llevaba anexado se queda en tu campo, suelto.
+  - Si el otro jugador está desconectado, la carta se le manda cuando vuelve (se reenvía hasta que llega). Pasar una carta no se puede deshacer.
 - **Etiquetas** (clic derecho → «Añadir etiqueta…»): hasta 4 por carta del campo, de 20 letras y con color (blanco, azul, negro, rojo, verde, gris o amarillo), para apuntar cosas como «X=3» u «Objetivo». Salen sobre la carta y las ven todos; con la × se quitan.
 - **La pila** (clic derecho en una carta del campo → «Poner una habilidad en la pila»): sale un panel arriba a la derecha con las habilidades de todos, la última arriba. Quien puso la de arriba la **resuelve**; cada uno puede quitar las suyas con la ×. Queda en el registro.
 - **Monarca, iniciativa y contadores** (☰ → «Monarca, iniciativa y contadores»): «Tomar» te hace monarca o te da la iniciativa (se la quita a quien la tuviera); y contadores de **experiencia**, **energía**, **radiación** y **velocidad**. Salen junto al nombre de cada jugador (♛, ⚑, ⚡2…).
