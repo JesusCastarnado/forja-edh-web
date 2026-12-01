@@ -1564,6 +1564,7 @@ const keyName = e => (e.key === "Delete" || e.key === "Backspace" ? "Supr" : e.k
 const TABLE_KEYS = {
   R: () => draw(1),
   B: () => { noUndo(); shuffle(G.lib); addLog("baraja su biblioteca"); changed(); },
+  V: () => { noUndo(); addLog("busca en su biblioteca"); openZone("lib"); }, // ver / buscar en la biblioteca (al cerrar se baraja)
   E: () => $("#untapAll").click(),
   P: () => { if (activeId() === ME.id) $("#passTurn").click(); },
   " ": () => { if (activeId() === ME.id) $("#passTurn").click(); },
@@ -1588,7 +1589,7 @@ function onKey(e) {
     if (act) {
       e.preventDefault(); hideMenu();
       const i = hoverI;
-      if (!["G", "+", "-", "V", "C", "T", "S", "K", "H"].includes(k)) hoverI = null; // la carta se va: el siguiente atajo no debe moverla otra vez
+      if (!["G", "+", "-", "N", "C", "T", "S", "K", "H"].includes(k)) hoverI = null; // la carta se va: el siguiente atajo no debe moverla otra vez
       act.run(i); return;
     }
   }
@@ -1993,7 +1994,7 @@ const CARD_ACTS = [
   { key: "", label: "Poner una habilidad en la pila", when: (z, c, b) => !!b, run: i => toStack(i) },
   { key: "", label: b => { const c = G.cards[b.i]; return c.own && c.own !== ME.id && giveTargets().length === 1 ? `Devolvérsela a ${nameOf(c.own)}` : "Darle el control a…"; },
     when: (z, c, b) => !!b && giveTargets().length > 0, run: i => { const t = giveTargets(), c = G.cards[i]; if (t.length === 1 && c.own === t[0]) giveCard(i, t[0]); else giveMenu(i); } },
-  { key: "V", label: b => (b.f ? "Poner boca arriba" : "Poner boca abajo"), when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.f = !b.f; addLog(b.f ? `pone ${G.cards[i].n} boca abajo` : `pone boca arriba ${G.cards[i].n}`); changed(); } },
+  { key: "N", label: b => (b.f ? "Poner boca arriba" : "Poner boca abajo"), when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.f = !b.f; addLog(b.f ? `pone ${G.cards[i].n} boca abajo` : `pone boca arriba ${G.cards[i].n}`); changed(); } },
   { key: "T", label: b => (b.tf ? "Volver a la cara de delante" : "Transformar"), when: (z, c, b) => !!b && !b.f && !!backOf(c.n),
     run: i => { const b = bfOf(i), n = G.cards[i].n; b.tf = !b.tf; addLog(b.tf ? `transforma ${faceName(n)} en ${faceName(n, true)}` : `vuelve ${faceName(n, true)} a su cara de delante (${faceName(n)})`); changed(); } },
   { key: "S", label: "Señalar", when: (z, c, b) => !!b, run: i => ping(ME.id, i) },

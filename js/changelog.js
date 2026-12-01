@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 70, fecha: "2026-12-02", titulo: "Jugar online: V para buscar en tu biblioteca", ir: "jugar.html",
+    texto: "En el ordenador, la tecla V abre tu biblioteca para buscar una carta (al cerrarla se baraja). Poner una carta boca abajo pasa a la tecla N." },
   { id: 69, fecha: "2026-12-02", titulo: "Jugar online: las fichas con su fuerza y resistencia", ir: "jugar.html",
     texto: "Las fichas de criatura ya enseñan su fuerza y resistencia en la carta, también después de recargar la página, y cuentan bien en el combate. Antes se perdían o salían las de otra ficha con el mismo nombre (hay muchos «Soldier» o «Goblin» distintos). Las que ya tenías en la mesa se arreglan solas." },
   { id: 68, fecha: "2026-12-01", titulo: "Jugar online: pasar cartas a otro jugador", ir: "jugar.html",
