@@ -1,3 +1,4 @@
+import "./analytics.js";
 import * as SF from "./scryfall.js";
 import * as A from "./analysis.js";
 import * as AI from "./ai.js";
