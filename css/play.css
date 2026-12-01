@@ -37,7 +37,9 @@ body.play.intable{padding:0;overflow:hidden;height:100vh;height:100dvh}
 /* ---------- mesa ---------- */
 #tableView{display:flex;flex-direction:column;height:100vh;height:100dvh;
   background:radial-gradient(ellipse at 50% 120%,#1d3328 0%,#0f1714 70%);color:var(--fg)}
-.tbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px max(10px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:rgba(15,23,20,.85)}
+.tbar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding:4px max(10px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:rgba(15,23,20,.85)}
+.tbar .btn{white-space:nowrap;flex:none}
+.ticon{min-width:34px;font-size:16px;line-height:1;padding-left:8px;padding-right:8px}
 /* En el iPhone (sobre todo con la app instalada) la página se dibuja por detrás de la barra de la hora:
    la barra de la mesa deja ese hueco para que sus botones (Pasar turno…) se vean y se puedan pulsar. */
 .tbar{padding-top:max(6px, env(safe-area-inset-top, 0px))}
@@ -46,9 +48,9 @@ html.standalone .tbar{padding-top:calc(env(safe-area-inset-top, 0px) + 10px)}
 #tableView .seats{padding-bottom:env(safe-area-inset-bottom, 0px)}
 .tbrand{font-family:var(--f-display);font-size:18px}
 .tbrand b{color:var(--accent);font-weight:400}
-.tturn{font-size:14px;margin:0 6px}
+.tturn{font-size:14px;margin:0 6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grow{flex:1}
-.tgrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:6px;padding:6px}
+.tgrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:0;padding:0}
 .tgrid.nolog{grid-template-columns:minmax(0,1fr) 0}
 .tgrid.nolog .tlog{display:none}
 .tlog{display:flex;flex-direction:column;min-height:0;background:rgba(22,33,28,.8);border:1px solid var(--line);border-radius:10px}
@@ -60,11 +62,11 @@ html.standalone .tbar{padding-top:calc(env(safe-area-inset-top, 0px) + 10px)}
 .chat input{flex:1;font-size:13px;padding:5px 8px}
 
 /* ---------- la mesa: un panel por jugador (2 → uno encima de otro; 3 y 4 → en cuadrantes) ---------- */
-.seats{display:grid;gap:6px;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
+.seats{display:grid;gap:2px;min-height:0;min-width:0;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr)}
 .seats[data-n="3"],.seats[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seats[data-n="3"] #mySeat{grid-column:1/-1}
 #opps{display:contents}
-.seat{position:relative;container:seat/size;min-height:0;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#121815}
+.seat{position:relative;container:seat/size;min-height:0;min-width:0;border:1px solid var(--line);border-radius:0;overflow:hidden;background:#121815}
 .seat.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .seat.off{opacity:.6}
 .seat.off:has(.offacts){opacity:.85}
@@ -121,6 +123,16 @@ html.standalone .tbar{padding-top:calc(env(safe-area-inset-top, 0px) + 10px)}
 .seat.dead .obf{pointer-events:none}
 .seatbg{position:absolute;inset:0;background:center 30%/cover no-repeat;opacity:.38}
 .seatbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,12,.25) 0%,rgba(10,14,12,.1) 45%,rgba(10,14,12,.7) 100%)}
+/* Tapetes: un círculo tenue en el centro, como en un tapete de juego, sobre un degradado de color */
+.mat{--ring:radial-gradient(circle at 50% 42%,transparent 0 20%,rgba(255,255,255,.07) 20.3% 20.9%,transparent 21.2% 31%,rgba(255,255,255,.04) 31.3% 31.7%,transparent 32%)}
+.seatbg.mat{opacity:1}
+.seatbg.mat::after{background:linear-gradient(180deg,rgba(10,14,12,0) 55%,rgba(10,14,12,.55) 100%)}
+.mat-bosque{background:var(--ring),radial-gradient(ellipse at 50% 40%,#3d6b3c 0%,#24452b 45%,#0f1c14 100%)}
+.mat-mar{background:var(--ring),radial-gradient(ellipse at 50% 40%,#2c6d8e 0%,#173b55 50%,#0a1620 100%)}
+.mat-lava{background:var(--ring),radial-gradient(circle at 8% 92%,rgba(255,96,30,.38),transparent 38%),radial-gradient(circle at 94% 8%,rgba(255,130,40,.3),transparent 34%),radial-gradient(ellipse at 50% 45%,#55463d 0%,#3a2520 42%,#170b08 80%)}
+.mat-noche{background:var(--ring),radial-gradient(circle at 20% 20%,rgba(200,190,255,.12),transparent 25%),radial-gradient(ellipse at 50% 35%,#3c3568 0%,#1e1a3b 55%,#0b0a17 100%)}
+.mat-arena{background:var(--ring),radial-gradient(ellipse at 50% 40%,#8b7149 0%,#5a4528 50%,#271c10 100%)}
+.mat-liso{background:#1a211d}
 /* tamaños dentro de cada panel (cqh = alto del panel) */
 .seat{--hh:clamp(58px,32cqh,150px)}
 .seatbottom{--zw:clamp(30px,calc(var(--hh) * .58),76px)}
@@ -272,13 +284,14 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   .hpill{font-size:9px}
   .tbar{gap:4px}
   .tbar .pcode,.tbrand{display:none}
-  .tbar .btn.sm{padding:4px 8px;font-size:12px}
-  /* «Pasar turno» lo primero y más grande, para encontrarlo con el pulgar */
-  .tbar #passTurn{order:-1;padding:6px 14px;font-size:14px}
+  .tbar .btn.sm{padding:5px 9px;font-size:13px}
+  .tturn{font-size:13px;margin:0 2px}
+  /* «Pasar turno» grande, a la derecha, donde llega el pulgar */
+  .tbar #passTurn{padding:7px 14px;font-size:14px}
 }
 /* Móvil con rivales: un panel grande (el tuyo o el que toques) y los demás en fichas pequeñas arriba a la derecha */
 @media (max-width:760px){
-  .seats.mob,.seats.mob[data-n="3"],.seats.mob[data-n="4"]{grid-template-columns:minmax(0,1fr) 58px;grid-template-rows:repeat(var(--r,1),auto) 1fr;gap:5px}
+  .seats.mob,.seats.mob[data-n="3"],.seats.mob[data-n="4"]{grid-template-columns:minmax(0,1fr) 58px;grid-template-rows:repeat(var(--r,1),auto) 1fr;gap:3px}
   .seats.mob .seat.big,.seats.mob #mySeat.big{grid-column:1;grid-row:1/-1}
   .seats.mob .seat.mini,.seats.mob #mySeat.mini{grid-column:2;grid-row:auto;height:86px;cursor:pointer;border-radius:12px;background:rgba(18,24,21,.9);container-type:normal}
   .seat.mini .seatbottom,.seat.mini .offacts,.seat.mini .ltag,.seat.mini .lbtn,.seat.mini .ldetail,.seat.mini .sname .tag,
@@ -333,3 +346,25 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .csacts .btn.primary,.csacts [data-csclose]{grid-column:1/-1}
 /* En pantallas táctiles no hay teclado: los atajos sobran */
 @media (hover:none) and (pointer:coarse){ #keysBtn{display:none} }
+
+/* ---------- menú ☰ de la partida (panel a la derecha) ---------- */
+.tdrawer{position:fixed;top:0;right:0;bottom:0;z-index:45;width:min(300px,86vw);display:flex;flex-direction:column;gap:2px;overflow:auto;
+  padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) 10px;
+  background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.55)}
+.tdrawer[hidden]{display:none}
+.tdhead{display:flex;align-items:center;gap:8px;padding:4px 4px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.tdhead b{font-family:var(--f-display);font-size:18px;font-weight:400}
+.tdhead .pcode{flex:1;text-align:right}
+.tdhead .x{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}
+.tdi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:10px 10px;color:var(--fg);font:500 15px/1.2 var(--f-body);cursor:pointer}
+.tdi:hover,.tdi:focus-visible{background:rgba(255,255,255,.05);border-color:var(--line)}
+.tdi span{width:22px;text-align:center;color:var(--accent);font-size:16px}
+.tdi[hidden]{display:none}
+.tdi.bad,.tdi.bad span{color:var(--bad)}
+.tdsec{display:grid;gap:6px;padding:10px 4px;margin-top:6px;border-top:1px solid var(--line)}
+.tdbgs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tdbg{position:relative;height:44px;border-radius:8px;border:1px solid var(--line);cursor:pointer;overflow:hidden;padding:0;background-color:#1a211d;background-position:center 30%;background-size:cover;background-repeat:no-repeat;color:#fff}
+.tdbg.mat{opacity:1}
+.tdbg span{position:absolute;left:0;right:0;bottom:0;font-size:9px;font-weight:600;padding:2px;background:rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdbg[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.tdbg.art span{background:rgba(0,0,0,.7)}
