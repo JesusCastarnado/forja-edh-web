@@ -276,25 +276,50 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   /* «Pasar turno» lo primero y más grande, para encontrarlo con el pulgar */
   .tbar #passTurn{order:-1;padding:6px 14px;font-size:14px}
 }
-/* Móvil con rivales: un panel grande (el tuyo o el que toques) y los demás en miniatura en una barra a la derecha */
+/* Móvil con rivales: un panel grande (el tuyo o el que toques) y los demás en fichas pequeñas arriba a la derecha */
 @media (max-width:760px){
-  .seats.mob,.seats.mob[data-n="3"],.seats.mob[data-n="4"]{grid-template-columns:minmax(0,1fr) 78px;grid-template-rows:repeat(var(--r,1),minmax(0,1fr));gap:5px}
+  .seats.mob,.seats.mob[data-n="3"],.seats.mob[data-n="4"]{grid-template-columns:minmax(0,1fr) 58px;grid-template-rows:repeat(var(--r,1),auto) 1fr;gap:5px}
   .seats.mob .seat.big,.seats.mob #mySeat.big{grid-column:1;grid-row:1/-1}
-  .seats.mob .seat.mini,.seats.mob #mySeat.mini{grid-column:2;grid-row:auto;cursor:pointer;border-radius:10px}
-  .seat.mini .seatbottom,.seat.mini .offacts,.seat.mini .ltag,.seat.mini .lbtn,.seat.mini .ldetail,.seat.mini .sname .tag{display:none}
+  .seats.mob .seat.mini,.seats.mob #mySeat.mini{grid-column:2;grid-row:auto;height:86px;cursor:pointer;border-radius:12px;background:rgba(18,24,21,.9);container-type:normal}
+  .seat.mini .seatbottom,.seat.mini .offacts,.seat.mini .ltag,.seat.mini .lbtn,.seat.mini .ldetail,.seat.mini .sname .tag,
+  .seat.mini .bf,.seat.mini .obf,.seat.mini .bfmsg{display:none}
+  /* ficha: el arte del comandante en un círculo, las vidas y el nombre */
+  .seat.mini .seatbg{inset:auto;left:50%;top:6px;width:34px;height:34px;transform:translateX(-50%);border-radius:50%;opacity:.9;border:1px solid var(--line)}
+  .seat.mini .seatbg::after{display:none}
+  .seat.mini .life{left:0;right:0;top:42px;transform:none;background:none;border:0;padding:0;display:flex;justify-content:center;max-width:none}
+  .seat.mini .lrow,.seat.mini .olife{padding:0;gap:0;justify-content:center}
+  .seat.mini .lnum{font-size:19px}
+  .seat.mini .sname{top:auto;bottom:4px;left:3px;right:3px;transform:none;max-width:none;font-size:9px;font-weight:600;padding:0;background:none;border:0;justify-content:center;color:var(--muted)}
+  .seat.mini.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 10px rgba(201,162,77,.35)}
+  .seat.mini.active .sname{color:var(--accent)}
   /* el panel grande es más estrecho: el nombre, a la derecha para no tapar las vidas */
   .seats.mob .seat.big .sname{left:auto;right:6px;transform:none;max-width:48%}
-  .seat.mini .bf,.seat.mini .obf{bottom:0;pointer-events:none}
-  .seat.mini .bf .pc,.seat.mini .obf .pc{width:min(16cqw,20cqh)}
-  .seat.mini .bfmsg{display:none}
-  .seat.mini .sname{top:auto;bottom:4px;font-size:10px;padding:2px 5px;max-width:92%;border-radius:6px}
-  .seat.mini .life{left:50%;top:4px;transform:translateX(-50%);padding:2px 6px;border-radius:8px}
-  .seat.mini .lnum{font-size:20px}
-  .seat.mini .lrow{gap:0}
-  .seat.mini .olife{padding:2px 6px}
-  .seat.mini::after{content:"⤢";position:absolute;right:3px;top:3px;z-index:7;font-size:11px;line-height:1;color:var(--muted)}
-  .seat.mini.active::before{content:"Su turno";position:absolute;left:0;right:0;bottom:24px;z-index:7;text-align:center;font-size:9px;font-weight:700;color:var(--accent);text-shadow:0 1px 2px #000}
-  #mySeat.mini.active::before{content:"Tu turno"}
+
+  /* Tu mano: una fila de cartas grandes a todo el ancho (sin abanico); encima, las zonas en botones */
+  #mySeat{--hh:96px}
+  #mySeat .bf{bottom:calc(var(--hh) + 44px)}
+  #mySeat .seatbottom{height:auto;flex-direction:column;gap:5px;padding:4px 5px 6px;align-items:stretch;background:linear-gradient(180deg,rgba(10,14,12,0),rgba(10,14,12,.85) 28px)}
+  #mySeat .ztiles{order:-1;height:auto;gap:4px;align-items:center}
+  #mySeat .zones{gap:4px}
+  #mySeat .zone{padding:0;flex-direction:row}
+  #mySeat .ztile{display:none}
+  #mySeat .zcar{display:none}
+  #mySeat .zpill{font-size:11px;padding:6px 9px}
+  #mySeat .phand{height:var(--hh);padding:0;justify-content:flex-start;align-items:flex-end}
+  #mySeat .hc{transform:none;margin-left:min(4px,(100cqw - var(--n) * var(--hh) * .716) / max(var(--n) - 1, 1))}
+  #mySeat .hc:first-child{margin-left:0}
+  #mySeat .hc:not(.ob):hover{transform:none}
+  #mySeat .hc .mcost{top:-6px;left:-3px}
+  #mySeat .hpill{display:none}
 }
+/* Ficha de una carta en el móvil: en grande para leerla, con sus acciones */
+.csheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px))}
+.csheet[hidden]{display:none}
+.csbox{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;align-items:center}
+.cscard{width:min(240px,62vw,calc((100vh - 250px) * .716));flex:none}
+.cscard .pc{width:100%;touch-action:auto;box-shadow:0 12px 30px rgba(0,0,0,.7)}
+.csacts{width:100%;max-height:45vh;display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px}
+.csacts .btn{padding:10px 8px;font-size:14px}
+.csacts .btn.primary,.csacts [data-csclose]{grid-column:1/-1}
 /* En pantallas táctiles no hay teclado: los atajos sobran */
 @media (hover:none) and (pointer:coarse){ #keysBtn{display:none} }
