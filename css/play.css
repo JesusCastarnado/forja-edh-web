@@ -457,6 +457,9 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   .tgrid.nolog .tlog{display:flex;position:fixed;z-index:40;background:var(--surface);
     top:max(8px,env(safe-area-inset-top,0px));bottom:8px;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
 
+  /* hasta abajo del todo: en horizontal la zona de la barrita del iPhone no tapa nada (la mano ya asoma
+     cortada por el borde), así que no se deja esa franja vacía */
+  #tableView .seats{padding-bottom:0}
   /* un solo panel en grande (el tuyo o el del jugador que elijas en la lista) */
   .seats,.seats[data-n="3"],.seats[data-n="4"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
   .seats .seat,.seats[data-n="3"] #mySeat{grid-column:1;grid-row:1}

@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 66, fecha: "2026-12-01", titulo: "Jugar en el móvil: hasta abajo y cartas más rápidas", ir: "jugar.html",
+    texto: "En el móvil en horizontal ya no queda una franja vacía debajo de tu mano. Y las cartas salen antes: la mesa ya no vuelve a cargar sus imágenes con cada cambio, las de tu mazo se piden al empezar la partida y los rivales reciben la imagen de tus cartas sin tener que buscarla." },
   { id: 65, fecha: "2026-12-01", titulo: "Jugar online: la pila, etiquetas, monarca y más", ir: "jugar.html",
     texto: "Pon habilidades en la pila (clic derecho o pulsación larga en una carta) y resuélvelas desde su panel. La fuerza/resistencia tiene su ventana: contadores +1/+1, otras bonificaciones y «hasta el final del turno», que se va sola. Ponle a una carta hasta 4 etiquetas de colores («X=3», «Objetivo»…) que ven todos. En ☰ puedes ser monarca, tomar la iniciativa y llevar experiencia, energía, radiación y velocidad. Y la biblioteca suma adivinar, escrutar y manifestar (en el móvil, con una pulsación larga)." },
   { id: 64, fecha: "2026-12-01", titulo: "Jugar online: mulligan, tu mano en grande y chat aparte", ir: "jugar.html",
