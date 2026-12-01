@@ -252,6 +252,7 @@ En la mesa:
   - Tu mano es una fila de cartas a todo el ancho, sin abanico. Encima, BIB, CEM, EXILIO y CMD son botones.
   - Toca una carta de tu mano y se abre en grande, para leerla, con botones grandes: «Al campo», al cementerio, al exilio, enseñarla… También puedes seguir arrastrándola.
   - Mantén pulsada una carta del campo (tuya o de otro) para verla en grande con sus acciones.
+  - El campo de un rival en grande enseña su mano como un contador (✋) y sus zonas como botones.
 - **Atajos de teclado** (botón «Atajos» o tecla `?`). Con el ratón encima de una carta tuya: `G` girar/enderezar, `C` copiarla (crea una ficha igual), `J` jugarla, `M` a la mano, `Supr` al cementerio, `X` al exilio, `A`/`Z` encima/debajo de la biblioteca, `V` boca abajo, `T` transformar, `S` señalar (también las cartas de los demás), `K` atacar o bloquear, `H` fuerza/resistencia y contadores de habilidad, `+`/`−` contadores. En cualquier sitio: `Ctrl+Z` deshacer, `R` robar, `B` barajar, `E` enderezar todo, `Espacio` o `P` pasar turno, `F` crear ficha, `D` dado, `L` registro. El menú del clic derecho también enseña la tecla de cada opción.
 - A la derecha, el **registro** de todo lo que hace cada uno y el **chat**. Pasa el ratón por una carta para verla en grande.
 - Si recargas o se te cierra la página, vuelve a entrar en la sala (mismo enlace) y recuperas tu mesa. Quien entra a mitad de partida (o se reconecta) recibe del anfitrión lo último del registro y del chat. Las mesas guardadas en el navegador se borran solas a la semana.

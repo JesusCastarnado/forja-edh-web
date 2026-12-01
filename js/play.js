@@ -346,7 +346,7 @@ function statsOf(n, tf, f, cnt, cmd, pm = 0, tm = 0, kx = []) {
 // Lo que publican los demás ya viene calculado (P/T, habilidades); si no (versión anterior), se calcula aquí.
 function pubStats(b) {
   if (b.P === undefined) return statsOf(b.n, b.tf, b.f, b.c, b.cmd);
-  const kx = Array.isArray(b.x) ? b.x : [];
+  const kx = Array.isArray(b.kx) ? b.kx : [];
   return { name: b.f ? "una carta boca abajo" : faceName(b.n || "?", b.tf), type: b.bt ? "Battle" : b.pw ? "Planeswalker" : b.P != null ? "Creature" : "",
     isCr: b.P != null, isPw: !!b.pw, pow: num(b.P), tou: num(b.T), base: [num(b.P) - (b.c || 0) - (b.pm || 0), num(b.T) - (b.c || 0) - (b.tm || 0)],
     loy: b.pw ? (b.c || 0) : 0, kw: Array.isArray(b.k) ? b.k : [], cmd: !!b.cmd, pm: b.pm || 0, tm: b.tm || 0, kx };
@@ -705,7 +705,7 @@ function myPub() {
       const s = ownStats(b.i) || {};
       // P/T y habilidades ya calculados, para que los demás los vean igual (y el combate los use).
       return { i: b.i, n: b.f ? null : C(b.i).n, u: b.f ? null : faceU(C(b.i), b), x: +b.x.toFixed(3), y: +b.y.toFixed(3), t: b.t ? 1 : 0, f: b.f ? 1 : 0, c: b.c || 0, tf: b.tf ? 1 : 0, cmd: C(b.i).cmd ? 1 : 0,
-        P: s.isCr ? s.pow : null, T: s.isCr ? s.tou : null, pm: b.pm || 0, tm: b.tm || 0, k: (s.kw || []).filter(k => KW_ES[k]), x: b.kx || [], pw: s.isPw ? 1 : 0, bt: /Battle/.test(s.type || "") ? 1 : 0 };
+        P: s.isCr ? s.pow : null, T: s.isCr ? s.tou : null, pm: b.pm || 0, tm: b.tm || 0, k: (s.kw || []).filter(k => KW_ES[k]), kx: b.kx || [], pw: s.isPw ? 1 : 0, bt: /Battle/.test(s.type || "") ? 1 : 0 };
     }),
     // Combate: mis atacantes (si es mi turno) y mis bloqueos, del turno actual.
     atk: G.atk && G.atk.cid === cid() ? G.atk : null,

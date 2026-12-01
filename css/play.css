@@ -295,6 +295,16 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   /* el panel grande es más estrecho: el nombre, a la derecha para no tapar las vidas */
   .seats.mob .seat.big .sname{left:auto;right:6px;transform:none;max-width:48%}
 
+  /* Rival en grande: su mano es solo el contador y sus zonas, botones (como las tuyas) */
+  #opps .seat .seatbottom{height:auto;padding:4px 5px 6px;align-items:center;gap:4px;background:linear-gradient(180deg,rgba(10,14,12,0),rgba(10,14,12,.8) 12px)}
+  #opps .seat .ohandf{flex:none;height:auto;padding:0;container-type:normal;justify-content:flex-start}
+  #opps .seat .ohandf .hc{display:none}
+  #opps .seat .hpill{position:static;font-size:11px;padding:6px 9px}
+  #opps .seat .ztiles{height:auto;gap:4px;align-items:center;flex-wrap:wrap}
+  #opps .seat .zone{flex-direction:row;padding:0}
+  #opps .seat .ztile,#opps .seat .zcar{display:none}
+  #opps .seat .zpill{font-size:11px;padding:6px 9px}
+  #opps .seat .obf{bottom:40px}
   /* Tu mano: una fila de cartas grandes a todo el ancho (sin abanico); encima, las zonas en botones */
   #mySeat{--hh:96px}
   #mySeat .bf{bottom:calc(var(--hh) + 44px)}

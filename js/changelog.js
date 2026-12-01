@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 60, fecha: "2026-12-01", titulo: "Jugar online: las cartas de los rivales, en su sitio", ir: "jugar.html",
+    texto: "Arreglado: veías todas las cartas del campo de los rivales pegadas a la izquierda, aunque ellos las hubieran puesto en otro sitio. Y en el móvil, el campo de un rival en grande ya no enseña sus cartas de la mano tapadas en gigante: su mano es un contador y sus zonas, botones." },
   { id: 59, fecha: "2026-12-01", titulo: "Jugar online en el móvil: mano jugable y rivales discretos", ir: "jugar.html",
     texto: "Tu mano es ahora una fila de cartas grandes a todo el ancho. Toca una y se abre en grande para leerla, con botones para jugarla, mandarla al cementerio, enseñarla… Los rivales son fichas pequeñas con su comandante, sus vidas y su nombre (la del que juega brilla), y manteniendo pulsada cualquier carta del campo la ves en grande." },
   { id: 58, fecha: "2026-12-01", titulo: "Jugar online en el móvil: tu campo a pantalla completa", ir: "jugar.html",
