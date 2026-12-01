@@ -114,6 +114,7 @@
     <button class="tdi" id="arrangeBtn" title="Cada carta a su fila: criaturas, el resto y tierras (tecla O)"><span aria-hidden="true">▦</span>Ordenar mi campo</button>
     <button class="tdi" id="diceBtn"><span aria-hidden="true">⚄</span>Dados y moneda</button>
     <button class="tdi" id="tokenBtn"><span aria-hidden="true">✦</span>Crear una ficha</button>
+    <button class="tdi" id="pcBtn"><span aria-hidden="true">♛</span>Monarca, iniciativa y contadores</button>
     <button class="tdi" id="logToggle"><span aria-hidden="true">☰</span>Registro y chat</button>
     <button class="tdi" id="keysBtn" title="Atajos de teclado (?)"><span aria-hidden="true">⌨</span>Atajos de teclado</button>
     <div class="tdsec">
@@ -160,6 +161,8 @@
     <div class="rbox"><span class="ricon" aria-hidden="true">⟳</span><span class="eyebrow">Forja EDH</span><h2>Gira el móvil</h2>
       <p>La mesa está pensada para jugar en horizontal. Gira el móvil para seguir con tu partida.</p></div>
   </div>
+  <!-- La pila: habilidades que los jugadores ponen; la de arriba se resuelve primero -->
+  <aside class="stack" id="stackBox" hidden aria-label="La pila"></aside>
   <div class="mull" id="mull" hidden></div>
   <!-- Tu mano a pantalla completa (botón «MANO»): por tipo o por valor de maná, con la carta elegida en grande -->
   <div class="hview" id="handView" hidden role="dialog" aria-label="Tu mano"></div>
@@ -187,6 +190,22 @@
   <form id="tokenForm" class="row"><input id="tokenQ" placeholder="Treasure, Soldier, Zombie…" autocomplete="off"><button class="btn">Buscar</button></form>
   <div class="pvgrid" id="tokenGrid"></div></dialog>
 
+<!-- Fuerza/resistencia de una carta: la impresa, contadores, otras bonificaciones y hasta el final del turno -->
+<dialog id="ptDlg" class="pdlg smdlg"><div class="vhead"><div><span class="eyebrow">Fuerza / resistencia</span><h3 id="ptTitle"></h3></div><button class="btn sm" data-close>Cerrar</button></div>
+  <div id="ptBody"></div>
+  <div class="row vfoot"><button class="btn" id="ptKw">Contadores de habilidad…</button><span class="grow"></span><button class="btn" id="ptReset">Restablecer todo</button><button class="btn primary" data-close>Hecho</button></div></dialog>
+<!-- Etiquetas de una carta del campo (hasta 4): las ven todos -->
+<dialog id="lblDlg" class="pdlg smdlg"><div class="vhead"><div><span class="eyebrow" id="lblUsed"></span><h3>Etiquetas de la carta</h3></div><button class="btn sm" data-close>Cerrar</button></div>
+  <div id="lblCur" class="lblcur"></div>
+  <form id="lblForm" class="lblform">
+    <input id="lblText" maxlength="20" placeholder="p. ej. Mago, X=3, objetivo" autocomplete="off" aria-label="Texto de la etiqueta">
+    <div class="lblcols" id="lblCols" role="radiogroup" aria-label="Color"></div>
+    <button class="btn primary" id="lblAdd">Añadir</button>
+  </form></dialog>
+<!-- Monarca, iniciativa y contadores del jugador -->
+<dialog id="pcDlg" class="pdlg smdlg"><div class="vhead"><div><span class="eyebrow" id="pcWho"></span><h3>Monarca, iniciativa y contadores</h3></div><button class="btn sm" data-close>Cerrar</button></div>
+  <div id="pcBody" class="pcbody"></div></dialog>
+
 <dialog id="keysDlg" class="pdlg keysdlg"><div class="vhead"><h3>Atajos de teclado</h3><button class="btn sm" data-close>Cerrar</button></div>
   <p class="muted small">Pon el ratón encima de una de tus cartas y pulsa la tecla.</p>
   <dl class="keys">
@@ -201,7 +220,7 @@
     <dt>T</dt><dd>Transformar (cartas de dos caras)</dd>
     <dt>S</dt><dd>Señalarla (también las de los demás)</dd>
     <dt>K</dt><dd>Combate: atacar con ella (en tu turno) o bloquear</dd>
-    <dt>H</dt><dd>Fuerza/resistencia y contadores de habilidad (arrollar, toque mortal…)</dd>
+    <dt>H</dt><dd>Fuerza/resistencia (impresa, contadores, bonificaciones y hasta el final del turno)</dd>
     <dt>Clic en P/T</dt><dd>+1 a la fuerza o resistencia (clic derecho: −1)</dd>
     <dt>+ / −</dt><dd>Poner / quitar un contador</dd>
   </dl>

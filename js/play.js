@@ -260,6 +260,8 @@ function onRoomState() {
   if (key !== lastTurnSeen) {
     const first = !lastTurnSeen; lastTurnSeen = key;
     if (!first && G && activeId() === ME.id && G.mull.phase === "done") myTurnStarts();
+    // Lo que era «hasta el final del turno» ya no cuenta: que los demás vean la fuerza/resistencia nueva.
+    else if (G && G.bf.some(b => b.ep || b.et)) sendPub();
   }
   render();
 }
@@ -358,7 +360,10 @@ function pubStats(b) {
     isCr: b.P != null, isPw: !!b.pw, pow: num(b.P), tou: num(b.T), base: [num(b.P) - (b.c || 0) - (b.pm || 0), num(b.T) - (b.c || 0) - (b.tm || 0)],
     loy: b.pw ? (b.c || 0) : 0, kw: Array.isArray(b.k) ? b.k : [], cmd: !!b.cmd, pm: b.pm || 0, tm: b.tm || 0, kx };
 }
-const ownStats = i => { const b = G && bfOf(i), c = G && G.cards[i]; return b && c ? statsOf(c.n, b.tf, b.f, b.c, c.cmd, b.pm, b.tm, b.kx) : null; };
+// «Hasta el final del turno» (ep/et) solo cuenta en el turno en que se puso (b.ek = ese turno).
+const eotOn = b => b.ek === cid();
+const ownStats = i => { const b = G && bfOf(i), c = G && G.cards[i]; if (!b || !c) return null; const e = eotOn(b);
+  return statsOf(c.n, b.tf, b.f, b.c, c.cmd, (b.pm || 0) + (e ? b.ep || 0 : 0), (b.tm || 0) + (e ? b.et || 0 : 0), b.kx); };
 function cardInfo(owner, i) {
   if (owner === ME.id) return ownStats(i);
   const p = pubs.get(owner), b = p && p.bf.find(x => x.i === i);
@@ -713,8 +718,11 @@ function myPub() {
       const s = ownStats(b.i) || {};
       // P/T y habilidades ya calculados, para que los demás los vean igual (y el combate los use).
       return { i: b.i, n: b.f ? null : C(b.i).n, u: b.f ? null : faceU(C(b.i), b), x: +b.x.toFixed(3), y: +b.y.toFixed(3), t: b.t ? 1 : 0, f: b.f ? 1 : 0, c: b.c || 0, tf: b.tf ? 1 : 0, cmd: C(b.i).cmd ? 1 : 0,
-        P: s.isCr ? s.pow : null, T: s.isCr ? s.tou : null, pm: b.pm || 0, tm: b.tm || 0, k: (s.kw || []).filter(k => KW_ES[k]), kx: b.kx || [], pw: s.isPw ? 1 : 0, bt: /Battle/.test(s.type || "") ? 1 : 0 };
+        P: s.isCr ? s.pow : null, T: s.isCr ? s.tou : null, pm: s.pm || 0, tm: s.tm || 0, k: (s.kw || []).filter(k => KW_ES[k]), kx: b.kx || [], pw: s.isPw ? 1 : 0, bt: /Battle/.test(s.type || "") ? 1 : 0,
+        lb: b.lb && b.lb.length ? b.lb : undefined };
     }),
+    // La pila (mis habilidades), monarca / iniciativa (cuándo los tomé) y mis contadores de jugador.
+    stk: G.stk || [], mon: G.mon || 0, ini: G.ini || 0, pc: G.pc || {},
     // Combate: mis atacantes (si es mi turno) y mis bloqueos, del turno actual.
     atk: G.atk && G.atk.cid === cid() ? G.atk : null,
     blk: G.blk && G.blk.cid === cid() ? G.blk : null,
@@ -991,13 +999,13 @@ function render() {
   const spect = people.filter(p => !(R.order || []).includes(p.id));
   $("#turnInfo").innerHTML = `Turno ${R.turnNo} · <b>${esc(act === ME.id ? "Tu turno" : nameOf(act))}</b>${spect.length ? ` <span class="muted small">· Mirando: ${spect.map(p => esc(p.name)).join(", ")}</span>` : ""}`;
   $("#passTurn").hidden = act !== ME.id || !G;
-  ["#untapAll", "#diceBtn", "#tokenBtn", "#arrangeBtn"].forEach(s => $(s).hidden = !G);
+  ["#untapAll", "#diceBtn", "#tokenBtn", "#arrangeBtn", "#pcBtn"].forEach(s => $(s).hidden = !G);
   $("#concede").hidden = !G || !!G.dead;
   renderUndo();
   const ids = (R.order || []).filter(id => id !== ME.id);
   $("#seats").dataset.n = Math.min(4, ids.length + (G ? 1 : 0)) || 1;
   $("#attackBtn").hidden = !canAttack();
-  renderOpps(ids); renderMine(); placeLife(); applyFocus(); renderMull(); renderHand(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
+  renderOpps(ids); renderMine(); placeLife(); applyFocus(); renderMull(); renderHand(); renderStack(); renderPtDlg(); renderLblDlg(); renderPcDlg(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
   if (zoomEl && !zoomEl.isConnected) hideZoom();
 }
 // Móvil: un panel ocupa la pantalla (el tuyo, o el del rival que toques) y los demás van en miniatura
@@ -1035,7 +1043,7 @@ function renderPlayers() {
     const me = id === ME.id, p = me ? G : pubs.get(id), on = me || people.some(x => x.id === id);
     const life = p ? p.life : "–", poison = p && p.poison;
     return `<button class="pprow${id === bigId ? " on" : ""}${id === act ? " act" : ""}${isDead(id) ? " dead" : ""}${on ? "" : " off"}" data-pp="${esc(id)}" style="--pc:${PCOL[k % PCOL.length]}" title="${me ? "Tu campo" : `Ver el campo de ${esc(nameOf(id))}`}">
-      <i class="ppc"></i><span class="ppn">${esc(nameOf(id))}${me ? "<small>Tú</small>" : ""}</span>${poison ? `<span class="ppx" title="Veneno">☠${poison}</span>` : ""}${id === act ? '<span class="ppt" title="Es su turno"></span>' : ""}<b class="ppl${typeof life === "number" && life <= 0 ? " bad" : ""}">${life}</b></button>`;
+      <i class="ppc"></i><span class="ppn">${esc(nameOf(id))}${me ? "<small>Tú</small>" : ""}</span>${markHtml(id)}${poison ? `<span class="ppx" title="Veneno">☠${poison}</span>` : ""}${id === act ? '<span class="ppt" title="Es su turno"></span>' : ""}<b class="ppl${typeof life === "number" && life <= 0 ? " bad" : ""}">${life}</b></button>`;
   }).join("");
   $("#ppanel").classList.toggle("fold", !ppOpen);
   $("#ppFold").textContent = ppOpen ? "«" : "»";
@@ -1078,8 +1086,12 @@ function ptHtml(s, own) {
 }
 // Contadores de habilidad que se le han puesto (a la izquierda, en columna).
 const kwxHtml = s => s && s.kx && s.kx.length ? `<span class="kwx">${s.kx.filter(k => KW_AB[k]).map(k => `<i title="Contador de ${KW_ES[k]}">${KW_AB[k]}</i>`).join("")}</span>` : "";
+// Etiquetas de una carta (texto corto con color), abajo a la izquierda. Las ven todos.
+const LBL_COLS = [["w", "#f4f1ea", "Blanco"], ["u", "#5b9cf0", "Azul"], ["b", "#3d3540", "Negro"], ["r", "#e2574c", "Rojo"], ["g", "#46c07a", "Verde"], ["s", "#9aa0a6", "Gris"], ["y", "#f2c230", "Amarillo"]];
+const lblCol = k => (LBL_COLS.find(x => x[0] === k) || LBL_COLS[5]);
+const lblHtml = lb => Array.isArray(lb) && lb.length ? `<span class="lbls">${lb.slice(0, 4).map(l => `<i class="lb-${lblCol(l && l.c)[0]}" title="${esc(l && l.t)}">${esc(String((l && l.t) || "").slice(0, 20))}</i>`).join("")}</span>` : "";
 const cardOnBoard = (b, owner) => { const s = pubStats(b);
-  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(b.n, b.u)}>${b.f ? "" : cardImg(b.n, b.u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${ptHtml(s, false)}</div>`; };
+  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(b.n, b.u)}>${b.f ? "" : cardImg(b.n, b.u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${lblHtml(b.lb)}${ptHtml(s, false)}</div>`; };
 function renderOpps(ids) {
   $("#opps").innerHTML = ids.map((id, k) => {
     const p = pubs.get(id), on = people.some(x => x.id === id), order = `order:${seatOrder(k)}`;
@@ -1096,7 +1108,7 @@ function renderOpps(ids) {
       <div class="obf">${p.bf.map(b => cardOnBoard(b, id)).join("")}</div>
       <div class="life olife"><span class="lnum${p.life <= 0 ? " bad" : ""}" title="Vidas">${p.life}</span>
         ${p.poison ? `<span class="ltag" title="Veneno">☠ ${p.poison}</span>` : ""}${myDmg ? `<span class="ltag" title="Daño que le ha hecho tu comandante">⚔ ${myDmg}</span>` : ""}</div>
-      <span class="sname">${esc(p.name)} ${tags}</span>
+      <span class="sname">${esc(p.name)} ${markHtml(id)}${tags}</span>
       <div class="seatbottom">
         <div class="phand ohandf" style="--n:${Math.max(n, 1)}" title="${p.hand} ${p.hand === 1 ? "carta" : "cartas"} en la mano">${backs}<span class="zpill hpill">✋ <b>${p.hand}</b></span></div>
         <div class="ztiles">
@@ -1131,10 +1143,10 @@ function renderMine() {
   const ids = (R.order || []).filter(id => id !== ME.id);
   seat.style.order = String(Math.min(2, ids.length));
   const art = myArt(), mat = myMat(); $("#myBg").className = "seatbg" + matClass(mat); $("#myBg").style.backgroundImage = art && mat === "arte" ? `url('${art}')` : "";
-  $("#mySeatName").innerHTML = `${esc(ME.name || "Tú")} <span class="tag">Tú</span>${G.dead ? ' <span class="tag bad">Eliminado</span>' : ""}`;
+  $("#mySeatName").innerHTML = `${esc(ME.name || "Tú")} <span class="tag">Tú</span>${markHtml(ME.id)}${G.dead ? ' <span class="tag bad">Eliminado</span>' : ""}`;
   $("#bf").innerHTML = G.bf.map(b => {
     const c = G.cards[b.i], u = faceU(c, b);
-    return `<div class="pc own${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-i="${b.i}" data-z="bf" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(c.n, u)}>${b.f ? "" : cardImg(c.n, u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${c.tok ? '<span class="tokb">Ficha</span>' : ""}${kwxHtml(ownStats(b.i))}${ptHtml(ownStats(b.i), true)}</div>`;
+    return `<div class="pc own${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-i="${b.i}" data-z="bf" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(c.n, u)}>${b.f ? "" : cardImg(c.n, u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${c.tok ? '<span class="tokb">Ficha</span>' : ""}${kwxHtml(ownStats(b.i))}${lblHtml(b.lb)}${ptHtml(ownStats(b.i), true)}</div>`;
   }).join("") || '<p class="muted bfmsg">Tu campo de batalla: arrastra aquí las cartas de tu mano.</p>';
   // Mano en abanico: cada carta un poco girada y más baja cuanto más lejos del centro, con su coste encima.
   const n = G.hand.length, mid = (n - 1) / 2, step = Math.min(4, 36 / Math.max(n, 1));
@@ -1166,7 +1178,7 @@ function renderMine() {
 
 /* ===================== interacción con la mesa ===================== */
 function bindTable() {
-  bindMull(); bindHand();
+  bindMull(); bindHand(); bindPtDlg(); bindLblDlg(); bindStack(); bindPcDlg();
   // Menú ☰ de la partida (panel a la derecha). Se cierra al elegir algo, al tocar fuera o con Esc.
   const drawer = $("#tdrawer");
   const openDrawer = on => { drawer.hidden = !on; $("#menuBtn").setAttribute("aria-expanded", String(on)); if (on) renderMatPick(); };
@@ -1290,7 +1302,7 @@ function bindTable() {
     else if (z === "cz") menu(e, G.cz.length ? G.cz.map(i => [`Lanzar ${G.cards[i].n}${G.tax[i] ? ` (impuesto +${G.tax[i] * 2})` : ""}`, () => move(i, "bf")]) : [["Tu comandante está en el campo", () => {}]]);
   }, true);
   $("#zones").addEventListener("click", e => {
-    if (!G || e.defaultPrevented) return;
+    if (!G || e.defaultPrevented || justDragged) return; // tras una pulsación larga no roba
     const z = e.target.closest("[data-zone]"); if (!z) return;
     if (z.dataset.zone === "lib") draw(1);
     else if (z.dataset.zone === "gy" || z.dataset.zone === "ex") openZone(z.dataset.zone);
@@ -1336,7 +1348,8 @@ function bindTable() {
     if (z && z.dataset.zone === "lib") { e.preventDefault(); libMenu(e); return; }
     if (z && (z.dataset.zone === "gy" || z.dataset.zone === "ex")) { e.preventDefault(); openZone(z.dataset.zone); }
   });
-  document.addEventListener("click", e => { if (!e.target.closest("#cmenu")) hideMenu(); });
+  // (el clic que llega al soltar una pulsación larga no cierra el menú que acaba de abrir)
+  document.addEventListener("click", e => { if (!e.target.closest("#cmenu") && Date.now() - lpAt > 600) hideMenu(); });
   addEventListener("keydown", e => { if (e.key === "Escape") { hideMenu(); closeSheet(); } });
   addEventListener("keydown", onKey);
   $("#keysBtn").addEventListener("click", () => $("#keysDlg").showModal());
@@ -1548,33 +1561,176 @@ function bumpPT(i, which, d) {
   // Una sola línea en el registro aunque se pulse varias veces seguidas.
   clearTimeout(ptLogT[i]); ptLogT[i] = setTimeout(() => { const s2 = ownStats(i); if (s2) addLog(`pone ${s2.name} en ${s2.pow}/${s2.tou}`); }, 900);
 }
-function resetPT(i) {
-  const b = bfOf(i); if (!b) return;
-  b.pm = 0; b.tm = 0; const s = ownStats(i);
-  addLog(`quita los cambios de fuerza/resistencia de ${s.name} (${s.pow}/${s.tou})`); changed();
-}
 function toggleKw(i, k) {
   const b = bfOf(i); if (!b) return;
   const on = (b.kx || []).includes(k);
   b.kx = on ? b.kx.filter(x => x !== k) : [...(b.kx || []), k];
   addLog(`${on ? "quita" : "pone"} un contador de ${KW_ES[k]} ${on ? "de" : "a"} ${ownStats(i).name}`); changed();
 }
-// Menú de fuerza/resistencia y contadores de habilidad; se vuelve a abrir tras cada cambio para hacer varios seguidos.
-function ptMenu(i, x, y) {
+function ptKey(i) { const s = ownStats(i); if (s && s.isCr) ptDialog(i); else kwKey(i); }
+function kwKey(i) { const el = cardEl(ME.id, i), r = el ? el.getBoundingClientRect() : { right: innerWidth / 2, top: innerHeight / 2 }; kwMenu(i, r.right, r.top); }
+// Solo los contadores de habilidad (la fuerza y la resistencia van en su ventana).
+function kwMenu(i, x, y) {
   const b = bfOf(i); if (!b) return;
-  const s = ownStats(i), again = f => () => { f(); if (bfOf(i)) ptMenu(i, x, y); };
-  const items = [];
-  if (s.isCr) items.push([`Fuerza +1 (${s.pow}/${s.tou})`, again(() => bumpPT(i, "p", 1))], ["Fuerza −1", again(() => bumpPT(i, "p", -1))],
-    ["Resistencia +1", again(() => bumpPT(i, "t", 1))], ["Resistencia −1", again(() => bumpPT(i, "t", -1))]);
-  if (b.pm || b.tm) items.push([`Quitar los cambios (vuelve a ${s.pow - (b.pm || 0)}/${s.tou - (b.tm || 0)})`, () => resetPT(i)]);
-  if (items.length) items.push(null);
-  for (const k of Object.keys(KW_ES)) {
+  const s = ownStats(i), again = f => () => { f(); if (bfOf(i)) kwMenu(i, x, y); };
+  menu(fakeEv(x, y), Object.keys(KW_ES).map(k => {
     const has = (b.kx || []).includes(k), printed = !has && s.kw.includes(k);
-    items.push([`${has ? "✓ " : ""}Contador de ${KW_ES[k]} · ${KW_AB[k]}${printed ? " (ya la tiene)" : ""}`, again(() => toggleKw(i, k))]);
-  }
-  menu(fakeEv(x, y), items);
+    return [`${has ? "✓ " : ""}Contador de ${KW_ES[k]} · ${KW_AB[k]}${printed ? " (ya la tiene)" : ""}`, again(() => toggleKw(i, k))];
+  }));
 }
-function ptKey(i) { const el = cardEl(ME.id, i), r = el ? el.getBoundingClientRect() : { right: innerWidth / 2, top: innerHeight / 2 }; ptMenu(i, r.right, r.top); }
+
+/* ===================== fuerza/resistencia en su ventana ===================== */
+// La impresa, los contadores +1/+1, otras bonificaciones (equipos, auras…) y «hasta el final del turno»
+// (se va sola al pasar el turno). Cada fila con − y +; el total arriba en grande.
+function ptDialog(i) { const d = $("#ptDlg"); d.dataset.i = i; renderPtDlg(); if (!d.open) d.showModal(); }
+function renderPtDlg() {
+  const d = $("#ptDlg"); if (!d.open && !d.dataset.i) return;
+  const i = d.dataset.i, b = G && i && bfOf(i);
+  if (!b) { if (d.open) d.close(); return; }
+  const s = ownStats(i), e = eotOn(b);
+  const step = (f, v, what) => `<span class="ptstep"><button type="button" class="lbtn" data-ptf="${f}" data-d="-1" aria-label="${what} −1">−</button><b>${v}</b><button type="button" class="lbtn" data-ptf="${f}" data-d="1" aria-label="${what} +1">+</button></span>`;
+  $("#ptTitle").textContent = s.name;
+  $("#ptBody").innerHTML = `<div class="ptbig"><b class="${s.pow > s.base[0] ? "hi" : s.pow < s.base[0] ? "lo" : ""}">${s.pow}</b><span>/</span><b class="${s.tou > s.base[1] ? "hi" : s.tou < s.base[1] ? "lo" : ""}">${s.tou}</b></div>
+    <div class="ptrow"><span>Impresa</span><b class="ptfix">${s.base[0]} / ${s.base[1]}</b></div>
+    <div class="ptrow"><span>Contadores +1/+1</span>${step("c", b.c || 0, "Contadores +1/+1")}</div>
+    <div class="ptrow"><span>Otras bonificaciones</span><span class="ptpair">${step("pm", b.pm || 0, "Fuerza")}<i>/</i>${step("tm", b.tm || 0, "Resistencia")}</span></div>
+    <div class="ptrow eot"><span>Hasta el final del turno</span><span class="ptpair">${step("ep", e ? b.ep || 0 : 0, "Fuerza hasta el final del turno")}<i>/</i>${step("et", e ? b.et || 0 : 0, "Resistencia hasta el final del turno")}</span></div>`;
+}
+function adjPT(i, f, d) {
+  const b = bfOf(i); if (!b) return;
+  if ((f === "ep" || f === "et") && !eotOn(b)) { b.ep = 0; b.et = 0; b.ek = cid(); }
+  b[f] = (b[f] || 0) + d;
+  const s = ownStats(i);
+  lastAct = f === "c" ? `pone ${b.c} contadores en ${s.name}` : `pone ${s.name} en ${s.pow}/${s.tou}`;
+  changed();
+  clearTimeout(ptLogT[i]); ptLogT[i] = setTimeout(() => { const s2 = ownStats(i), b2 = bfOf(i); if (s2) addLog(`pone ${s2.name} en ${s2.pow}/${s2.tou}${b2 && b2.c ? ` (${b2.c} ${b2.c === 1 ? "contador" : "contadores"} +1/+1)` : ""}`); }, 900);
+}
+function bindPtDlg() {
+  const d = $("#ptDlg");
+  $("#ptBody").addEventListener("click", e => { const b = e.target.closest("[data-ptf]"); if (b && G) adjPT(d.dataset.i, b.dataset.ptf, +b.dataset.d); });
+  $("#ptReset").addEventListener("click", () => {
+    const b = G && bfOf(d.dataset.i); if (!b) return;
+    b.c = 0; b.pm = 0; b.tm = 0; b.ep = 0; b.et = 0;
+    const s = ownStats(d.dataset.i); addLog(`devuelve ${s.name} a su fuerza/resistencia impresa (${s.pow}/${s.tou})`); changed();
+  });
+  $("#ptKw").addEventListener("click", () => { const i = d.dataset.i; d.close(); if (G && bfOf(i)) kwKey(i); });
+  d.addEventListener("close", () => { d.dataset.i = ""; });
+}
+
+/* ===================== etiquetas de carta ===================== */
+const LBL_MAX = 4;
+let lblColor = "y";
+function lblDialog(i) { const d = $("#lblDlg"); d.dataset.i = i; $("#lblText").value = ""; renderLblDlg(); if (!d.open) d.showModal(); if (!touchUI()) $("#lblText").focus(); }
+function renderLblDlg() {
+  const d = $("#lblDlg"); if (!d.dataset.i) return;
+  const b = G && bfOf(d.dataset.i); if (!b) { if (d.open) d.close(); return; }
+  const lb = b.lb || [];
+  $("#lblUsed").textContent = `${lb.length} / ${LBL_MAX} usadas`;
+  $("#lblCur").innerHTML = lb.length ? lb.map((l, k) => `<span class="lblchip lb-${lblCol(l.c)[0]}">${esc(l.t)}<button type="button" data-lbdel="${k}" aria-label="Quitar la etiqueta ${esc(l.t)}">×</button></span>`).join("")
+    : '<p class="muted small">Aún no hay etiquetas. Añade una abajo: la verán todos sobre la carta.</p>';
+  $("#lblCols").innerHTML = LBL_COLS.map(([k, , name]) => `<button type="button" class="lblcol lb-${k}" role="radio" aria-checked="${k === lblColor}" data-lbc="${k}" aria-label="${name}" title="${name}"></button>`).join("");
+  $("#lblAdd").disabled = lb.length >= LBL_MAX; $("#lblText").disabled = lb.length >= LBL_MAX;
+}
+function bindLblDlg() {
+  const d = $("#lblDlg");
+  $("#lblCols").addEventListener("click", e => { const c = e.target.closest("[data-lbc]"); if (c) { lblColor = c.dataset.lbc; renderLblDlg(); } });
+  $("#lblCur").addEventListener("click", e => {
+    const x = e.target.closest("[data-lbdel]"); const b = G && bfOf(d.dataset.i); if (!x || !b) return;
+    const [gone] = b.lb.splice(+x.dataset.lbdel, 1); addLog(`quita la etiqueta «${gone.t}» de ${nameOrHidden(b.i, b)}`); changed();
+  });
+  $("#lblForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const b = G && bfOf(d.dataset.i), t = $("#lblText").value.trim().slice(0, 20); if (!b || !t) return;
+    b.lb = [...(b.lb || []), { t, c: lblColor }].slice(0, LBL_MAX); $("#lblText").value = "";
+    addLog(`pone la etiqueta «${t}» en ${nameOrHidden(b.i, b)}`); changed();
+  });
+  d.addEventListener("close", () => { d.dataset.i = ""; });
+}
+
+/* ===================== la pila ===================== */
+// Cada jugador publica las habilidades que pone; la pila es todas juntas por orden de llegada (la última,
+// arriba). La de arriba la resuelve quien la puso; cualquiera puede quitar las suyas.
+function stackAll() {
+  const out = [];
+  if (G) (G.stk || []).forEach(x => out.push({ ...x, o: ME.id }));
+  for (const [id, p] of pubs) if (id !== ME.id && Array.isArray(p.stk)) p.stk.forEach(x => x && out.push({ ...x, o: id }));
+  return out.sort((a, b) => a.at - b.at);
+}
+function toStack(i) {
+  const b = bfOf(i), c = G.cards[i]; if (!b) return;
+  const n = b.f ? null : faceName(c.n, b.tf);
+  G.stk = [...(G.stk || []), { k: rid(), at: Date.now(), n: n || "una carta boca abajo", u: b.f ? null : faceU(c, b) || null }];
+  addLog(`pone en la pila una habilidad de ${n || "una carta boca abajo"}`, false, n ? [c.n] : null); changed();
+}
+function renderStack() {
+  const box = $("#stackBox"), all = stackAll();
+  box.hidden = !all.length || !R.started;
+  if (box.hidden) return;
+  const top = all[all.length - 1];
+  box.innerHTML = `<div class="stkhead"><span class="eyebrow">La pila</span><b>${all.length}</b></div>
+    ${top.o === ME.id ? `<button class="btn sm primary stkres" data-stres="${esc(top.k)}">Resolver</button>` : `<p class="muted small stkwait">La resuelve ${esc(nameOf(top.o))}</p>`}
+    <ol class="stklist">${[...all].reverse().map((x, k) => `<li class="${k === 0 ? "top" : ""}">
+      <span class="stkimg"${zoomAttr(x.n !== "una carta boca abajo" ? x.n : "", x.u)}>${x.u || SF.cached(x.n) ? cardImg(x.n, x.u) : ""}</span>
+      <span class="stktxt"><b>${esc(x.n)}</b><small>Habilidad · ${x.o === ME.id ? "tuya" : esc(nameOf(x.o))}</small></span>
+      ${x.o === ME.id ? `<button class="x" data-stdel="${esc(x.k)}" aria-label="Quitar de la pila" title="Quitar de la pila">×</button>` : ""}</li>`).join("")}</ol>`;
+}
+function bindStack() {
+  $("#stackBox").addEventListener("click", e => {
+    if (!G) return;
+    const r = e.target.closest("[data-stres]"), d = e.target.closest("[data-stdel]"), k = (r || d) && (r || d).dataset[r ? "stres" : "stdel"];
+    if (!k) return;
+    const x = (G.stk || []).find(s => s.k === k); if (!x) return;
+    G.stk = G.stk.filter(s => s.k !== k);
+    addLog(r ? `resuelve la habilidad de ${x.n}` : `quita de la pila la habilidad de ${x.n}`); changed();
+  });
+}
+
+/* ===================== monarca, iniciativa y contadores del jugador ===================== */
+// Monarca e iniciativa: solo uno los tiene; «Tomar» guarda la hora y lo tiene quien lo tomó el último.
+const PC_LIST = [["exp", "★", "Contadores de experiencia", "sus contadores de experiencia"], ["ene", "⚡", "Contadores de energía", "sus contadores de energía"],
+  ["rad", "☢", "Contadores de radiación", "sus contadores de radiación"], ["vel", "➤", "Velocidad", "su velocidad"]];
+function holderOf(key) {
+  let best = null, at = 0;
+  if (G && G[key] > at) { best = ME.id; at = G[key]; }
+  for (const [id, p] of pubs) if (id !== ME.id && !isDead(id) && (p[key] || 0) > at) { best = id; at = p[key]; }
+  return best;
+}
+// Marcas de un jugador para la lista y los paneles: corona, iniciativa y contadores que no son 0.
+function markHtml(id) {
+  const p = id === ME.id ? G : pubs.get(id); if (!p) return "";
+  const pc = p.pc || {};
+  return (holderOf("mon") === id ? '<span class="pmark mon" title="Monarca">♛</span>' : "") + (holderOf("ini") === id ? '<span class="pmark ini" title="Tiene la iniciativa">⚑</span>' : "")
+    + PC_LIST.filter(([k]) => pc[k]).map(([k, ic, label]) => `<span class="pmark" title="${label}: ${pc[k]}">${ic}${pc[k]}</span>`).join("");
+}
+function renderPcDlg() {
+  const d = $("#pcDlg"); if (!d.open || !G) return;
+  $("#pcWho").textContent = ME.name || "Tú";
+  const take = (key, ic, label, hint) => { const h = holderOf(key), mine = h === ME.id;
+    return `<div class="pcrow"><span class="pcic ${key}">${ic}</span><span class="pclbl">${label}<small>${mine ? "La tienes tú" : h ? `La tiene ${esc(nameOf(h))}` : hint}</small></span>
+      <button class="btn sm${mine ? "" : " take"}" data-pctake="${key}">${mine ? "Dejarla" : "Tomar"}</button></div>`; };
+  const pc = G.pc || {};
+  $("#pcBody").innerHTML = take("mon", "♛", "Monarca", "Nadie es monarca") + take("ini", "⚑", "Iniciativa", "Nadie la tiene")
+    + PC_LIST.map(([k, ic, label]) => `<div class="pcrow"><span class="pcic">${ic}</span><span class="pclbl">${label}</span>
+      <span class="pcstep"><button class="lbtn bad" data-pck="${k}" data-d="-1" aria-label="${label} −1"${pc[k] ? "" : " disabled"}>−</button><b>${pc[k] || 0}</b><button class="lbtn good" data-pck="${k}" data-d="1" aria-label="${label} +1">+</button></span></div>`).join("");
+}
+function bindPcDlg() {
+  $("#pcBtn").addEventListener("click", () => { if (!G) return; $("#pcDlg").showModal(); renderPcDlg(); });
+  $("#pcBody").addEventListener("click", e => {
+    if (!G) return;
+    const t = e.target.closest("[data-pctake]");
+    if (t) {
+      const key = t.dataset.pctake, mine = holderOf(key) === ME.id;
+      G[key] = mine ? 0 : Date.now();
+      addLog(mine ? (key === "mon" ? "deja de ser monarca" : "deja la iniciativa") : (key === "mon" ? "se convierte en monarca" : "toma la iniciativa"));
+      changed(); renderPcDlg(); return;
+    }
+    const k = e.target.closest("[data-pck]"); if (!k) return;
+    const key = k.dataset.pck, what = PC_LIST.find(x => x[0] === key)[3];
+    G.pc = { ...(G.pc || {}) }; G.pc[key] = Math.max(0, (G.pc[key] || 0) + +k.dataset.d);
+    lastAct = `pone ${what} en ${G.pc[key]}`; changed(); renderPcDlg();
+    clearTimeout(bindPcDlg.t); bindPcDlg.t = setTimeout(() => G && addLog(`pone ${what} en ${G.pc[key] || 0}`), 900);
+  });
+}
 
 // Acciones sobre una carta mía. `key`: su atajo de teclado (con el ratón encima de la carta).
 // `when(z, c, b)`: si se puede en la zona donde está (b = la carta en el campo, si está ahí).
@@ -1586,7 +1742,10 @@ const CARD_ACTS = [
   { key: "G", label: b => (b.t ? "Enderezar" : "Girar"), when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.t = !b.t; addLog(`${b.t ? "gira" : "endereza"} ${nameOrHidden(i, b)}`); changed(); } },
   { key: "+", label: "+1 contador", when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.c = (b.c || 0) + 1; addLog(`pone un contador en ${nameOrHidden(i, b)} (${b.c})`); changed(); } },
   { key: "-", label: "−1 contador", when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.c = (b.c || 0) - 1; addLog(`quita un contador de ${nameOrHidden(i, b)} (${b.c})`); changed(); } },
-  { key: "H", label: "Fuerza/resistencia y contadores de habilidad…", when: (z, c, b) => !!b, run: i => ptKey(i) },
+  { key: "H", label: "Fuerza/resistencia…", when: (z, c, b) => !!b && ownStats(c.i).isCr, run: i => ptDialog(i) },
+  { key: "", label: "Contadores de habilidad…", when: (z, c, b) => !!b, run: i => kwKey(i) },
+  { key: "", label: b => (b.lb && b.lb.length ? `Etiquetas (${b.lb.length})…` : "Añadir etiqueta…"), when: (z, c, b) => !!b, run: i => lblDialog(i) },
+  { key: "", label: "Poner una habilidad en la pila", when: (z, c, b) => !!b, run: i => toStack(i) },
   { key: "V", label: b => (b.f ? "Poner boca arriba" : "Poner boca abajo"), when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.f = !b.f; addLog(b.f ? `pone ${G.cards[i].n} boca abajo` : `pone boca arriba ${G.cards[i].n}`); changed(); } },
   { key: "T", label: b => (b.tf ? "Volver a la cara de delante" : "Transformar"), when: (z, c, b) => !!b && !b.f && !!backOf(c.n),
     run: i => { const b = bfOf(i), n = G.cards[i].n; b.tf = !b.tf; addLog(b.tf ? `transforma ${faceName(n)} en ${faceName(n, true)}` : `vuelve ${faceName(n, true)} a su cara de delante (${faceName(n)})`); changed(); } },
@@ -1621,10 +1780,16 @@ function libMenu(e) {
     ["Barajar", () => { noUndo(); shuffle(G.lib); addLog("baraja su biblioteca"); changed(); }],
     null,
     ["Buscar en la biblioteca", () => { noUndo(); addLog("busca en su biblioteca"); openZone("lib"); }],
+    // Adivinar, escrutar y mirar usan la misma ventana: cada carta, encima, debajo, al cementerio…
+    ["Adivinar X…", () => { const n = Math.min(ask("¿Cuántas adivinas?", "1"), G.lib.length); if (n) { noUndo(); addLog(`adivina ${n}`); openScry(n); } }],
+    ["Escrutar X…", () => { const n = Math.min(ask("¿Cuántas escrutas?", "1"), G.lib.length); if (n) { noUndo(); addLog(`escruta ${n}`); openScry(n); } }],
     ["Mirar las X de arriba…", () => { const n = Math.min(ask("¿Cuántas miras?", "3"), G.lib.length); if (n) { noUndo(); addLog(`mira las ${n} cartas de arriba de su biblioteca`); openScry(n); } }],
+    null,
     ["Moler X…", () => { const n = ask("¿Cuántas mueles?", "1"); for (let k = 0; k < n && G.lib.length; k++) move(G.lib[0], "gy"); }],
     ["Revelar la de arriba", () => { if (G.lib[0]) addLog(`revela la carta de arriba de su biblioteca: ${G.cards[G.lib[0]].n}`, false, [G.cards[G.lib[0]].n]); }],
     ["Exiliar la de arriba", () => { if (G.lib[0]) move(G.lib[0], "ex"); }],
+    // Manifestar: la de arriba al campo boca abajo (una criatura 2/2).
+    ["Manifestar", () => { if (G.lib[0]) { addLog("manifiesta la carta de arriba de su biblioteca"); move(G.lib[0], "bf", { faceDown: true, quiet: true }); } }],
   ]);
 }
 // Visor de una zona propia (con acciones) o ajena (solo mirar).
@@ -1855,12 +2020,14 @@ function bindLongPress() {
     cancel();
     if (e.pointerType !== "touch" || $("#tableView").hidden || sheetOpen()) return;
     const pt = e.target.closest("#bf [data-pt]"), own = e.target.closest("#bf .pc[data-i]"), opp = e.target.closest("#opps .seat:not(.mini) .pc[data-oi]");
-    if (!own && !opp) return;
+    const lib = !own && !opp && G && e.target.closest('#zones [data-zone="lib"]');
+    if (!own && !opp && !lib) return;
     x0 = e.clientX; y0 = e.clientY;
     t = setTimeout(() => {
       t = null; swallowClick(); lpAt = Date.now();
       if (navigator.vibrate) navigator.vibrate(15);
-      if (pt && G) bumpPT(own.dataset.i, pt.dataset.pt, -1);
+      if (lib) libMenu(fakeEv(x0, y0)); // biblioteca: robar, adivinar, escrutar, moler, manifestar…
+      else if (pt && G) bumpPT(own.dataset.i, pt.dataset.pt, -1);
       else if (own && G) ownSheet(own.dataset.i);
       else if (opp) oppSheet(opp);
     }, 450);
