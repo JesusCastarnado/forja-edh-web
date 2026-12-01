@@ -1,5 +1,5 @@
 // Vercel Web Analytics initialization
-import { inject } from './vercel-analytics.js';
+import { inject } from '@vercel/analytics';
 
 // Initialize Vercel Analytics
 // In development, events are logged to console
