@@ -288,9 +288,16 @@ function mergeLogs(list) {
   logs = [...logs, ...add].sort((a, b) => a.at - b.at).slice(-300);
   save(); renderLog();
 }
+// Pestañas del registro: todo, solo lo que pasa en la mesa o solo el chat.
+let logTab = "all";
 function renderLog() {
   const box = $("#logList"); if (!box) return;
-  box.innerHTML = logs.slice(-150).map(e => `<p class="${e.chat ? "lchat" : ""}"><b>${esc(e.who)}</b>${e.chat ? ": " : " "}${esc(e.text)}${shownCards(e, "lcards")}</p>`).join("");
+  document.querySelectorAll("#logTabs [data-lt]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.lt === logTab)));
+  $("#chatForm").hidden = logTab === "log";
+  const list = logs.filter(e => logTab === "all" || (logTab === "chat") === !!e.chat).slice(-150);
+  if (!list.length) { box.innerHTML = `<p class="muted">${logTab === "chat" ? "Nadie ha escrito todavía." : "Todavía no ha pasado nada."}</p>`; return; }
+  const hhmm = t => new Date(t).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  box.innerHTML = list.map(e => `<p class="${e.chat ? "lchat" : ""}"><time>${hhmm(e.at)}</time><b>${esc(e.who)}</b>${e.chat ? ": " : " "}${esc(e.text)}${shownCards(e, "lcards")}</p>`).join("");
   box.scrollTop = box.scrollHeight;
 }
 const cardsOf = e => (Array.isArray(e && e.cards) ? e.cards.filter(n => typeof n === "string").slice(0, 20) : []);
@@ -701,7 +708,7 @@ function myPub() {
   const C = i => G.cards[i] || { n: "?" };
   return {
     id: ME.id, name: ME.name, deck: G.deck, life: G.life, poison: G.poison, cmdDmg: G.cmdDmg,
-    lib: G.lib.length, hand: G.hand.length, ready: G.mull.phase === "done", dead: G.dead || null, art: myArt(), mat: myMat(),
+    lib: G.lib.length, hand: G.hand.length, ready: G.mull.phase === "done", mull: G.mull.count || 0, dead: G.dead || null, art: myArt(), mat: myMat(),
     bf: G.bf.map(b => {
       const s = ownStats(b.i) || {};
       // P/T y habilidades ya calculados, para que los demás los vean igual (y el combate los use).
@@ -803,21 +810,46 @@ function myTurnStarts() {
 }
 
 /* ===================== mulligan ===================== */
+// Pantalla completa: tu mano inicial con «Me la quedo» y «Mulligan». Al quedártela, si los demás siguen
+// decidiendo, una pantalla de espera con cómo va cada uno («decidiendo», «mulligan 1», «se la quedó»).
+// Se puede pasar a la mesa sin esperar; al estar todos listos se quita sola.
+let waitOff = ""; // partida (gid) en la que ya no se enseña la espera
+const mullChip = (name, st, ok) => `<span class="mchip${ok ? " ok" : ""}"><i></i><b>${esc(name)}</b> ${esc(st)}</span>`;
+function mullChips() {
+  return (R.order || []).filter(id => id !== ME.id && !isDead(id) && people.some(p => p.id === id)).map(id => {
+    const p = pubs.get(id);
+    const st = !p ? "preparando su mesa…" : p.ready ? (p.mull ? `se quedó tras ${p.mull} ${p.mull === 1 ? "mulligan" : "mulligans"}` : "se la quedó") : (p.mull ? `mulligan ${p.mull}` : "decidiendo");
+    return { html: mullChip(nameOf(id), st, !!(p && p.ready)), ready: !!(p && p.ready) };
+  });
+}
 function renderMull() {
   const box = $("#mull");
-  if (!G || G.mull.phase === "done") { box.hidden = true; return; }
+  if (!G) { box.hidden = true; return; }
+  const chips = mullChips(), row = chips.length ? `<div class="mchips">${chips.map(c => c.html).join("")}</div>` : "";
+  const m = G.mull;
+  if (m.phase === "done") {
+    // Solo al empezar la partida: alguien que entra a mitad no detiene a los demás.
+    if (waitOff === R.gid || chips.every(c => c.ready) || R.turnNo > 1 || G.bf.length) { waitOff = R.gid; box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = `<div class="mbox">${row}<span class="eyebrow">Mulligan</span><h2>Mano aceptada</h2>
+      <span class="mspin" aria-hidden="true"></span><p class="muted">Esperando a los demás jugadores</p>
+      <button class="linkbtn" id="mSkip">Ver la mesa mientras tanto</button></div>`;
+    return;
+  }
   box.hidden = false;
-  const m = G.mull, need = Math.max(0, m.count - 1) - (m.bottomed || 0);
-  box.innerHTML = `<div class="mbox">
-    <h2>${m.phase === "bottom" ? `Pon ${need} ${need === 1 ? "carta" : "cartas"} debajo de tu biblioteca` : "Tu mano inicial"}</h2>
-    <p class="muted small">${m.phase === "bottom" ? "Pulsa las cartas que quieres poner al fondo." : m.count ? `Mulligan ${m.count} (el primero es gratis en Commander).` : "¿Te la quedas? El primer mulligan es gratis."}</p>
-    <div class="mhand">${G.hand.map(i => `<button class="mcard" data-mi="${i}" ${m.phase === "bottom" ? "" : "tabindex='-1'"}>${cardImg(G.cards[i].n, G.cards[i].u, "img")}</button>`).join("")}</div>
-    ${m.phase === "bottom" ? "" : `<div class="row" style="justify-content:center"><button class="btn" id="mMull">Mulligan</button><button class="btn primary" id="mKeep">Me la quedo</button></div>`}
+  const need = Math.max(0, m.count - 1) - (m.bottomed || 0), bottom = m.phase === "bottom";
+  box.innerHTML = `<div class="mbox">${row}
+    <span class="eyebrow">Mulligan${m.count ? ` ${m.count}` : ""}</span>
+    <h2>${bottom ? `Pon ${need} ${need === 1 ? "carta" : "cartas"} debajo` : "Tu mano inicial"}</h2>
+    <div class="mhand">${G.hand.map(i => `<button class="mcard" data-mi="${i}" ${bottom ? "" : "tabindex='-1'"}${zoomAttr(G.cards[i].n, G.cards[i].u)}>${cardImg(G.cards[i].n, G.cards[i].u, "img")}</button>`).join("")}</div>
+    ${bottom ? "" : `<div class="mbtns"><button class="btn primary" id="mKeep">✓ Me la quedo</button><button class="btn" id="mMull">↻ Mulligan</button></div>`}
+    <p class="muted small">${bottom ? "Toca las cartas que van al fondo de tu biblioteca." : m.count === 1 ? "El primer mulligan es gratis: si te la quedas, no pones ninguna carta debajo." : m.count ? `Si te la quedas, pones ${m.count - 1} ${m.count - 1 === 1 ? "carta" : "cartas"} debajo de tu biblioteca.` : "El mulligan baraja tu mano en la biblioteca y robas 7 nuevas. El primero es gratis."}</p>
   </div>`;
 }
 function bindMull() {
   $("#mull").addEventListener("click", e => {
     if (!G) return;
+    if (e.target.closest("#mSkip")) { waitOff = R.gid; renderMull(); return; }
     if (e.target.closest("#mMull")) {
       G.lib.push(...G.hand); G.hand = []; shuffle(G.lib); G.hand = G.lib.splice(0, 7); G.mull.count++;
       addLog(`hace mulligan (${G.mull.count})`); changed(); return;
@@ -834,6 +866,67 @@ function bindMull() {
       changed();
     }
   });
+}
+
+/* ===================== tu mano a pantalla completa ===================== */
+// Se abre con «MANO n». Arriba, filtros (todas, tierras, criaturas, hechizos, otras) y cómo agrupar
+// (por tipo o por valor de maná). A la izquierda, la carta que tocas en grande con sus acciones.
+const HV_CATS = [["all", "Todas"], ["land", "Tierras"], ["cre", "Criaturas"], ["spell", "Hechizos"], ["other", "Otras"]];
+const HV_TITLES = { land: "Tierras", cre: "Criaturas", spell: "Instantáneos y conjuros", other: "Artefactos, encantamientos y otras" };
+const HV_KEY = "forja-mano-agrupar";
+let hvFilter = "all", hvSel = null;
+const hvGroup = () => (store.get(HV_KEY) === "mv" ? "mv" : "type");
+function catOf(n) {
+  const c = SF.cached(n); if (!c) return "other";
+  return A.isLand(c) ? "land" : /Creature/.test(c.type) ? "cre" : /Instant|Sorcery/.test(c.type) ? "spell" : "other";
+}
+const mvOf = n => { const c = SF.cached(n); return c ? Math.round(c.cmc || 0) : 0; };
+function openHand() { if (!G) return; hvSel = null; hvFilter = "all"; $("#handView").hidden = false; hideZoom(); renderHand(); }
+function closeHand() { $("#handView").hidden = true; hvSel = null; }
+function renderHand() {
+  const v = $("#handView");
+  if (!G) { v.hidden = true; return; }
+  if (v.hidden) return;
+  const ids = G.hand, nm = i => G.cards[i].n;
+  if (hvSel && !ids.includes(hvSel)) hvSel = null;
+  const cnt = k => (k === "all" ? ids.length : ids.filter(i => catOf(nm(i)) === k).length);
+  if (hvFilter !== "all" && !cnt(hvFilter)) hvFilter = "all";
+  const shown = ids.filter(i => hvFilter === "all" || catOf(nm(i)) === hvFilter)
+    .sort((a, b) => mvOf(nm(a)) - mvOf(nm(b)) || nm(a).localeCompare(nm(b)));
+  let groups;
+  if (hvGroup() === "mv") {
+    const by = new Map();
+    for (const i of shown) { const k = catOf(nm(i)) === "land" ? -1 : Math.min(7, mvOf(nm(i))); if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+    groups = [...by.keys()].sort((a, b) => a - b).map(k => [k < 0 ? "Tierras" : k === 7 ? "Valor de maná 7 o más" : `Valor de maná ${k}`, by.get(k)]);
+  } else groups = ["land", "cre", "spell", "other"].map(k => [HV_TITLES[k], shown.filter(i => catOf(nm(i)) === k)]).filter(g => g[1].length);
+  const sel = hvSel && G.cards[hvSel];
+  const acts = hvSel ? cardActs(hvSel).filter(Boolean) : [];
+  v.innerHTML = `<div class="hvhead">
+      <div class="hvtitle"><h2>Tu mano</h2><span>${ids.length} ${ids.length === 1 ? "carta" : "cartas"}</span></div>
+      <div class="hvtabs" role="tablist">${HV_CATS.map(([k, l]) => `<button class="hvtab" role="tab" data-hvf="${k}" aria-selected="${hvFilter === k}"${cnt(k) || k === "all" ? "" : " disabled"}>${l} <b>${cnt(k)}</b></button>`).join("")}</div>
+      <div class="seg hvseg" role="group" aria-label="Agrupar"><button class="btn sm" data-hvg="type" aria-pressed="${hvGroup() === "type"}">Tipo</button><button class="btn sm" data-hvg="mv" aria-pressed="${hvGroup() === "mv"}">Valor de maná</button></div>
+      <button class="hvx" data-hvclose aria-label="Cerrar la mano">×</button>
+    </div>
+    <div class="hvbody">
+      <div class="hvsel">${sel ? `<div class="hvcard"><div class="pc">${cardImg(sel.n, sel.u, "img")}</div></div>
+        <div class="hvacts">${acts.map((a, k) => `<button class="btn${k === 0 ? " primary" : ""}" data-hva="${k}">${esc(typeof a.label === "function" ? a.label() : a.label)}</button>`).join("")}</div>`
+        : `<p class="muted">${ids.length ? "Toca una carta para verla en grande y actuar sobre ella." : "No tienes cartas en la mano."}</p>`}</div>
+      <div class="hvgroups">${groups.map(([t, list]) => `<section><h3>${esc(t)} <b>${list.length}</b></h3><div class="hvgrid">${list.map(i => `<button class="hvc${i === hvSel ? " on" : ""}" data-hvi="${i}"${zoomAttr(nm(i), G.cards[i].u)}>${costBadge(nm(i))}<span class="pc">${cardImg(nm(i), G.cards[i].u)}</span></button>`).join("")}</div></section>`).join("")}</div>
+    </div>`;
+  v._acts = acts;
+}
+function bindHand() {
+  const v = $("#handView");
+  v.addEventListener("click", e => {
+    if (e.target.closest("[data-hvclose]")) { closeHand(); return; }
+    const f = e.target.closest("[data-hvf]"); if (f) { hvFilter = f.dataset.hvf; renderHand(); return; }
+    const g = e.target.closest("[data-hvg]"); if (g) { store.set(HV_KEY, g.dataset.hvg); renderHand(); return; }
+    const c = e.target.closest("[data-hvi]"); if (c) { hvSel = c.dataset.hvi === hvSel ? null : c.dataset.hvi; renderHand(); return; }
+    const a = e.target.closest("[data-hva]"); if (a && hvSel && G) { const act = v._acts[+a.dataset.hva], i = hvSel; hvSel = null; if (act) act.run(i); renderHand(); }
+  });
+  // Doble toque en una carta: al campo.
+  v.addEventListener("dblclick", e => { const c = e.target.closest("[data-hvi]"); if (c && G) { hvSel = null; move(c.dataset.hvi, "bf"); } });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !v.hidden && !document.querySelector("dialog[open]")) closeHand(); });
 }
 
 /* ===================== coste de maná (mano) ===================== */
@@ -904,7 +997,7 @@ function render() {
   const ids = (R.order || []).filter(id => id !== ME.id);
   $("#seats").dataset.n = Math.min(4, ids.length + (G ? 1 : 0)) || 1;
   $("#attackBtn").hidden = !canAttack();
-  renderOpps(ids); renderMine(); placeLife(); applyFocus(); renderMull(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
+  renderOpps(ids); renderMine(); placeLife(); applyFocus(); renderMull(); renderHand(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
   if (zoomEl && !zoomEl.isConnected) hideZoom();
 }
 // Móvil: un panel ocupa la pantalla (el tuyo, o el del rival que toques) y los demás van en miniatura
@@ -1048,7 +1141,7 @@ function renderMine() {
   $("#hand").innerHTML = G.hand.map((i, k) => {
     const c = G.cards[i], off = k - mid;
     return `<div class="hc" style="--r:${(off * step).toFixed(2)}deg;--dy:${(off * off * step * 0.2).toFixed(1)}px;z-index:${k + 1}">${costBadge(c.n)}<div class="pc own" data-i="${i}" data-z="hand"${zoomAttr(c.n, c.u)}>${cardImg(c.n, c.u)}</div></div>`;
-  }).join("") + `<span class="zpill hpill" title="Cartas en tu mano">MANO <b>${n}</b></span>`;
+  }).join("") + `<button type="button" class="zpill hpill" title="Ver tu mano en grande, por tipo o por valor de maná">MANO <b>${n}</b></button>`;
   $("#hand").style.setProperty("--n", Math.max(n, 1));
   const top = z => G[z].length ? G[z][G[z].length - 1] : null, gt = top("gy"), et = top("ex");
   const pill = (z, label, count, title) => `<button class="zpill" data-zmenu="${z}" title="${title}">${label}${count != null ? ` <b>${count}</b>` : ""} <span class="zcar">▾</span></button>`;
@@ -1073,7 +1166,7 @@ function renderMine() {
 
 /* ===================== interacción con la mesa ===================== */
 function bindTable() {
-  bindMull();
+  bindMull(); bindHand();
   // Menú ☰ de la partida (panel a la derecha). Se cierra al elegir algo, al tocar fuera o con Esc.
   const drawer = $("#tdrawer");
   const openDrawer = on => { drawer.hidden = !on; $("#menuBtn").setAttribute("aria-expanded", String(on)); if (on) renderMatPick(); };
@@ -1085,6 +1178,7 @@ function bindTable() {
     if (e.target.closest(".tdi, .tdq")) openDrawer(false);
   });
   $("#qUndo").addEventListener("click", undo);
+  $("#logTabs").addEventListener("click", e => { const b = e.target.closest("[data-lt]"); if (b) { logTab = b.dataset.lt; renderLog(); if (logTab === "chat" && !touchUI()) $("#chatIn").focus(); } });
   $("#qLog").addEventListener("click", () => $("#logToggle").click());
   // El registro: en escritorio se ve al lado y «nolog» lo oculta; en el móvil es al revés (se abre encima).
   $("#logClose").addEventListener("click", () => $("#tgrid").classList.toggle("nolog", !touchUI()));
@@ -1216,8 +1310,8 @@ function bindTable() {
   });
   // Móvil: tocar una carta de la mano abre su ficha (en grande, con «Al campo» y lo demás).
   $("#hand").addEventListener("click", e => {
-    // «MANO n» (móvil en horizontal): sube la mano para verla entera, o la vuelve a bajar.
-    if (e.target.closest(".hpill") && phone()) { $("#mySeat").classList.toggle("handup"); return; }
+    // «MANO n»: tu mano a pantalla completa.
+    if (e.target.closest(".hpill")) { if (G && G.hand.length) openHand(); return; }
     if (!touchUI() || !G || justDragged) return;
     const el = e.target.closest(".pc[data-i]"); if (el) ownSheet(el.dataset.i);
   });

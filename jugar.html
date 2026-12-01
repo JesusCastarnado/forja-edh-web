@@ -143,7 +143,9 @@
       </section>
     </div>
     <aside class="tlog" id="tlog">
-      <div class="loghead"><b>Registro y chat</b><button class="x" id="logClose" aria-label="Cerrar el registro">×</button></div>
+      <div class="loghead"><div class="logtabs" id="logTabs" role="tablist" aria-label="Qué ver">
+          <button role="tab" data-lt="all" aria-selected="true">Todo</button><button role="tab" data-lt="log" aria-selected="false">Registro</button><button role="tab" data-lt="chat" aria-selected="false">Chat</button>
+        </div><button class="x" id="logClose" aria-label="Cerrar el registro">×</button></div>
       <div class="loglist" id="logList"></div>
       <form id="chatForm" class="chat"><input id="chatIn" maxlength="200" placeholder="Escribe al resto…" autocomplete="off"><button class="btn sm">Enviar</button></form>
     </aside>
@@ -159,6 +161,8 @@
       <p>La mesa está pensada para jugar en horizontal. Gira el móvil para seguir con tu partida.</p></div>
   </div>
   <div class="mull" id="mull" hidden></div>
+  <!-- Tu mano a pantalla completa (botón «MANO»): por tipo o por valor de maná, con la carta elegida en grande -->
+  <div class="hview" id="handView" hidden role="dialog" aria-label="Tu mano"></div>
   <div class="mull endbox" id="endBox" hidden></div>
   <div class="reqs" id="reqBox" hidden></div>
   <div class="reveal" id="revealBox" hidden></div>
