@@ -700,7 +700,7 @@ function myPub() {
   const C = i => G.cards[i] || { n: "?" };
   return {
     id: ME.id, name: ME.name, deck: G.deck, life: G.life, poison: G.poison, cmdDmg: G.cmdDmg,
-    lib: G.lib.length, hand: G.hand.length, ready: G.mull.phase === "done", dead: G.dead || null, art: myArt(),
+    lib: G.lib.length, hand: G.hand.length, ready: G.mull.phase === "done", dead: G.dead || null, art: myArt(), mat: myMat(),
     bf: G.bf.map(b => {
       const s = ownStats(b.i) || {};
       // P/T y habilidades ya calculados, para que los demás los vean igual (y el combate los use).
@@ -756,13 +756,38 @@ function move(i, to, opts = {}) {
   }
   changed();
 }
+// El campo en tres filas: criaturas arriba, el resto en medio y las tierras abajo.
+const ROW_Y = [0.02, 0.34, 0.64];
+function rowOf(n) { const sc = SF.cached(n); if (sc && A.isLand(sc)) return 2; return sc && /Creature/.test(sc.type) ? 0 : 1; }
+// Medidas reales de tu campo: ancho de una carta (en fracción del campo) y dónde empieza cada fila
+// (la de arriba, a la derecha de tus vidas).
+function bfGeom() {
+  const bf = $("#bf"), R = bf && bf.getBoundingClientRect();
+  if (!R || !R.width) return { cw: 0.075, x0: [0.15, 0.02, 0.02] };
+  const probe = document.createElement("div"); probe.className = "pc"; probe.style.visibility = "hidden"; bf.appendChild(probe);
+  const w = probe.offsetWidth; probe.remove();
+  const lb = $("#lifeBox").getBoundingClientRect(), top = lb.width ? Math.max(0.02, (lb.right - R.left) / R.width + 0.01) : 0.15;
+  return { cw: Math.min(0.3, (w + 6) / R.width), x0: [Math.min(0.5, top), 0.02, 0.02] };
+}
+// Hueco para una carta nueva: el primero libre de su fila, de izquierda a derecha.
 function freeSpot(c) {
-  const sc = SF.cached(c.n), land = sc && A.isLand(sc);
-  const y = land ? 0.62 : (sc && /Creature/.test(sc.type) ? 0.02 : 0.32);
-  for (let x = 0.15; x < 0.92; x += 0.06) { // a la izquierda arriba están las vidas
-    if (!G.bf.some(b => Math.abs(b.x - x) < 0.045 && Math.abs(b.y - y) < 0.12)) return { x, y };
-  }
-  return { x: 0.01 + Math.random() * 0.8, y: Math.min(0.62, y + 0.06) };
+  const r = rowOf(c.n), g = bfGeom(), y = ROW_Y[r];
+  for (let x = g.x0[r]; x <= 1 - g.cw + 0.001; x += g.cw)
+    if (!G.bf.some(b => Math.abs(b.x - x) < g.cw * 0.8 && Math.abs(b.y - y) < 0.15)) return { x, y };
+  return { x: g.x0[r] + Math.random() * Math.max(0, 1 - g.cw - g.x0[r]), y: Math.min(0.66, y + 0.05) }; // fila llena
+}
+// «Ordenar mi campo»: cada carta a su fila, una al lado de otra (se solapan si no caben).
+// Las tierras iguales quedan juntas.
+function arrangeField() {
+  if (!G || !G.bf.length) return;
+  const g = bfGeom(), rows = [[], [], []];
+  for (const b of G.bf) rows[rowOf(G.cards[b.i].n)].push(b);
+  rows.forEach((arr, r) => {
+    if (r === 2) arr.sort((a, b) => G.cards[a.i].n.localeCompare(G.cards[b.i].n));
+    const step = arr.length > 1 ? Math.min(g.cw, (1 - g.x0[r] - g.cw * 0.9) / (arr.length - 1)) : 0;
+    arr.forEach((b, k) => { b.x = +(g.x0[r] + k * step).toFixed(3); b.y = ROW_Y[r]; });
+  });
+  addLog("ordena su campo"); changed();
 }
 function draw(n = 1) {
   let k = 0;
@@ -872,7 +897,7 @@ function render() {
   const spect = people.filter(p => !(R.order || []).includes(p.id));
   $("#turnInfo").innerHTML = `Turno ${R.turnNo} · <b>${esc(act === ME.id ? "Tu turno" : nameOf(act))}</b>${spect.length ? ` <span class="muted small">· Mirando: ${spect.map(p => esc(p.name)).join(", ")}</span>` : ""}`;
   $("#passTurn").hidden = act !== ME.id || !G;
-  ["#untapAll", "#diceBtn", "#tokenBtn"].forEach(s => $(s).hidden = !G);
+  ["#untapAll", "#diceBtn", "#tokenBtn", "#arrangeBtn"].forEach(s => $(s).hidden = !G);
   $("#concede").hidden = !G || !!G.dead;
   renderUndo();
   const ids = (R.order || []).filter(id => id !== ME.id);
@@ -898,6 +923,16 @@ function applyFocus() {
     x.classList.toggle("big", mob && isBig); x.classList.toggle("mini", mob && !isBig);
     if (mob && !isBig) x.title = x.id === "mySeat" ? "Volver a tu campo" : `Ver el campo de ${nameOf(x.dataset.seat)}`; else x.removeAttribute("title");
   }
+}
+// Fondo de cada panel: el arte del comandante (por defecto) o un tapete. Se guarda en el navegador
+// y va en la mesa pública, para que los demás vean el tuyo.
+const MATS = [["arte", "Arte del comandante"], ["bosque", "Bosque"], ["mar", "Mar"], ["lava", "Lava"], ["noche", "Noche"], ["arena", "Arena"], ["liso", "Liso"]];
+const MAT_KEY = "forja-tapete";
+function myMat() { const m = store.get(MAT_KEY); return MATS.some(x => x[0] === m) ? m : "arte"; }
+function matClass(m) { return m && m !== "arte" && MATS.some(x => x[0] === m) ? " mat mat-" + m : ""; }
+function renderMatPick() {
+  const cur = myMat();
+  $("#bgPick").innerHTML = MATS.map(([k, label]) => `<button type="button" class="tdbg${matClass(k)}${k === "arte" ? " art" : ""}" role="radio" aria-checked="${k === cur}" data-mat="${k}" title="${label}"${k === "arte" && myArt() ? ` style="background-image:url('${esc(myArt())}')"` : ""}><span>${label}</span></button>`).join("");
 }
 // Arte del comandante para el fondo de cada panel (como un tapete).
 const artOf = name => { const c = name && SF.cached(name); return (c && c.art) || ""; };
@@ -928,7 +963,7 @@ function renderOpps(ids) {
     const tile = (z, label) => { const last = p[z][p[z].length - 1];
       return `<div class="zone" data-ozone="${z}" data-oid="${esc(id)}" title="Ver ${z === "gy" ? "su cementerio" : "su exilio"}"><span class="zpill">${label} <b>${p[z].length}</b> <span class="zcar">▾</span></span><div class="ztile">${last ? `<div class="pc"${zoomAttr(last)}>${cardImg(last)}</div>` : ""}</div></div>`; };
     return `<section class="seat${activeId() === id ? " active" : ""}${on ? "" : " off"}${isDead(id) ? " dead" : ""}" data-seat="${esc(id)}" style="${order}">
-      <div class="seatbg"${bgStyle(p.art || artOf(p.cz[0] && p.cz[0].n))}></div>${acts}
+      <div class="seatbg${matClass(p.mat)}"${matClass(p.mat) ? "" : bgStyle(p.art || artOf(p.cz[0] && p.cz[0].n))}></div>${acts}
       <div class="obf">${p.bf.map(b => cardOnBoard(b, id)).join("")}</div>
       <div class="life olife"><span class="lnum${p.life <= 0 ? " bad" : ""}" title="Vidas">${p.life}</span>
         ${p.poison ? `<span class="ltag" title="Veneno">☠ ${p.poison}</span>` : ""}${myDmg ? `<span class="ltag" title="Daño que le ha hecho tu comandante">⚔ ${myDmg}</span>` : ""}</div>
@@ -966,7 +1001,7 @@ function renderMine() {
   seat.classList.toggle("dead", !!G.dead);
   const ids = (R.order || []).filter(id => id !== ME.id);
   seat.style.order = String(Math.min(2, ids.length));
-  const art = myArt(); $("#myBg").style.backgroundImage = art ? `url('${art}')` : "";
+  const art = myArt(), mat = myMat(); $("#myBg").className = "seatbg" + matClass(mat); $("#myBg").style.backgroundImage = art && mat === "arte" ? `url('${art}')` : "";
   $("#mySeatName").innerHTML = `${esc(ME.name || "Tú")} <span class="tag">Tú</span>${G.dead ? ' <span class="tag bad">Eliminado</span>' : ""}`;
   $("#bf").innerHTML = G.bf.map(b => {
     const c = G.cards[b.i], u = faceU(c, b);
@@ -1003,6 +1038,19 @@ function renderMine() {
 /* ===================== interacción con la mesa ===================== */
 function bindTable() {
   bindMull();
+  // Menú ☰ de la partida (panel a la derecha). Se cierra al elegir algo, al tocar fuera o con Esc.
+  const drawer = $("#tdrawer");
+  const openDrawer = on => { drawer.hidden = !on; $("#menuBtn").setAttribute("aria-expanded", String(on)); if (on) renderMatPick(); };
+  $("#menuBtn").addEventListener("click", () => openDrawer(drawer.hidden));
+  $("#tdClose").addEventListener("click", () => openDrawer(false));
+  drawer.addEventListener("click", e => {
+    const m = e.target.closest("[data-mat]");
+    if (m) { store.set(MAT_KEY, m.dataset.mat); renderMatPick(); renderMine(); sendPub(true); return; }
+    if (e.target.closest(".tdi")) openDrawer(false);
+  });
+  document.addEventListener("pointerdown", e => { if (!drawer.hidden && !e.target.closest("#tdrawer, #menuBtn")) openDrawer(false); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !drawer.hidden) openDrawer(false); });
+  $("#arrangeBtn").addEventListener("click", arrangeField);
   matchMedia("(max-width:760px)").addEventListener("change", () => applyFocus());
   // Tocar una miniatura de la barra (móvil): ese panel pasa a ser el grande. Se coge antes que nada,
   // para que el toque no abra menús ni mueva cartas del panel pequeño.
@@ -1165,6 +1213,7 @@ const TABLE_KEYS = {
   F: () => $("#tokenBtn").click(),
   D: () => addLog(`tira un d6: ${1 + Math.floor(Math.random() * 6)}`),
   L: () => $("#logToggle").click(),
+  O: () => arrangeField(),
   "?": () => $("#keysDlg").showModal(),
 };
 function onKey(e) {

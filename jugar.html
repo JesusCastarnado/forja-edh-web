@@ -95,20 +95,31 @@
   <div class="tbar">
     <span class="tbrand">Forja <b>EDH</b></span>
     <span class="tturn" id="turnInfo"></span>
+    <span class="grow"></span>
+    <button class="btn sm" id="attackBtn" title="Atacar con todas tus criaturas enderezadas (o ratón sobre una criatura y tecla K)" hidden>⚔ Atacar</button>
+    <button class="btn sm ticon" id="undoBtn" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" hidden disabled>↶</button>
     <button class="btn sm primary" id="passTurn" title="Pasar turno (Espacio)">Pasar turno</button>
     <button class="btn sm primary" id="askJoin" title="Pide al anfitrión entrar en la partida con un mazo" hidden>Pedir entrar</button>
-    <button class="btn sm" id="attackBtn" title="Atacar con todas tus criaturas enderezadas (o ratón sobre una criatura y tecla K)" hidden>⚔ Atacar</button>
-    <button class="btn sm" id="untapAll" title="Enderezar todos tus permanentes">Enderezar</button>
-    <button class="btn sm" id="diceBtn">Dados</button>
-    <button class="btn sm" id="tokenBtn">Ficha</button>
-    <button class="btn sm" id="undoBtn" title="Deshacer (Ctrl+Z)" hidden disabled>↶ Deshacer</button>
-    <button class="btn sm" id="keysBtn" title="Atajos de teclado (?)">Atajos</button>
-    <span class="grow"></span>
-    <span class="pcode small">Sala <b id="tCode"></b></span>
-    <button class="btn sm" id="logToggle">Registro</button>
-    <button class="btn sm" id="concede" title="Te das por vencido: quedas eliminado y la partida sigue sin ti">Rendirse</button>
-    <button class="btn sm" id="leaveGame">Salir</button>
+    <button class="btn sm ticon" id="menuBtn" aria-label="Menú de la partida" aria-expanded="false" aria-controls="tdrawer" title="Menú de la partida">☰</button>
   </div>
+  <!-- Menú de la partida: todo lo que no se usa a cada momento -->
+  <aside class="tdrawer" id="tdrawer" hidden aria-label="Menú de la partida">
+    <div class="tdhead"><b>Partida</b><span class="pcode small">Sala <b id="tCode"></b></span><button class="x" id="tdClose" aria-label="Cerrar el menú">×</button></div>
+    <button class="tdi" id="untapAll" title="Enderezar todos tus permanentes"><span aria-hidden="true">↻</span>Enderezar todo</button>
+    <button class="tdi" id="arrangeBtn" title="Cada carta a su fila: criaturas, el resto y tierras (tecla O)"><span aria-hidden="true">▦</span>Ordenar mi campo</button>
+    <button class="tdi" id="diceBtn"><span aria-hidden="true">⚄</span>Dados y moneda</button>
+    <button class="tdi" id="tokenBtn"><span aria-hidden="true">✦</span>Crear una ficha</button>
+    <button class="tdi" id="logToggle"><span aria-hidden="true">☰</span>Registro y chat</button>
+    <button class="tdi" id="keysBtn" title="Atajos de teclado (?)"><span aria-hidden="true">⌨</span>Atajos de teclado</button>
+    <div class="tdsec">
+      <span class="eyebrow">Fondo de tu panel</span>
+      <div class="tdbgs" id="bgPick" role="radiogroup" aria-label="Fondo de tu panel"></div>
+      <span class="muted small">Los demás lo ven también.</span>
+    </div>
+    <span class="grow"></span>
+    <button class="tdi" id="concede" title="Te das por vencido: quedas eliminado y la partida sigue sin ti"><span aria-hidden="true">⚑</span>Rendirse</button>
+    <button class="tdi bad" id="leaveGame"><span aria-hidden="true">⎋</span>Salir de la partida</button>
+  </aside>
   <div class="tgrid" id="tgrid">
     <div class="seats" id="seats" data-n="1">
       <div id="opps"></div>
@@ -184,6 +195,7 @@
     <dt>F</dt><dd>Crear una ficha</dd>
     <dt>D</dt><dd>Tirar un dado de 6</dd>
     <dt>L</dt><dd>Mostrar / ocultar el registro</dd>
+    <dt>O</dt><dd>Ordenar tu campo en filas</dd>
     <dt>?</dt><dd>Ver estos atajos</dd>
   </dl>
 </dialog>
