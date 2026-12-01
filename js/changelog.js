@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 64, fecha: "2026-12-01", titulo: "Jugar online: mulligan, tu mano en grande y chat aparte", ir: "jugar.html",
+    texto: "La mano inicial sale a pantalla completa, con «Me la quedo» y «Mulligan» en grande y cómo va cada rival; si acabas antes, esperas a los demás en «Mano aceptada». El botón «MANO» abre ahora tu mano a pantalla completa, por tipo o por valor de maná, con filtros (tierras, criaturas, hechizos…) y la carta que tocas en grande con sus acciones. Y el registro tiene pestañas: todo, solo la mesa o solo el chat, con la hora de cada cosa." },
   { id: 63, fecha: "2026-12-01", titulo: "Jugar online en el móvil: la mesa, en horizontal", ir: "jugar.html",
     texto: "La mesa del móvil se juega ahora en horizontal (en vertical te pide girarlo). El tapete ocupa toda la pantalla: arriba tus vidas y «Pasar turno», a la izquierda la lista de jugadores (toca uno para ver su campo) y abajo tu mano asomando, con el botón «MANO» para subirla, y tus zonas. Toca una carta para verla en grande y mantenla pulsada para sus acciones. El menú ☰ sale por la izquierda con Deshacer y el chat a mano." },
   { id: 62, fecha: "2026-12-01", titulo: "Jugar online: una mesa más limpia", ir: "jugar.html",
