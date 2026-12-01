@@ -352,28 +352,61 @@ function blocksOf(id) {
 // Fuerza, resistencia, lealtad y habilidades de una carta del campo (mía o de otro).
 // cnt: contadores (+1/+1 en criaturas, lealtad en planeswalkers); pm/tm: cambios a mano de fuerza/resistencia;
 // kx: contadores de habilidad que le has puesto (arrollar, toque mortal…).
-function statsOf(n, tf, f, cnt, cmd, pm = 0, tm = 0, kx = []) {
-  const extra = { pm: pm || 0, tm: tm || 0, kx: kx || [] };
-  if (f || !n) return { name: "una carta boca abajo", type: "Creature", isCr: true, isPw: false, pow: 2 + extra.pm, tou: 2 + extra.tm, base: [2, 2], loy: 0, kw: [...extra.kx], cmd: false, ...extra };
+// `gk`: habilidades que le dan los equipos y auras que lleva (aparte de los contadores de habilidad `kx`).
+function statsOf(n, tf, f, cnt, cmd, pm = 0, tm = 0, kx = [], gk = []) {
+  const extra = { pm: pm || 0, tm: tm || 0, kx: kx || [], gk: gk || [] };
+  if (f || !n) return { name: "una carta boca abajo", type: "Creature", isCr: true, isPw: false, pow: 2 + extra.pm, tou: 2 + extra.tm, base: [2, 2], loy: 0, kw: [...new Set([...extra.kx, ...extra.gk])], cmd: false, ...extra };
   const c = SF.cached(n), face = c && c.pt ? (c.pt[tf ? 1 : 0] || c.pt[0]) : null;
   const type = (face && face.type) || (c && c.type) || "";
   const isPw = /Planeswalker/.test(type), isCr = /Creature/.test(type) || !!(face && face.pow != null);
   const plus = isCr ? (cnt || 0) : 0, bp = face ? num(face.pow) : 0, bt = face ? num(face.tou) : 0;
   return { name: faceName(n, tf), type, isCr, isPw, pow: bp + plus + extra.pm, tou: bt + plus + extra.tm, base: [bp, bt], loy: isPw ? (cnt || 0) : 0,
-    kw: [...new Set([...((c && c.kw) || []), ...extra.kx])], cmd: !!cmd, ...extra };
+    kw: [...new Set([...((c && c.kw) || []), ...extra.kx, ...extra.gk])], cmd: !!cmd, ...extra };
+}
+// Equipos y auras: lo que dan a la criatura, sacado de su texto de reglas (en inglés, de Scryfall), p. ej.
+// «Equipped creature gets +2/+2 and has trample» o «Enchanted creature gets +1/+1 and has flying».
+// Si el bono depende de algo («for each…», «equal to…») no se suma solo: `vary` avisa para ajustarlo a mano.
+const attachKind = n => { const c = n && SF.cached(n); return !c ? null : /\bEquipment\b/.test(c.sub) ? "eq" : /\bAura\b/.test(c.sub) ? "aura" : null; };
+const effCache = new Map();
+function effectOf(n) {
+  if (effCache.has(n)) return effCache.get(n);
+  const c = SF.cached(n), e = { p: 0, t: 0, kw: [], lines: [], vary: false };
+  if (!c) return e;
+  for (const raw of String(c.text || "").split(/\n|\.\s+(?=[A-Z])/)) {
+    const s = raw.trim().replace(/\.$/, "");
+    if (!/^(equipped|enchanted) creature\b/i.test(s)) continue;
+    e.lines.push(s + ".");
+    const m = /\bgets ([+-]\d+)\/([+-]\d+)/i.exec(s);
+    if (m) { if (/for each|equal to|where x/i.test(s)) e.vary = true; else { e.p += +m[1]; e.t += +m[2]; } }
+    else if (/\bgets [+-]?x\/[+-]?x/i.test(s)) e.vary = true;
+    const h = /\bhas ([^.]+?)(?=\.|$| as long| for as| until| if )/i.exec(s);
+    if (h) h[1].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim().toLowerCase()).forEach(k => { if (KW_ES[k] && !e.kw.includes(k)) e.kw.push(k); });
+  }
+  effCache.set(n, e);
+  return e;
+}
+// Lo que suman a una carta mía los equipos y auras que tiene anexados.
+function attachBonus(i) {
+  const out = { p: 0, t: 0, kw: [], list: [] };
+  if (!G) return out;
+  for (const a of G.bf) if (a.at === i) {
+    const e = a.f ? { p: 0, t: 0, kw: [], lines: [], vary: false } : effectOf(G.cards[a.i].n);
+    out.p += e.p; out.t += e.t; e.kw.forEach(k => { if (!out.kw.includes(k)) out.kw.push(k); }); out.list.push({ a, e });
+  }
+  return out;
 }
 // Lo que publican los demás ya viene calculado (P/T, habilidades); si no (versión anterior), se calcula aquí.
 function pubStats(b) {
   if (b.P === undefined) return statsOf(b.n, b.tf, b.f, b.c, b.cmd);
-  const kx = Array.isArray(b.kx) ? b.kx : [];
-  return { name: b.f ? "una carta boca abajo" : faceName(b.n || "?", b.tf), type: b.bt ? "Battle" : b.pw ? "Planeswalker" : b.P != null ? "Creature" : "",
+  const kx = Array.isArray(b.kx) ? b.kx : [], gk = Array.isArray(b.gk) ? b.gk.filter(k => KW_ES[k]) : [];
+  return { gk, name: b.f ? "una carta boca abajo" : faceName(b.n || "?", b.tf), type: b.bt ? "Battle" : b.pw ? "Planeswalker" : b.P != null ? "Creature" : "",
     isCr: b.P != null, isPw: !!b.pw, pow: num(b.P), tou: num(b.T), base: [num(b.P) - (b.c || 0) - (b.pm || 0), num(b.T) - (b.c || 0) - (b.tm || 0)],
     loy: b.pw ? (b.c || 0) : 0, kw: Array.isArray(b.k) ? b.k : [], cmd: !!b.cmd, pm: b.pm || 0, tm: b.tm || 0, kx };
 }
 // «Hasta el final del turno» (ep/et) solo cuenta en el turno en que se puso (b.ek = ese turno).
 const eotOn = b => b.ek === cid();
-const ownStats = i => { const b = G && bfOf(i), c = G && G.cards[i]; if (!b || !c) return null; const e = eotOn(b);
-  return statsOf(c.n, b.tf, b.f, b.c, c.cmd, (b.pm || 0) + (e ? b.ep || 0 : 0), (b.tm || 0) + (e ? b.et || 0 : 0), b.kx); };
+const ownStats = i => { const b = G && bfOf(i), c = G && G.cards[i]; if (!b || !c) return null; const e = eotOn(b), ab = attachBonus(i);
+  return statsOf(c.n, b.tf, b.f, b.c, c.cmd, (b.pm || 0) + (e ? b.ep || 0 : 0) + ab.p, (b.tm || 0) + (e ? b.et || 0 : 0) + ab.t, b.kx, ab.kw); };
 function cardInfo(owner, i) {
   if (owner === ME.id) return ownStats(i);
   const p = pubs.get(owner), b = p && p.bf.find(x => x.i === i);
@@ -731,7 +764,9 @@ function myPub() {
       // `s`: la imagen pequeña, para que los demás la pinten sin tener que buscar la carta en Scryfall.
       return { i: b.i, n: b.f ? null : C(b.i).n, u: b.f ? null : faceU(C(b.i), b), s: b.f || faceU(C(b.i), b) ? undefined : img(C(b.i).n) || undefined, x: +b.x.toFixed(3), y: +b.y.toFixed(3), t: b.t ? 1 : 0, f: b.f ? 1 : 0, c: b.c || 0, tf: b.tf ? 1 : 0, cmd: C(b.i).cmd ? 1 : 0,
         P: s.isCr ? s.pow : null, T: s.isCr ? s.tou : null, pm: s.pm || 0, tm: s.tm || 0, k: (s.kw || []).filter(k => KW_ES[k]), kx: b.kx || [], pw: s.isPw ? 1 : 0, bt: /Battle/.test(s.type || "") ? 1 : 0,
-        lb: b.lb && b.lb.length ? b.lb : undefined };
+        lb: b.lb && b.lb.length ? b.lb : undefined,
+        // Anexada a (equipos y auras) y habilidades que le dan las suyas.
+        a: b.at && bfOf(b.at) ? b.at : undefined, gk: s.gk && s.gk.length ? s.gk : undefined };
     }),
     // La pila (mis habilidades), monarca / iniciativa (cuándo los tomé) y mis contadores de jugador.
     stk: G.stk || [], mon: G.mon || 0, ini: G.ini || 0, pc: G.pc || {},
@@ -758,7 +793,15 @@ function move(i, to, opts = {}) {
   const prevBf = G.bf.find(b => b.i === i);
   const from = take(i);
   if (!from) return;
-  if (c.tok && to !== "bf") { delete G.cards[i]; if (!opts.quiet) addLog(`retira la ficha ${c.n}`); changed(); return; }
+  // Si sale del campo una carta con equipos o auras: los equipos se quedan en el campo, sueltos; las auras,
+  // al cementerio (como en las reglas). Lo que daban deja de contar solo.
+  const auras = [];
+  if (from === "bf" && prevBf && to !== "bf") for (const a of G.bf) if (a.at === i) {
+    delete a.at;
+    if (attachKind(G.cards[a.i].n) === "aura") auras.push(a.i); else { a.x = prevBf.x; a.y = prevBf.y; }
+  }
+  const auraGone = () => { for (const a of auras) { addLog(`pone ${G.cards[a].n} en el cementerio (estaba anexada a ${c.n})`); move(a, "gy", { quiet: true, force: true }); } };
+  if (c.tok && to !== "bf") { delete G.cards[i]; if (!opts.quiet) addLog(`retira la ficha ${c.n}`); auraGone(); changed(); return; }
   // El comandante que iría al cementerio o al exilio vuelve a la zona de mando.
   if (c.cmd && (to === "gy" || to === "ex") && !opts.force) to = "cz";
   if (to === "bf") {
@@ -782,7 +825,33 @@ function move(i, to, opts = {}) {
     else msg = `mueve ${nm} de ${ZN[from]} a ${ZN[to]}`;
     addLog(msg);
   }
+  auraGone();
   changed();
+}
+/* ===================== equipos y auras ===================== */
+// «Equipar a…» / «Anexar a…»: la carta va detrás de la criatura y le suma lo que dice su texto.
+const attVerb = i => (attachKind(G.cards[i].n) === "aura" ? "anexa" : "equipa");
+function attach(i, host) {
+  const b = bfOf(i), h = bfOf(host); if (!b || !h || i === host) return;
+  if (h.at) return; // no se anexa a algo que ya está anexado
+  for (const a of G.bf) if (a.at === i) delete a.at; // lo que llevase esta carta, suelto
+  b.at = host;
+  const e = effectOf(G.cards[i].n), what = [e.p || e.t ? `${e.p >= 0 ? "+" : ""}${e.p}/${e.t >= 0 ? "+" : ""}${e.t}` : "", ...e.kw.map(k => KW_ES[k])].filter(Boolean).join(", ");
+  addLog(`${attVerb(i)} ${G.cards[i].n} a ${nameOrHidden(host, h)}${what ? ` (${what})` : ""}`); changed();
+}
+function detach(i, quiet) {
+  const b = bfOf(i); if (!b || !b.at) return;
+  const h = bfOf(b.at); delete b.at;
+  const p = freeSpot(G.cards[i]); b.x = p.x; b.y = p.y;
+  if (!quiet) addLog(`quita ${G.cards[i].n} de ${h ? nameOrHidden(h.i, h) : "su criatura"}`);
+  changed();
+}
+// Criaturas mías a las que se puede anexar (no la propia carta ni las que ya van anexadas a algo).
+const attachTargets = i => G.bf.filter(x => x.i !== i && !x.at && (ownStats(x.i) || {}).isCr);
+function attachMenu(i) {
+  const ts = attachTargets(i), verb = attVerb(i) === "anexa" ? "Anexar a" : "Equipar a";
+  const items = ts.length ? ts.map(x => [`${verb} ${nameOrHidden(x.i, x)}`, () => attach(i, x.i)]) : [["No tienes criaturas en el campo", () => {}]];
+  menu(fakeEv(innerWidth / 2 - 130, Math.max(60, innerHeight / 4)), items);
 }
 // El campo en tres filas: criaturas arriba, el resto en medio y las tierras abajo.
 const ROW_Y = [0.02, 0.34, 0.64];
@@ -801,7 +870,7 @@ function bfGeom() {
 function freeSpot(c) {
   const r = rowOf(c.n), g = bfGeom(), y = ROW_Y[r];
   for (let x = g.x0[r]; x <= 1 - g.cw + 0.001; x += g.cw)
-    if (!G.bf.some(b => Math.abs(b.x - x) < g.cw * 0.8 && Math.abs(b.y - y) < 0.15)) return { x, y };
+    if (!G.bf.some(b => !(b.at && bfOf(b.at)) && Math.abs(b.x - x) < g.cw * 0.8 && Math.abs(b.y - y) < 0.15)) return { x, y };
   return { x: g.x0[r] + Math.random() * Math.max(0, 1 - g.cw - g.x0[r]), y: Math.min(0.66, y + 0.05) }; // fila llena
 }
 // «Ordenar mi campo»: cada carta a su fila, una al lado de otra (se solapan si no caben).
@@ -809,7 +878,7 @@ function freeSpot(c) {
 function arrangeField() {
   if (!G || !G.bf.length) return;
   const g = bfGeom(), rows = [[], [], []];
-  for (const b of G.bf) rows[rowOf(G.cards[b.i].n)].push(b);
+  for (const b of G.bf) if (!(b.at && bfOf(b.at))) rows[rowOf(G.cards[b.i].n)].push(b); // los anexados van con su criatura
   rows.forEach((arr, r) => {
     if (r === 2) arr.sort((a, b) => G.cards[a.i].n.localeCompare(G.cards[b.i].n));
     const step = arr.length > 1 ? Math.min(g.cw, (1 - g.x0[r] - g.cw * 0.9) / (arr.length - 1)) : 0;
@@ -1110,13 +1179,26 @@ function ptHtml(s, own) {
   return `<span class="ptb">${box("p", s.pow, s.base[0], "Fuerza")}${box("t", s.tou, s.base[1], "Resistencia")}</span>`;
 }
 // Contadores de habilidad que se le han puesto (a la izquierda, en columna).
-const kwxHtml = s => s && s.kx && s.kx.length ? `<span class="kwx">${s.kx.filter(k => KW_AB[k]).map(k => `<i title="Contador de ${KW_ES[k]}">${KW_AB[k]}</i>`).join("")}</span>` : "";
+// (en azul, las que dan sus equipos y auras)
+const kwxHtml = s => { const kx = (s && s.kx || []).filter(k => KW_AB[k]), gk = (s && s.gk || []).filter(k => KW_AB[k] && !kx.includes(k));
+  return kx.length || gk.length ? `<span class="kwx">${kx.map(k => `<i title="Contador de ${KW_ES[k]}">${KW_AB[k]}</i>`).join("")}${gk.map(k => `<i class="g" title="${KW_ES[k]} (por un equipo o aura)">${KW_AB[k]}</i>`).join("")}</span>` : ""; };
+// Equipos y auras se dibujan detrás de su criatura, asomando por debajo (cada uno un poco más abajo).
+// → [{ b, x, y, k (0 = no va anexada; 1, 2… su puesto), n (cuántas lleva esta carta) }] en orden de dibujo.
+function attLayout(list, hostOf) {
+  const byI = new Map(list.map(b => [b.i, b])), cnt = {};
+  const isAtt = b => { const h = hostOf(b); return !!h && h !== b.i && byI.has(h) && !hostOf(byI.get(h)); };
+  const att = list.filter(isAtt).map(b => { const h = byI.get(hostOf(b)); cnt[h.i] = (cnt[h.i] || 0) + 1; return { b, x: h.x, y: h.y, k: cnt[h.i], n: 0 }; });
+  att.sort((p, q) => q.k - p.k); // las más bajas primero: así cada una asoma por debajo de la anterior
+  return [...att, ...list.filter(b => !isAtt(b)).map(b => ({ b, x: b.x, y: b.y, k: 0, n: cnt[b.i] || 0 }))];
+}
+const attStyle = L => `left:${L.x * 100}%;top:${L.y * 100}%${L.k ? `;--k:${L.k}` : ""}`;
+const attChip = n => n ? `<span class="attn" title="${n} ${n === 1 ? "equipo o aura" : "equipos o auras"}">⛓${n > 1 ? n : ""}</span>` : "";
 // Etiquetas de una carta (texto corto con color), abajo a la izquierda. Las ven todos.
 const LBL_COLS = [["w", "#f4f1ea", "Blanco"], ["u", "#5b9cf0", "Azul"], ["b", "#3d3540", "Negro"], ["r", "#e2574c", "Rojo"], ["g", "#46c07a", "Verde"], ["s", "#9aa0a6", "Gris"], ["y", "#f2c230", "Amarillo"]];
 const lblCol = k => (LBL_COLS.find(x => x[0] === k) || LBL_COLS[5]);
 const lblHtml = lb => Array.isArray(lb) && lb.length ? `<span class="lbls">${lb.slice(0, 4).map(l => `<i class="lb-${lblCol(l && l.c)[0]}" title="${esc(l && l.t)}">${esc(String((l && l.t) || "").slice(0, 20))}</i>`).join("")}</span>` : "";
-const cardOnBoard = (b, owner) => { const s = pubStats(b);
-  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(b.n, b.u)}>${b.f ? "" : cardImg(b.n, b.u || (typeof b.s === "string" && /^https:\/\/cards\.scryfall\.io\//.test(b.s) ? b.s : null))}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${lblHtml(b.lb)}${ptHtml(s, false)}</div>`; };
+const cardOnBoard = (L, owner) => { const b = L.b, s = pubStats(b);
+  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}${L.k ? " att" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="${attStyle(L)}"${zoomAttr(b.n, b.u)}>${attChip(L.n)}${b.f ? "" : cardImg(b.n, b.u || (typeof b.s === "string" && /^https:\/\/cards\.scryfall\.io\//.test(b.s) ? b.s : null))}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${lblHtml(b.lb)}${ptHtml(s, false)}</div>`; };
 function renderOpps(ids) {
   $("#opps").innerHTML = ids.map((id, k) => {
     const p = pubs.get(id), on = people.some(x => x.id === id), order = `order:${seatOrder(k)}`;
@@ -1130,7 +1212,7 @@ function renderOpps(ids) {
       return `<div class="zone" data-ozone="${z}" data-oid="${esc(id)}" title="Ver ${z === "gy" ? "su cementerio" : "su exilio"}"><span class="zpill">${label} <b>${p[z].length}</b> <span class="zcar">▾</span></span><div class="ztile">${last ? `<div class="pc"${zoomAttr(last)}>${cardImg(last)}</div>` : ""}</div></div>`; };
     return `<section class="seat${activeId() === id ? " active" : ""}${on ? "" : " off"}${isDead(id) ? " dead" : ""}" data-seat="${esc(id)}" style="${order}">
       <div class="seatbg${matClass(p.mat)}"${matClass(p.mat) ? "" : bgStyle(p.art || artOf(p.cz[0] && p.cz[0].n))}></div>${acts}
-      <div class="obf">${p.bf.map(b => cardOnBoard(b, id)).join("")}</div>
+      <div class="obf">${attLayout(p.bf, b => b.a).map(L => cardOnBoard(L, id)).join("")}</div>
       <div class="life olife"><span class="lnum${p.life <= 0 ? " bad" : ""}" title="Vidas">${p.life}</span>
         ${p.poison ? `<span class="ltag" title="Veneno">☠ ${p.poison}</span>` : ""}${myDmg ? `<span class="ltag" title="Daño que le ha hecho tu comandante">⚔ ${myDmg}</span>` : ""}</div>
       <span class="sname">${esc(p.name)} ${markHtml(id)}${tags}</span>
@@ -1169,9 +1251,9 @@ function renderMine() {
   seat.style.order = String(Math.min(2, ids.length));
   const art = myArt(), mat = myMat(); $("#myBg").className = "seatbg" + matClass(mat); $("#myBg").style.backgroundImage = art && mat === "arte" ? `url('${art}')` : "";
   $("#mySeatName").innerHTML = `${esc(ME.name || "Tú")} <span class="tag">Tú</span>${markHtml(ME.id)}${G.dead ? ' <span class="tag bad">Eliminado</span>' : ""}`;
-  $("#bf").innerHTML = G.bf.map(b => {
-    const c = G.cards[b.i], u = faceU(c, b);
-    return `<div class="pc own${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-i="${b.i}" data-z="bf" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(c.n, u)}>${b.f ? "" : cardImg(c.n, u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${c.tok ? '<span class="tokb">Ficha</span>' : ""}${kwxHtml(ownStats(b.i))}${lblHtml(b.lb)}${ptHtml(ownStats(b.i), true)}</div>`;
+  $("#bf").innerHTML = attLayout(G.bf, b => b.at).map(L => {
+    const b = L.b, c = G.cards[b.i], u = faceU(c, b);
+    return `<div class="pc own${b.t ? " tap" : ""}${b.f ? " down" : ""}${L.k ? " att" : ""}" data-i="${b.i}" data-z="bf" style="${attStyle(L)}"${zoomAttr(c.n, u)}>${attChip(L.n)}${b.f ? "" : cardImg(c.n, u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${c.tok ? '<span class="tokb">Ficha</span>' : ""}${kwxHtml(ownStats(b.i))}${lblHtml(b.lb)}${ptHtml(ownStats(b.i), true)}</div>`;
   }).join("") || '<p class="muted bfmsg">Tu campo de batalla: arrastra aquí las cartas de tu mano.</p>';
   // Mano en abanico: cada carta un poco girada y más baja cuanto más lejos del centro, con su coste encima.
   const n = G.hand.length, mid = (n - 1) / 2, step = Math.min(4, 36 / Math.max(n, 1));
@@ -1619,7 +1701,20 @@ function renderPtDlg() {
     <div class="ptrow"><span>Impresa</span><b class="ptfix">${s.base[0]} / ${s.base[1]}</b></div>
     <div class="ptrow"><span>Contadores +1/+1</span>${step("c", b.c || 0, "Contadores +1/+1")}</div>
     <div class="ptrow"><span>Otras bonificaciones</span><span class="ptpair">${step("pm", b.pm || 0, "Fuerza")}<i>/</i>${step("tm", b.tm || 0, "Resistencia")}</span></div>
-    <div class="ptrow eot"><span>Hasta el final del turno</span><span class="ptpair">${step("ep", e ? b.ep || 0 : 0, "Fuerza hasta el final del turno")}<i>/</i>${step("et", e ? b.et || 0 : 0, "Resistencia hasta el final del turno")}</span></div>`;
+    <div class="ptrow eot"><span>Hasta el final del turno</span><span class="ptpair">${step("ep", e ? b.ep || 0 : 0, "Fuerza hasta el final del turno")}<i>/</i>${step("et", e ? b.et || 0 : 0, "Resistencia hasta el final del turno")}</span></div>
+    ${attRows(i)}`;
+}
+// Equipos y auras de la carta: cuánto suman en total y, de cada uno, su texto y lo que da.
+const sgn = v => (v >= 0 ? "+" : "") + v;
+function attRows(i) {
+  const ab = attachBonus(i); if (!ab.list.length) return "";
+  return `<div class="ptatt"><div class="ptrow"><span>Equipos y auras</span><b class="ptfix">${sgn(ab.p)} / ${sgn(ab.t)}</b></div>
+    ${ab.list.map(({ a, e }) => { const gives = [e.p || e.t ? `${sgn(e.p)}/${sgn(e.t)}` : "", ...e.kw.map(k => KW_ES[k])].filter(Boolean).join(", ");
+      return `<div class="ptattrow"><div class="ptatttxt"><b>${esc(G.cards[a.i].n)}</b>${gives ? `<span class="ptgives">${esc(gives)}</span>` : ""}
+        ${e.lines.map(l => `<small>${esc(l)}</small>`).join("")}
+        ${e.vary ? '<small class="warn">Su bono depende de la partida: súmalo tú en «Otras bonificaciones».</small>' : ""}
+        ${!e.lines.length ? '<small class="muted">Su texto no da fuerza/resistencia ni habilidades que la web sepa sumar.</small>' : ""}</div>
+        <button type="button" class="btn sm" data-ptdet="${esc(a.i)}">Quitar</button></div>`; }).join("")}</div>`;
 }
 function adjPT(i, f, d) {
   const b = bfOf(i); if (!b) return;
@@ -1632,7 +1727,11 @@ function adjPT(i, f, d) {
 }
 function bindPtDlg() {
   const d = $("#ptDlg");
-  $("#ptBody").addEventListener("click", e => { const b = e.target.closest("[data-ptf]"); if (b && G) adjPT(d.dataset.i, b.dataset.ptf, +b.dataset.d); });
+  $("#ptBody").addEventListener("click", e => {
+    if (!G) return;
+    const b = e.target.closest("[data-ptf]"); if (b) { adjPT(d.dataset.i, b.dataset.ptf, +b.dataset.d); return; }
+    const x = e.target.closest("[data-ptdet]"); if (x) detach(x.dataset.ptdet);
+  });
   $("#ptReset").addEventListener("click", () => {
     const b = G && bfOf(d.dataset.i); if (!b) return;
     b.c = 0; b.pm = 0; b.tm = 0; b.ep = 0; b.et = 0;
@@ -1765,6 +1864,10 @@ const CARD_ACTS = [
   { key: "J", label: "Al campo", when: z => z !== "bf", run: i => move(i, "bf") },
   { key: "", label: "Al campo boca abajo", when: z => z === "hand", run: i => move(i, "bf", { faceDown: true }) },
   { key: "G", label: b => (b.t ? "Enderezar" : "Girar"), when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.t = !b.t; addLog(`${b.t ? "gira" : "endereza"} ${nameOrHidden(i, b)}`); changed(); } },
+  { key: "", label: b => { const eq = attVerb(b.i) === "equipa"; return b.at && bfOf(b.at) ? (eq ? "Equipar a otra criatura…" : "Anexar a otra criatura…") : (eq ? "Equipar a…" : "Anexar a…"); },
+    when: (z, c, b) => !!b && !b.f && !!attachKind(c.n), run: i => attachMenu(i) },
+  { key: "", label: b => { const h = bfOf(b.at); return `${attVerb(b.i) === "equipa" ? "Desequipar" : "Quitar"} de ${h ? nameOrHidden(h.i, h) : "su criatura"}`; },
+    when: (z, c, b) => !!b && !!b.at && !!bfOf(b.at), run: i => detach(i) },
   { key: "+", label: "+1 contador", when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.c = (b.c || 0) + 1; addLog(`pone un contador en ${nameOrHidden(i, b)} (${b.c})`); changed(); } },
   { key: "-", label: "−1 contador", when: (z, c, b) => !!b, run: i => { const b = bfOf(i); b.c = (b.c || 0) - 1; addLog(`quita un contador de ${nameOrHidden(i, b)} (${b.c})`); changed(); } },
   { key: "H", label: "Fuerza/resistencia…", when: (z, c, b) => !!b && ownStats(c.i).isCr, run: i => ptDialog(i) },
@@ -1980,7 +2083,11 @@ function bindDrag() {
         const bw = Math.min(s.w, s.h) / r.width, bh = Math.max(s.w, s.h) / r.height; // tamaño de una carta del campo (aprox.)
         const x = Math.max(0, Math.min(1 - Math.min(bw, 0.06), (e.clientX - s.dx - r.left) / r.width)), y = Math.max(0, Math.min(1 - Math.min(bh, 0.36), (e.clientY - s.dy - r.top) / r.height));
         const b = G.bf.find(q => q.i === s.i);
-        if (b) { b.x = x; b.y = y; lastAct = `recoloca ${nameOrHidden(b.i, b)}`; changed(); }
+        // Un equipo o aura soltado encima de una criatura tuya: se le anexa.
+        const under = document.elementFromPoint(e.clientX, e.clientY), pc = under && under.closest("#bf .pc[data-i]");
+        const onto = pc && pc.dataset.i !== s.i && attachKind(G.cards[s.i].n) && attachTargets(s.i).some(t => t.i === pc.dataset.i) ? pc.dataset.i : null;
+        if (onto) { if (b && b.at === onto) render(); else { if (!b) move(s.i, "bf", { x, y }); attach(s.i, onto); } }
+        else if (b) { if (b.at) { delete b.at; addLog(`quita ${G.cards[b.i].n} de su criatura`); } b.x = x; b.y = y; lastAct = `recoloca ${nameOrHidden(b.i, b)}`; changed(); }
         else move(s.i, "bf", { x, y });
       } else if (to !== s.z) move(s.i, to);
     }
