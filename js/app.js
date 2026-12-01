@@ -842,7 +842,21 @@ function renderLogin(s = Cloud.state()) {
       <div class="row" style="justify-content:flex-end"><button class="btn sm" data-lg="sync" ${s.syncing ? "disabled" : ""}>Sincronizar ahora</button><button class="btn sm" data-lg="out">Cerrar sesión</button><button class="btn sm primary" data-lg="close">Listo</button></div>`;
     return;
   }
-  const typed = $("#lgEmail") ? $("#lgEmail").value : "", note = $("#lgStatus") ? $("#lgStatus").innerHTML : "";
+  const note = $("#lgStatus") ? $("#lgStatus").innerHTML : "", pend = codePending();
+  if (pend) {
+    const typedCode = $("#lgCode") ? $("#lgCode").value : "";
+    body.innerHTML = `<div class="lgbrand">Forja <span>EDH</span></div>
+      <h3 id="loginTitle">Escribe el código</h3>
+      <p class="small" style="margin:0">Te lo hemos enviado a <b>${esc(pend.email)}</b>. Si no lo ves, mira en spam o promociones.</p>
+      <form class="lgmail" id="lgCodeForm"><input type="text" id="lgCode" class="lgcode" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" placeholder="Código" aria-label="Código del email"><button class="btn primary" ${s.ready ? "" : "disabled"}>Entrar</button></form>
+      <p class="muted small" style="margin:0">Puedes leerlo en el móvil y escribirlo en el ordenador (o al revés). El enlace del mismo correo también sirve si lo abres en este navegador.</p>
+      <div class="status" id="lgStatus">${note}</div>
+      <div class="row lgcodeopts"><button type="button" class="btn sm" data-lg="resend">Reenviar el código</button><button type="button" class="btn sm" data-lg="back">Usar otro email</button></div>
+      <div class="lgguest"><button type="button" class="btn" data-lg="guest">Continuar como invitado</button></div>`;
+    $("#lgCode").value = typedCode;
+    return;
+  }
+  const typed = $("#lgEmail") ? $("#lgEmail").value : (store.get(LAST_EMAIL) || "");
   body.innerHTML = `<div class="lgbrand">Forja <span>EDH</span></div>
     <h3 id="loginTitle">Entra en tu cuenta</h3>
     <ul class="lgperks">
@@ -852,8 +866,8 @@ function renderLogin(s = Cloud.state()) {
     </ul>
     <button type="button" class="btn lggh" data-lg="github" ${s.ready ? "" : "disabled"}>${GH_ICON}<span>${s.ready ? "Entrar con GitHub" : "Conectando…"}</span></button>
     <div class="lgor"><span>o con tu email</span></div>
-    <form class="lgmail" id="lgForm"><input type="email" id="lgEmail" required autocomplete="email" placeholder="tu@email.com" aria-label="Tu email"><button class="btn" ${s.ready ? "" : "disabled"}>Enviarme un enlace</button></form>
-    <p class="muted small" style="margin:0">Sin contraseña: te llega un enlace por email; ábrelo en este mismo navegador.</p>
+    <form class="lgmail" id="lgForm"><input type="email" id="lgEmail" required autocomplete="email" placeholder="tu@email.com" aria-label="Tu email"><button class="btn" ${s.ready ? "" : "disabled"}>Enviarme un código</button></form>
+    <p class="muted small" style="margin:0">Sin contraseña: te llega un código por email y lo escribes aquí. Si ya tenías cuenta con ese email, entras en la misma, con todos tus mazos.</p>
     <div class="status" id="lgStatus">${note || (s.error ? `<span class="no">${esc(s.error)}</span>` : "")}</div>
     <div class="lgguest"><button type="button" class="btn" data-lg="guest">Continuar como invitado</button>
       <p class="muted small">Como invitado puedes usarlo todo; tus mazos y favoritas se guardan solo en este navegador. Puedes entrar cuando quieras con «Entrar», arriba.</p></div>`;
@@ -861,13 +875,44 @@ function renderLogin(s = Cloud.state()) {
 }
 function openLogin() { renderLogin(); if (!$("#loginDlg").open) $("#loginDlg").showModal(); }
 $("#acctLogin").onclick = openLogin;
+// Inicio de sesión con código: se recuerda a qué email se envió (una hora), para que si la web se recarga
+// mientras miras el correo (pasa en el móvil al cambiar de app) sigas en el paso del código.
+const CODE_PENDING = "forja-login-codigo", LAST_EMAIL = "forja-ultimo-email";
+function codePending() {
+  try { const p = JSON.parse(store.get(CODE_PENDING) || "null"); return p && p.email && Date.now() - p.t < 3600_000 ? p : null; }
+  catch { return null; }
+}
+const clearCodePending = () => { try { localStorage.removeItem(CODE_PENDING); } catch {} };
+const sendErr = err => `No se pudo enviar el código: ${esc(err.message || err)}${/rate|seconds/i.test(err.message || "") ? " (el plan gratis de Supabase limita los correos: espera un poco o entra con GitHub)" : ""}`;
+async function sendCode(email) {
+  await Cloud.signIn(email);
+  markPending(); store.set(LAST_EMAIL, email); store.set(CODE_PENDING, JSON.stringify({ email, t: Date.now() }));
+}
+async function submitCode() {
+  const p = codePending(), inp = $("#lgCode"), st = $("#lgStatus"); if (!p || !inp) return;
+  const code = inp.value.replace(/\D/g, "");
+  if (code.length < 6) { st.innerHTML = '<span class="no">El código tiene al menos 6 números.</span>'; inp.focus(); return; }
+  const btn = $("#lgCodeForm button"); btn.disabled = true; inp.disabled = true;
+  st.innerHTML = '<span class="spin"></span><span>Comprobando…</span>';
+  try { await Cloud.verifyCode(p.email, code); clearCodePending(); } // la sesión llega por onAuthStateChange
+  catch (err) {
+    const bad = /expired|invalid|token/i.test(err.message || "");
+    st.innerHTML = `<span class="no">${bad ? "El código no es correcto o ha caducado. Usa el del último correo que te ha llegado, o pide otro." : "No se pudo comprobar el código: " + esc(err.message || err)}</span>`;
+    btn.disabled = false; inp.disabled = false; inp.select();
+  }
+}
 $("#loginDlg").addEventListener("submit", async e => {
   e.preventDefault();
+  if (e.target.id === "lgCodeForm") { submitCode(); return; }
   const email = $("#lgEmail").value.trim(), st = $("#lgStatus"), btn = e.target.querySelector("button");
   btn.disabled = true; st.innerHTML = '<span class="spin"></span><span>Enviando…</span>';
-  try { await Cloud.signIn(email); markPending(); st.innerHTML = `<span class="ok">Te hemos enviado un enlace a ${esc(email)}. Ábrelo en este mismo navegador para entrar (mira también en spam).</span>`; }
-  catch (err) { st.innerHTML = `<span class="no">No se pudo enviar el enlace: ${esc(err.message || err)}${/rate/i.test(err.message || "") ? " (el plan gratis solo envía 2 correos por hora: prueba con GitHub)" : ""}</span>`; }
-  finally { btn.disabled = false; }
+  try { await sendCode(email); st.innerHTML = ""; renderLogin(); $("#lgCode").focus(); }
+  catch (err) { st.innerHTML = `<span class="no">${sendErr(err)}</span>`; btn.disabled = false; }
+});
+// Al pegar el código (o si el móvil lo rellena solo), entra sin pulsar el botón.
+$("#loginDlg").addEventListener("input", e => {
+  if (e.target.id !== "lgCode" || !/^(insertFromPaste|insertReplacementText)$|^$/.test(e.inputType || "")) return;
+  if (e.target.value.replace(/\D/g, "").length >= 6) submitCode();
 });
 $("#loginDlg").addEventListener("click", async e => {
   if (e.target === $("#loginDlg")) { $("#loginDlg").close(); return; } // clic fuera de la ventana
@@ -877,6 +922,15 @@ $("#loginDlg").addEventListener("click", async e => {
     b.disabled = true; markPending();
     try { await Cloud.signInWithGitHub(); }
     catch (err) { b.disabled = false; $("#lgStatus").innerHTML = `<span class="no">No se pudo entrar con GitHub: ${esc(err.message || err)}</span>`; }
+  } else if (a === "back") { clearCodePending(); renderLogin(); $("#lgStatus").innerHTML = ""; $("#lgEmail").focus(); }
+  else if (a === "resend") {
+    const p = codePending(); if (!p) { renderLogin(); return; }
+    const wait = 60 - Math.floor((Date.now() - p.t) / 1000);
+    if (wait > 0) { $("#lgStatus").innerHTML = `<span class="lo">Espera ${wait} s para pedir otro código (los correos tardan a veces un minuto).</span>`; return; }
+    b.disabled = true; $("#lgStatus").innerHTML = '<span class="spin"></span><span>Enviando…</span>';
+    try { await sendCode(p.email); $("#lgStatus").innerHTML = `<span class="ok">Código nuevo enviado. Usa el del último correo.</span>`; }
+    catch (err) { $("#lgStatus").innerHTML = `<span class="no">${sendErr(err)}</span>`; }
+    finally { b.disabled = false; }
   } else if (a === "guest") { store.set(GUEST, "1"); $("#loginDlg").close(); toast("Modo invitado: todo se guarda en este navegador"); }
   else if (a === "sync") Cloud.sync();
   else if (a === "out") { if (confirm("¿Cerrar sesión? Tus mazos y favoritas se quedan en este navegador, pero dejarán de sincronizarse.")) { await Cloud.signOut(); $("#loginDlg").close(); } }
@@ -900,6 +954,7 @@ function takePending() {
 }
 Cloud.onState(s => {
   renderAccountBtn(s);
+  if (s.user) clearCodePending();
   if ($("#loginDlg").open) renderLogin(s);
   if (s.user && takePending()) { if ($("#loginDlg").open) $("#loginDlg").close(); toast(`Sesión iniciada como ${userName(s.user)}`); }
 });
