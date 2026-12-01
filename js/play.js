@@ -38,6 +38,16 @@ let dragging = false, pendingRender = false;
 const reqs = new Map();
 let myReq = null, myReqTimer = null, reqNote = "";
 
+// La mesa se vuelve a pintar con cada cambio (tuyo o de otro jugador). En estas zonas, si el HTML es el
+// mismo no se toca: así las imágenes de las cartas no se crean de nuevo cada vez (en el móvil tardaban en
+// salir, porque el navegador volvía a cargarlas y dibujarlas).
+{
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  for (const s of ["#bf", "#hand", "#zones", "#cmdz", "#lifeBox", "#opps", "#ppList", "#mySeatName", "#stackBox"]) {
+    Object.defineProperty($(s), "innerHTML", { configurable: true, get() { return d.get.call(this); }, set(h) { if (this._h === h) return; this._h = h; d.set.call(this, h); } });
+  }
+}
+
 /* ===================== arranque ===================== */
 // App instalada (abierta desde el icono): para los estilos que dejan hueco a la barra de la hora del iPhone.
 if (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) document.documentElement.classList.add("standalone");
@@ -661,6 +671,7 @@ async function startGame() {
   main.forEach(e => { for (let k = 0; k < e.qty; k++) G.lib.push(add(e.name)); });
   shuffle(G.lib);
   G.hand = G.lib.splice(0, 7);
+  preloadImgs([...G.hand, ...G.cz, ...G.lib].map(i => G.cards[i].n));
   lastTurnSeen = R.gid + ":" + R.turnNo;
   addLog(`se sienta con «${chosen.name}» (${G.lib.length + G.hand.length + G.cz.length} cartas)`);
   changed();
@@ -717,7 +728,8 @@ function myPub() {
     bf: G.bf.map(b => {
       const s = ownStats(b.i) || {};
       // P/T y habilidades ya calculados, para que los demás los vean igual (y el combate los use).
-      return { i: b.i, n: b.f ? null : C(b.i).n, u: b.f ? null : faceU(C(b.i), b), x: +b.x.toFixed(3), y: +b.y.toFixed(3), t: b.t ? 1 : 0, f: b.f ? 1 : 0, c: b.c || 0, tf: b.tf ? 1 : 0, cmd: C(b.i).cmd ? 1 : 0,
+      // `s`: la imagen pequeña, para que los demás la pinten sin tener que buscar la carta en Scryfall.
+      return { i: b.i, n: b.f ? null : C(b.i).n, u: b.f ? null : faceU(C(b.i), b), s: b.f || faceU(C(b.i), b) ? undefined : img(C(b.i).n) || undefined, x: +b.x.toFixed(3), y: +b.y.toFixed(3), t: b.t ? 1 : 0, f: b.f ? 1 : 0, c: b.c || 0, tf: b.tf ? 1 : 0, cmd: C(b.i).cmd ? 1 : 0,
         P: s.isCr ? s.pow : null, T: s.isCr ? s.tou : null, pm: s.pm || 0, tm: s.tm || 0, k: (s.kw || []).filter(k => KW_ES[k]), kx: b.kx || [], pw: s.isPw ? 1 : 0, bt: /Battle/.test(s.type || "") ? 1 : 0,
         lb: b.lb && b.lb.length ? b.lb : undefined };
     }),
@@ -966,7 +978,18 @@ function img(name, size) {
 async function flushNames() {
   const names = [...waiting]; waiting.clear(); if (!names.length) return;
   await SF.collection(names, { fuzzyLimit: 10 }).catch(() => {});
+  preloadImgs(names);
   scheduleRender();
+}
+// Pide ya las imágenes pequeñas de estas cartas (la mano y el comandante primero), para que al robarlas
+// o jugarlas salgan al momento en vez de cargarse entonces.
+const preloaded = new Set();
+function preloadImgs(names) {
+  for (const n of names) {
+    const c = n && SF.cached(n), u = c && c.small;
+    if (!u || preloaded.has(u)) continue;
+    preloaded.add(u); const im = new Image(); im.decoding = "async"; im.src = u;
+  }
 }
 function resolveNames(p) {
   [...p.bf.map(b => b.u ? null : b.n), ...p.gy.slice(-1), ...p.ex.slice(-1), ...p.cz.map(c => c.n)].forEach(n => { if (n && !SF.cached(n)) waiting.add(n); });
@@ -974,7 +997,9 @@ function resolveNames(p) {
 }
 function cardImg(name, u, size) {
   const src = u || img(name, size);
-  return src ? `<img src="${esc(src)}" alt="${esc(name)}" draggable="false" loading="lazy">` : `<span class="pname-ph">${esc(name || "?")}</span>`;
+  // Sin loading="lazy": en la mesa las cartas se ven siempre (Safari las retrasaba). Los visores
+  // grandes (biblioteca, cementerio) lo ponen ellos.
+  return src ? `<img src="${esc(src)}" alt="${esc(name)}" draggable="false">` : `<span class="pname-ph">${esc(name || "?")}</span>`;
 }
 const zoomAttr = (name, u) => name ? ` data-zoom="${esc(name)}"${u ? ` data-zu="${esc(u)}"` : ""}` : "";
 // Cartas de dos caras: imagen de la cara de atrás (vacía si la carta solo tiene una).
@@ -1091,7 +1116,7 @@ const LBL_COLS = [["w", "#f4f1ea", "Blanco"], ["u", "#5b9cf0", "Azul"], ["b", "#
 const lblCol = k => (LBL_COLS.find(x => x[0] === k) || LBL_COLS[5]);
 const lblHtml = lb => Array.isArray(lb) && lb.length ? `<span class="lbls">${lb.slice(0, 4).map(l => `<i class="lb-${lblCol(l && l.c)[0]}" title="${esc(l && l.t)}">${esc(String((l && l.t) || "").slice(0, 20))}</i>`).join("")}</span>` : "";
 const cardOnBoard = (b, owner) => { const s = pubStats(b);
-  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(b.n, b.u)}>${b.f ? "" : cardImg(b.n, b.u)}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${lblHtml(b.lb)}${ptHtml(s, false)}</div>`; };
+  return `<div class="pc${b.t ? " tap" : ""}${b.f ? " down" : ""}" data-oid="${esc(owner)}" data-oi="${esc(b.i)}" style="left:${b.x * 100}%;top:${b.y * 100}%"${zoomAttr(b.n, b.u)}>${b.f ? "" : cardImg(b.n, b.u || (typeof b.s === "string" && /^https:\/\/cards\.scryfall\.io\//.test(b.s) ? b.s : null))}${b.c ? `<span class="badge">${b.c > 0 ? "+" : ""}${b.c}</span>` : ""}${kwxHtml(s)}${lblHtml(b.lb)}${ptHtml(s, false)}</div>`; };
 function renderOpps(ids) {
   $("#opps").innerHTML = ids.map((id, k) => {
     const p = pubs.get(id), on = people.some(x => x.id === id), order = `order:${seatOrder(k)}`;
@@ -1812,7 +1837,7 @@ function applyFilter() {
 function viewer(title, list, zone, note = "") {
   const dlg = $("#viewer");
   $("#vTitle").textContent = title; $("#vNote").textContent = note;
-  $("#vGrid").innerHTML = list.length ? list.map(c => `<button class="pvcard" data-f="${esc(filterText(c.n))}"${c.i ? ` data-vi="${c.i}"` : ""}${zoomAttr(c.n)}>${cardImg(c.n)}<span>${esc(c.n)}</span></button>`).join("") : '<p class="muted small">No hay cartas.</p>';
+  $("#vGrid").innerHTML = list.length ? list.map(c => `<button class="pvcard" data-f="${esc(filterText(c.n))}"${c.i ? ` data-vi="${c.i}"` : ""}${zoomAttr(c.n)}>${cardImg(c.n).replace("<img ", '<img loading="lazy" ')}<span>${esc(c.n)}</span></button>`).join("") : '<p class="muted small">No hay cartas.</p>';
   const f = $("#vFilter"); f.value = ""; f.hidden = list.length < 6; $("#vNone").hidden = true;
   scry = null; $("#vFoot").hidden = true;
   dlg.dataset.zone = zone || ""; dlg.dataset.shuffle = note.startsWith("Al cerrar") ? "1" : "";
