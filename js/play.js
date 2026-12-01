@@ -1113,6 +1113,11 @@ function bindTable() {
     const b = G.bf.find(x => x.i === el.dataset.i); if (!b) return;
     b.t = !b.t; addLog(`${b.t ? "gira" : "endereza"} ${b.f ? "una carta boca abajo" : G.cards[b.i].n}`); changed();
   });
+  // Móvil: tocar una carta de la mano abre su ficha (en grande, con «Al campo» y lo demás).
+  $("#hand").addEventListener("click", e => {
+    if (!mobMQ().matches || !G || justDragged) return;
+    const el = e.target.closest(".pc[data-i]"); if (el) ownSheet(el.dataset.i);
+  });
   $("#hand").addEventListener("dblclick", e => { const el = e.target.closest(".pc[data-i]"); if (el && G) move(el.dataset.i, "bf"); });
   $("#cmdz").addEventListener("dblclick", e => { const el = e.target.closest('.pc[data-z="cz"]'); if (el && G) move(el.dataset.i, "bf"); });
 
@@ -1124,16 +1129,17 @@ function bindTable() {
     if (pt && G) { e.preventDefault(); const el = pt.closest(".pc[data-i]"); if (el) bumpPT(el.dataset.i, pt.dataset.pt, -1); return; }
     // Cartas y paneles de los demás: señalar (también para quien solo mira).
     const oc = e.target.closest("#opps .pc[data-oi]"), os = e.target.closest("#opps [data-seat]");
+    if (oc && mobMQ().matches) { e.preventDefault(); cardSheet(`<div class="pc">${cardImg(oc.dataset.zoom, oc.dataset.zu, "img")}</div>`, [["Señalar esta carta", () => ping(oc.dataset.oid, oc.dataset.oi)], [`Señalar a ${nameOf(oc.dataset.oid)}`, () => ping(oc.dataset.oid)]]); return; }
     if (oc) { e.preventDefault(); menu(e, [["Señalar esta carta", () => ping(oc.dataset.oid, oc.dataset.oi), "S"], [`Señalar a ${nameOf(oc.dataset.oid)}`, () => ping(oc.dataset.oid)]]); return; }
     if (os && !e.target.closest("[data-ozone], button")) { e.preventDefault(); menu(e, [[`Señalar a ${nameOf(os.dataset.seat)}`, () => ping(os.dataset.seat)]]); return; }
     if (!G) return;
     const el = e.target.closest(".pc[data-i]"), z = e.target.closest("[data-zone]");
-    if (el && el.dataset.i && el.dataset.z !== "lib") { e.preventDefault(); cardMenu(e, el.dataset.i); return; }
+    if (el && el.dataset.i && el.dataset.z !== "lib") { e.preventDefault(); if (mobMQ().matches) ownSheet(el.dataset.i); else cardMenu(e, el.dataset.i); return; }
     if (z && z.dataset.zone === "lib") { e.preventDefault(); libMenu(e); return; }
     if (z && (z.dataset.zone === "gy" || z.dataset.zone === "ex")) { e.preventDefault(); openZone(z.dataset.zone); }
   });
   document.addEventListener("click", e => { if (!e.target.closest("#cmenu")) hideMenu(); });
-  addEventListener("keydown", e => { if (e.key === "Escape") hideMenu(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") { hideMenu(); closeSheet(); } });
   addEventListener("keydown", onKey);
   $("#keysBtn").addEventListener("click", () => $("#keysDlg").showModal());
   // La carta que tienes debajo del ratón (para los atajos de teclado).
@@ -1615,6 +1621,30 @@ function bindZoom() {
 }
 let zoomEl = null;
 function hideZoom() { zoomEl = null; $("#pzoom").hidden = true; }
+
+// Móvil (sin ratón no hay zoom): la carta en grande, para poder leerla, con sus acciones en botones.
+function cardSheet(cardHtml, items) {
+  let el = $("#csheet");
+  if (!el) {
+    el = document.createElement("div"); el.id = "csheet"; el.className = "csheet"; el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", e => {
+      const b = e.target.closest("[data-cs]");
+      if (b) { const it = el._items[+b.dataset.cs]; closeSheet(); if (it) it[1](); return; }
+      if (e.target === el || e.target.closest("[data-csclose]")) closeSheet();
+    });
+    el.addEventListener("contextmenu", e => e.preventDefault());
+  }
+  el._items = items;
+  el.innerHTML = `<div class="csbox" role="dialog" aria-label="Carta"><div class="cscard">${cardHtml}</div>
+    <div class="csacts">${items.map((x, k) => x ? `<button class="btn${k === 0 ? " primary" : ""}" data-cs="${k}">${esc(x[0])}</button>` : "").join("")}<button class="btn" data-csclose>Cerrar</button></div></div>`;
+  el.hidden = false; hideMenu();
+}
+function closeSheet() { const el = $("#csheet"); if (el) el.hidden = true; }
+function ownSheet(i) {
+  const b = bfOf(i), c = G.cards[i];
+  const items = cardActs(i).filter(Boolean).map(a => [typeof a.label === "function" ? a.label(b) : a.label, () => a.run(i)]);
+  cardSheet(`<div class="pc">${b && b.f ? "" : cardImg(c.n, faceU(c, b), "img")}</div>`, items);
+}
 
 // Si la pestaña se cierra, al menos se guarda la mesa (la recuperas entrando de nuevo en la sala).
 addEventListener("pagehide", save);
