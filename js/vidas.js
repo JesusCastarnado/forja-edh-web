@@ -173,6 +173,17 @@ function fit() {
     f.style.setProperty("--bw", bw + "px"); f.style.setProperty("--bh", bh + "px");
     f.style.setProperty("--mw", mw + "px"); f.style.setProperty("--mh", mh + "px");
     f.style.setProperty("--mf", Math.max(10, Math.min(22, cellMin * 0.5)) + "px");
+    // Si las casillas quedan demasiado pequeñas para el dedo (pasa en los paneles de lado con 5 o 6 jugadores, o con
+    // un rival con dos comandantes, que parte su casilla en dos), el mapa pequeño solo se mira: al tocarlo se abre
+    // en grande dentro del panel para elegir la casilla.
+    const i = +f.dataset.p, halves = S.players.slice(0, S.n).some((q, j) => j !== i && twoCmd(q));
+    f.classList.toggle("mapzoom", (halves ? cellMin / 2 : cellMin) < 24);
+    let zh = Math.min(fh - 48, 420), zw = zh * bwPer; // mapa grande: casi todo el panel, debajo del título
+    if (zw > fw - 16) { zw = fw - 16; zh = zw / bwPer; }
+    const zmw = side ? zh : zw, zmh = side ? zw : zh;
+    f.style.setProperty("--zbw", zw + "px"); f.style.setProperty("--zbh", zh + "px");
+    f.style.setProperty("--zmw", zmw + "px"); f.style.setProperty("--zmh", zmh + "px");
+    f.style.setProperty("--zf", Math.max(14, Math.min(34, Math.min(zmw / lay.cols, zmh / lay.rows) * 0.4)) + "px");
   });
 }
 addEventListener("resize", () => { if (!$("#table").hidden) fit(); });
@@ -211,8 +222,10 @@ function renderFace(i) {
     </div>
     <button class="fgrip" data-grip="${i}" title="Mantén pulsado y arrastra a otro sitio" aria-label="Cambiar de sitio a ${esc(p.name)}: mantén pulsado y arrastra">${GRIP}</button>
     ${countersHTML(i)}
-    ${mapHTML(i)}`;
+    ${mapHTML(i)}
+    ${zoom[i] ? `<div class="fpick" data-pickclose="${i}"><div class="fpicktitle">¿De quién es el daño? <small>(toca fuera para cerrar)</small></div>${mapHTML(i)}</div>` : ""}`;
 }
+const zoom = {}; // zoom[i]: el mapa del panel de i está abierto en grande
 // Veneno e impuesto de comandante (abajo a la izquierda): al tocarlos, los botones grandes los suman o restan.
 function countersHTML(i) {
   const p = S.players[i];
@@ -367,8 +380,11 @@ const endHold = e => {
 addEventListener("pointerup", endHold); addEventListener("pointercancel", endHold);
 $("#grid").addEventListener("contextmenu", e => e.preventDefault()); // la pulsación larga no abre el menú del navegador
 $("#grid").addEventListener("click", e => {
-  const cm = e.target.closest("[data-cm]"); if (!cm) return;
-  setMode(+cm.dataset.cm, cm.dataset.from || null);
+  const cm = e.target.closest("[data-cm]"), pick = e.target.closest("[data-pickclose]"), map = e.target.closest(".fmap");
+  if (cm) { const i = +cm.dataset.cm; if (pick) delete zoom[i]; setMode(i, cm.dataset.from || null); return; }
+  if (pick) { delete zoom[+pick.dataset.pickclose]; renderFace(+pick.dataset.pickclose); return; }
+  // Mapa con casillas demasiado pequeñas: se abre en grande.
+  const f = map && map.closest(".face.mapzoom"); if (f) { zoom[+f.dataset.p] = true; renderFace(+f.dataset.p); }
 });
 
 /* ---------- menú central ---------- */

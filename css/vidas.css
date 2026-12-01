@@ -72,6 +72,15 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .mc.me{background:rgba(0,0,0,.45);border-style:dashed;font-family:inherit;font-size:calc(var(--mf) * .8);color:rgba(255,255,255,.85)}
 .mc.sel{border:2px solid #fff;box-shadow:0 0 0 2px var(--qc),0 0 12px var(--qc)}
 .mc.lethal,.flife.lethal{color:#ff8a80}
+/* mapa demasiado pequeño para el dedo: se toca entero y se abre en grande dentro del panel */
+.face.mapzoom .fmap{cursor:zoom-in}
+.face.mapzoom .fmap .mc{pointer-events:none}
+.fpick{position:absolute;inset:0;z-index:5;display:grid;grid-template-rows:auto 1fr;justify-items:center;align-items:center;padding:8px;background:rgba(6,9,8,.96);
+  --bw:var(--zbw);--bh:var(--zbh);--mw:var(--zmw);--mh:var(--zmh);--mf:var(--zf)}
+.fpicktitle{font-weight:600;font-size:15px;text-align:center}
+.fpicktitle small{font-weight:400;opacity:.7}
+.fpick .fmap{position:relative;right:auto;bottom:auto}
+.face .fpick .fmap .mc{pointer-events:auto;border-radius:10px}
 /* dos comandantes del mismo rival: la casilla se parte en dos */
 .mc2{display:flex;gap:2px;min-width:0;min-height:0}
 .mc2 .mc{flex:1;min-width:0;min-height:0}
