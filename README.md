@@ -54,6 +54,7 @@ Pegas la lista de tu mazo (de Moxfield, Archidekt, ManaBox o cualquier texto «1
 - **Combos** (de Commander Spellbook): los que el mazo ya tiene completos, con los pasos para hacerlos, y los que se quedan **a una carta**, con un botón para añadirla. Los combos infinitos de dos cartas cuentan para el bracket (B3 como mínimo; B4 si Spellbook los marca como *Ruthless*).
 - **Tu colección**: cuántas cartas del mazo tienes, cuántas te faltan y cuánto cuestan, con «Copiar lista de la compra» y «Añadir a la lista de deseos».
 - Vista de **lista** o **visual** con las imágenes. Al pasar el ratón ves la carta y al pulsarla, su ficha. En las dos se pueden quitar cartas: con la «×» de la fila en la lista, o con la «×» que sale en la esquina de cada carta en la visual (en el móvil se ve siempre).
+- **Ficha de una carta** (en toda la web): la carta en grande con su texto, precio, legalidad, favorita y «Añadir a un mazo». Si es de **dos caras**, se ve una sola carta que **se gira** al tocarla o con «↻ Girar carta». En los mazos compartidos y de la comunidad, también la imagen del comandante abre su ficha.
 
 Además:
 
