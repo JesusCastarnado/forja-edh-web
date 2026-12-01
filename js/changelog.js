@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 63, fecha: "2026-12-01", titulo: "Jugar online en el móvil: la mesa, en horizontal", ir: "jugar.html",
+    texto: "La mesa del móvil se juega ahora en horizontal (en vertical te pide girarlo). El tapete ocupa toda la pantalla: arriba tus vidas y «Pasar turno», a la izquierda la lista de jugadores (toca uno para ver su campo) y abajo tu mano asomando, con el botón «MANO» para subirla, y tus zonas. Toca una carta para verla en grande y mantenla pulsada para sus acciones. El menú ☰ sale por la izquierda con Deshacer y el chat a mano." },
   { id: 62, fecha: "2026-12-01", titulo: "Jugar online: una mesa más limpia", ir: "jugar.html",
     texto: "La mesa ocupa casi toda la pantalla: arriba solo queda el turno, Atacar, Deshacer, Pasar turno y el menú ☰, donde está todo lo demás. Las cartas que juegas se colocan solas en filas (criaturas, el resto y tierras), y «Ordenar mi campo» (tecla O) recoloca las que ya tienes. Además, puedes elegir el fondo de tu panel: el arte de tu comandante o un tapete (bosque, mar, lava, noche, arena o liso), y los demás lo ven." },
   { id: 61, fecha: "2026-12-01", titulo: "Jugar online: contadores desde el móvil", ir: "jugar.html",
