@@ -249,7 +249,14 @@ En la mesa:
 - **La barra de arriba** es una sola fila: el turno, **⚔ Atacar**, **↶** (deshacer), **Pasar turno** y **☰**. El menú ☰ abre un panel a la derecha con Enderezar todo, **Ordenar mi campo**, Dados y moneda, Crear una ficha, Registro y chat, Atajos de teclado, el **fondo de tu panel**, Rendirse y Salir. Se cierra al elegir algo, al tocar fuera o con `Esc`. Los paneles van pegados, sin márgenes, para que cada campo sea lo más grande posible.
 - **Campo en filas**: cada carta que juegas va al primer hueco libre de su fila: criaturas arriba (a la derecha de tus vidas), el resto en medio y las tierras abajo. **Ordenar mi campo** (o tecla `O`) recoloca todas tus cartas así, con las tierras iguales juntas; se puede deshacer.
 - **Fondo de tu panel**: el arte de tu comandante (por defecto) o un tapete: Bosque, Mar, Lava, Noche, Arena o Liso. Se recuerda en tu navegador y los demás ven el que elijas.
-- **En el móvil**:
+- **En el móvil, en horizontal** (pantallas de hasta 520 px de alto): la mesa del móvil.
+  - En vertical, un móvil enseña solo el aviso «Gira el móvil».
+  - El tapete ocupa toda la pantalla y los botones flotan encima. Arriba: ☰, el turno, ⚔ Atacar, **tus vidas** (− / + y la flecha del veneno y el daño de comandante) y **Pasar turno**.
+  - A la izquierda, la **lista de jugadores**: color, nombre, vidas, veneno y un punto en el de quien juega. Toca uno para ver su campo en grande y a ti para volver; ««» la pliega. Al empezar tu turno vuelves solo a tu campo.
+  - Abajo: el botón **MANO n** a la izquierda (sube la mano para verla entera, o la baja), la mano asomando por el borde y tus zonas a la derecha (BIB, CEM, EXILIO, CMD).
+  - **Toca** una carta del campo (tuya o de otro) y se ve en grande a la derecha; el siguiente toque la quita. **Mantenla pulsada** y se abre en grande con sus acciones en una lista (Girar, contadores, boca abajo…). Para girar una tierra: pulsación larga → «Girar».
+  - El menú ☰ sale por la izquierda, con **Deshacer** y **Chat y registro** arriba en grande. El registro se abre a pantalla completa con su ×.
+- **En el móvil, en vertical** (o una ventana estrecha del ordenador):
   - Tu campo ocupa toda la pantalla. Los rivales van en fichas pequeñas arriba a la derecha, con el arte de su comandante en un círculo, sus vidas y su nombre; la del que juega brilla en dorado.
   - Toca una ficha y su campo se pone en grande; el tuyo pasa a ficha. Toca la tuya para volver. Cuando empieza tu turno vuelves solo a tu campo.
   - Tu mano es una fila de cartas a todo el ancho, sin abanico. Encima, BIB, CEM, EXILIO y CMD son botones.

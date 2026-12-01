@@ -98,6 +98,7 @@
     <span class="grow"></span>
     <button class="btn sm" id="attackBtn" title="Atacar con todas tus criaturas enderezadas (o ratón sobre una criatura y tecla K)" hidden>⚔ Atacar</button>
     <button class="btn sm ticon" id="undoBtn" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" hidden disabled>↶</button>
+    <span class="barlife" id="barLife"></span>
     <button class="btn sm primary" id="passTurn" title="Pasar turno (Espacio)">Pasar turno</button>
     <button class="btn sm primary" id="askJoin" title="Pide al anfitrión entrar en la partida con un mazo" hidden>Pedir entrar</button>
     <button class="btn sm ticon" id="menuBtn" aria-label="Menú de la partida" aria-expanded="false" aria-controls="tdrawer" title="Menú de la partida">☰</button>
@@ -105,6 +106,10 @@
   <!-- Menú de la partida: todo lo que no se usa a cada momento -->
   <aside class="tdrawer" id="tdrawer" hidden aria-label="Menú de la partida">
     <div class="tdhead"><b>Partida</b><span class="pcode small">Sala <b id="tCode"></b></span><button class="x" id="tdClose" aria-label="Cerrar el menú">×</button></div>
+    <div class="tdquick">
+      <button class="tdq" id="qUndo" disabled><span aria-hidden="true">↶</span>Deshacer</button>
+      <button class="tdq" id="qLog"><span aria-hidden="true">💬</span>Chat y registro</button>
+    </div>
     <button class="tdi" id="untapAll" title="Enderezar todos tus permanentes"><span aria-hidden="true">↻</span>Enderezar todo</button>
     <button class="tdi" id="arrangeBtn" title="Cada carta a su fila: criaturas, el resto y tierras (tecla O)"><span aria-hidden="true">▦</span>Ordenar mi campo</button>
     <button class="tdi" id="diceBtn"><span aria-hidden="true">⚄</span>Dados y moneda</button>
@@ -138,9 +143,20 @@
       </section>
     </div>
     <aside class="tlog" id="tlog">
+      <div class="loghead"><b>Registro y chat</b><button class="x" id="logClose" aria-label="Cerrar el registro">×</button></div>
       <div class="loglist" id="logList"></div>
       <form id="chatForm" class="chat"><input id="chatIn" maxlength="200" placeholder="Escribe al resto…" autocomplete="off"><button class="btn sm">Enviar</button></form>
     </aside>
+  </div>
+  <!-- Móvil en horizontal: la lista de jugadores (tocar uno enseña su campo) -->
+  <aside class="ppanel" id="ppanel" aria-label="Jugadores">
+    <div class="pplist" id="ppList"></div>
+    <button class="ppfold" id="ppFold" aria-expanded="true" aria-controls="ppList" title="Ocultar la lista de jugadores">«</button>
+  </aside>
+  <!-- Móvil en vertical: la mesa se juega en horizontal -->
+  <div class="rotate" id="rotateMsg" role="alert">
+    <div class="rbox"><span class="ricon" aria-hidden="true">⟳</span><span class="eyebrow">Forja EDH</span><h2>Gira el móvil</h2>
+      <p>La mesa está pensada para jugar en horizontal. Gira el móvil para seguir con tu partida.</p></div>
   </div>
   <div class="mull" id="mull" hidden></div>
   <div class="mull endbox" id="endBox" hidden></div>

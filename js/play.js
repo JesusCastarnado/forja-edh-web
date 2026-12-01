@@ -688,6 +688,7 @@ function renderUndo() {
   const b = $("#undoBtn"); if (!b) return;
   b.hidden = !G; b.disabled = hist.length < 2;
   b.title = hist.length < 2 ? "Nada que deshacer" : `Deshacer: ${hist[hist.length - 1].label || "la última acción"} (Ctrl+Z)`;
+  const q = $("#qUndo"); if (q) { q.hidden = !G; q.disabled = b.disabled; }
 }
 let pubTimer = null;
 function sendPub(now) {
@@ -903,19 +904,25 @@ function render() {
   const ids = (R.order || []).filter(id => id !== ME.id);
   $("#seats").dataset.n = Math.min(4, ids.length + (G ? 1 : 0)) || 1;
   $("#attackBtn").hidden = !canAttack();
-  renderOpps(ids); renderMine(); applyFocus(); renderMull(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
+  renderOpps(ids); renderMine(); placeLife(); applyFocus(); renderMull(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
   if (zoomEl && !zoomEl.isConnected) hideZoom();
 }
 // Móvil: un panel ocupa la pantalla (el tuyo, o el del rival que toques) y los demás van en miniatura
 // en una barra a la derecha. Tocar una miniatura la pone en grande y el panel grande pasa a la barra.
-function mobMQ() { return (mobMQ.q ||= matchMedia("(max-width:760px)")); }
-var focusId = null, focusAct = null; // focusId null = tu panel
+// Dos formas de móvil: en vertical (pantalla estrecha y alta; en un móvil de verdad sale el aviso de girarlo)
+// y en horizontal (pantalla baja), que es la mesa pensada para el móvil.
+function mobMQ() { return (mobMQ.q ||= matchMedia("(max-width:760px) and (min-height:521px)")); }
+function phoneMQ() { return (phoneMQ.q ||= matchMedia("(orientation:landscape) and (max-height:520px)")); }
+const phone = () => phoneMQ().matches;
+const touchUI = () => mobMQ().matches || phone();
+var focusId = null, focusAct = null, bigId = null; // focusId null = tu panel; bigId = el panel que se ve en grande
 function applyFocus() {
   const seats = $("#seats"), all = [...seats.querySelectorAll(".seat[data-seat]")].filter(x => !x.hidden);
   const act = R ? activeId() : null;
   if (act !== focusAct) { if (act === ME.id) focusId = null; focusAct = act; } // al empezar tu turno vuelves a tu campo
   if (focusId && !all.some(x => x.dataset.seat === focusId)) focusId = null;
-  const big = focusId || (G ? ME.id : all[0] && all[0].dataset.seat), mob = mobMQ().matches && all.length > 1;
+  const big = focusId || (G ? ME.id : all[0] && all[0].dataset.seat), mob = touchUI() && all.length > 1;
+  bigId = big;
   seats.classList.toggle("mob", mob);
   seats.style.setProperty("--r", Math.max(1, all.length - 1));
   for (const x of all) {
@@ -923,6 +930,35 @@ function applyFocus() {
     x.classList.toggle("big", mob && isBig); x.classList.toggle("mini", mob && !isBig);
     if (mob && !isBig) x.title = x.id === "mySeat" ? "Volver a tu campo" : `Ver el campo de ${nameOf(x.dataset.seat)}`; else x.removeAttribute("title");
   }
+  renderPlayers();
+}
+// Móvil en horizontal: lista de jugadores a la izquierda (color, nombre, vidas). Tocar uno enseña su campo
+// en grande; «»» la pliega para ver el campo entero.
+const PCOL = ["#e2725b", "#4f8fd6", "#3fb68b", "#e0a94a", "#b07fd6", "#5bc0c0"];
+let ppOpen = true;
+function renderPlayers() {
+  const order = R.order || [], act = activeId();
+  $("#ppList").innerHTML = order.map((id, k) => {
+    const me = id === ME.id, p = me ? G : pubs.get(id), on = me || people.some(x => x.id === id);
+    const life = p ? p.life : "–", poison = p && p.poison;
+    return `<button class="pprow${id === bigId ? " on" : ""}${id === act ? " act" : ""}${isDead(id) ? " dead" : ""}${on ? "" : " off"}" data-pp="${esc(id)}" style="--pc:${PCOL[k % PCOL.length]}" title="${me ? "Tu campo" : `Ver el campo de ${esc(nameOf(id))}`}">
+      <i class="ppc"></i><span class="ppn">${esc(nameOf(id))}${me ? "<small>Tú</small>" : ""}</span>${poison ? `<span class="ppx" title="Veneno">☠${poison}</span>` : ""}${id === act ? '<span class="ppt" title="Es su turno"></span>' : ""}<b class="ppl${typeof life === "number" && life <= 0 ? " bad" : ""}">${life}</b></button>`;
+  }).join("");
+  $("#ppanel").classList.toggle("fold", !ppOpen);
+  $("#ppFold").textContent = ppOpen ? "«" : "»";
+  $("#ppFold").setAttribute("aria-expanded", String(ppOpen));
+  $("#ppFold").title = ppOpen ? "Ocultar la lista de jugadores" : "Ver la lista de jugadores";
+}
+// Tus vidas: en el móvil en horizontal van en la barra de arriba; si no, en tu panel.
+function placeLife() {
+  const home = phone() ? $("#barLife") : $("#mySeat"), box = $("#lifeBox");
+  if (box.parentElement !== home) home.append(box);
+}
+// Móvil: tocar una carta la enseña en grande a la derecha (como el zoom del ratón); el siguiente toque la quita.
+function peek(el) {
+  const c = el.dataset.zoom && SF.cached(el.dataset.zoom), src = el.dataset.zu || (c && c.img);
+  if (!src) return;
+  const z = $("#pzoom"); z.querySelector("img").src = src; z.classList.remove("left"); z.classList.add("peek"); z.hidden = false;
 }
 // Fondo de cada panel: el arte del comandante (por defecto) o un tapete. Se guarda en el navegador
 // y va en la mesa pública, para que los demás vean el tuyo.
@@ -1046,16 +1082,29 @@ function bindTable() {
   drawer.addEventListener("click", e => {
     const m = e.target.closest("[data-mat]");
     if (m) { store.set(MAT_KEY, m.dataset.mat); renderMatPick(); renderMine(); sendPub(true); return; }
-    if (e.target.closest(".tdi")) openDrawer(false);
+    if (e.target.closest(".tdi, .tdq")) openDrawer(false);
   });
+  $("#qUndo").addEventListener("click", undo);
+  $("#qLog").addEventListener("click", () => $("#logToggle").click());
+  // El registro: en escritorio se ve al lado y «nolog» lo oculta; en el móvil es al revés (se abre encima).
+  $("#logClose").addEventListener("click", () => $("#tgrid").classList.toggle("nolog", !touchUI()));
+  // Lista de jugadores (móvil en horizontal)
+  $("#ppList").addEventListener("click", e => {
+    const r = e.target.closest("[data-pp]"); if (!r) return;
+    focusId = r.dataset.pp === ME.id ? null : r.dataset.pp; hideZoom(); applyFocus();
+  });
+  $("#ppFold").addEventListener("click", () => { ppOpen = !ppOpen; renderPlayers(); });
+  phoneMQ().addEventListener("change", () => { hideZoom(); closeSheet(); render(); });
+  // El siguiente toque quita la carta enseñada en grande.
+  document.addEventListener("pointerdown", e => { if (!$("#pzoom").hidden && $("#pzoom").classList.contains("peek") && !e.target.closest("#pzoom")) hideZoom(); }, true);
   document.addEventListener("pointerdown", e => { if (!drawer.hidden && !e.target.closest("#tdrawer, #menuBtn")) openDrawer(false); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !drawer.hidden) openDrawer(false); });
   $("#arrangeBtn").addEventListener("click", arrangeField);
-  matchMedia("(max-width:760px)").addEventListener("change", () => applyFocus());
+  mobMQ().addEventListener("change", () => applyFocus());
   // Tocar una miniatura de la barra (móvil): ese panel pasa a ser el grande. Se coge antes que nada,
   // para que el toque no abra menús ni mueva cartas del panel pequeño.
   const pickMini = e => {
-    const m = mobMQ().matches && e.target.closest("#seats.mob .seat.mini"); if (!m) return;
+    const m = touchUI() && e.target.closest("#seats.mob .seat.mini"); if (!m) return;
     e.preventDefault(); e.stopPropagation();
     if (e.type !== "click") return;
     focusId = m.id === "mySeat" ? null : m.dataset.seat; hideZoom(); applyFocus();
@@ -1126,6 +1175,8 @@ function bindTable() {
 
   // Ver cementerio/exilio de un rival.
   $("#opps").addEventListener("click", e => {
+    const oc = phone() && !justDragged && e.target.closest(".pc[data-oi]");
+    if (oc) { peek(oc); return; }
     const sk = e.target.closest("[data-skip]"), out = e.target.closest("[data-out]");
     if (sk) { skipTurn(sk.dataset.skip); return; }
     if (out) { markOut(out.dataset.out); return; }
@@ -1159,11 +1210,15 @@ function bindTable() {
     if (pt && G) { const el = pt.closest(".pc[data-i]"); if (el) bumpPT(el.dataset.i, pt.dataset.pt, 1); return; }
     const el = e.target.closest(".pc[data-i]"); if (!el || !G) return;
     const b = G.bf.find(x => x.i === el.dataset.i); if (!b) return;
+    // Móvil en horizontal: tocar la enseña en grande; para girarla, mantenla pulsada (o el menú de la carta).
+    if (phone()) { if (!b.f) peek(el); return; }
     b.t = !b.t; addLog(`${b.t ? "gira" : "endereza"} ${b.f ? "una carta boca abajo" : G.cards[b.i].n}`); changed();
   });
   // Móvil: tocar una carta de la mano abre su ficha (en grande, con «Al campo» y lo demás).
   $("#hand").addEventListener("click", e => {
-    if (!mobMQ().matches || !G || justDragged) return;
+    // «MANO n» (móvil en horizontal): sube la mano para verla entera, o la vuelve a bajar.
+    if (e.target.closest(".hpill") && phone()) { $("#mySeat").classList.toggle("handup"); return; }
+    if (!touchUI() || !G || justDragged) return;
     const el = e.target.closest(".pc[data-i]"); if (el) ownSheet(el.dataset.i);
   });
   $("#hand").addEventListener("dblclick", e => { const el = e.target.closest(".pc[data-i]"); if (el && G) move(el.dataset.i, "bf"); });
@@ -1178,12 +1233,12 @@ function bindTable() {
     if (pt && G) { e.preventDefault(); const el = pt.closest(".pc[data-i]"); if (el) bumpPT(el.dataset.i, pt.dataset.pt, -1); return; }
     // Cartas y paneles de los demás: señalar (también para quien solo mira).
     const oc = e.target.closest("#opps .pc[data-oi]"), os = e.target.closest("#opps [data-seat]");
-    if (oc && mobMQ().matches) { e.preventDefault(); oppSheet(oc); return; }
+    if (oc && touchUI()) { e.preventDefault(); oppSheet(oc); return; }
     if (oc) { e.preventDefault(); menu(e, [["Señalar esta carta", () => ping(oc.dataset.oid, oc.dataset.oi), "S"], [`Señalar a ${nameOf(oc.dataset.oid)}`, () => ping(oc.dataset.oid)]]); return; }
     if (os && !e.target.closest("[data-ozone], button")) { e.preventDefault(); menu(e, [[`Señalar a ${nameOf(os.dataset.seat)}`, () => ping(os.dataset.seat)]]); return; }
     if (!G) return;
     const el = e.target.closest(".pc[data-i]"), z = e.target.closest("[data-zone]");
-    if (el && el.dataset.i && el.dataset.z !== "lib") { e.preventDefault(); if (mobMQ().matches) ownSheet(el.dataset.i); else cardMenu(e, el.dataset.i); return; }
+    if (el && el.dataset.i && el.dataset.z !== "lib") { e.preventDefault(); if (touchUI()) ownSheet(el.dataset.i); else cardMenu(e, el.dataset.i); return; }
     if (z && z.dataset.zone === "lib") { e.preventDefault(); libMenu(e); return; }
     if (z && (z.dataset.zone === "gy" || z.dataset.zone === "ex")) { e.preventDefault(); openZone(z.dataset.zone); }
   });
@@ -1671,7 +1726,7 @@ function bindZoom() {
   document.addEventListener("pointerout", e => { if (e.target.closest("[data-zoom]")) hideZoom(); });
 }
 let zoomEl = null;
-function hideZoom() { zoomEl = null; $("#pzoom").hidden = true; }
+function hideZoom() { zoomEl = null; $("#pzoom").hidden = true; $("#pzoom").classList.remove("peek"); }
 
 // Móvil (sin ratón no hay zoom): la carta en grande, para poder leerla, con sus acciones en botones.
 function cardSheet(cardHtml, items) {

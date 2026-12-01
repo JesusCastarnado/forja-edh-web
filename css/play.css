@@ -269,7 +269,7 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 
 
 /* móvil: los paneles en columna (el tuyo más alto) y el registro se abre con su botón */
-@media (max-width:760px){
+@media (max-width:760px) and (min-height:521px){
   .tgrid{grid-template-columns:minmax(0,1fr) 0}
   .tgrid .tlog{display:none}
   .tgrid.nolog .tlog{display:flex;position:fixed;left:8px;right:8px;bottom:8px;height:45vh;z-index:40}
@@ -290,7 +290,7 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   .tbar #passTurn{padding:7px 14px;font-size:14px}
 }
 /* Móvil con rivales: un panel grande (el tuyo o el que toques) y los demás en fichas pequeñas arriba a la derecha */
-@media (max-width:760px){
+@media (max-width:760px) and (min-height:521px){
   .seats.mob,.seats.mob[data-n="3"],.seats.mob[data-n="4"]{grid-template-columns:minmax(0,1fr) 58px;grid-template-rows:repeat(var(--r,1),auto) 1fr;gap:3px}
   .seats.mob .seat.big,.seats.mob #mySeat.big{grid-column:1;grid-row:1/-1}
   .seats.mob .seat.mini,.seats.mob #mySeat.mini{grid-column:2;grid-row:auto;height:86px;cursor:pointer;border-radius:12px;background:rgba(18,24,21,.9);container-type:normal}
@@ -368,3 +368,123 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
 .tdbg span{position:absolute;left:0;right:0;bottom:0;font-size:9px;font-weight:600;padding:2px;background:rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tdbg[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .tdbg.art span{background:rgba(0,0,0,.7)}
+
+/* ---------- piezas de la mesa del móvil (ocultas en escritorio) ---------- */
+.barlife:empty{display:none}
+.loghead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line)}
+.loghead b{font-family:var(--f-display);font-weight:400;font-size:16px}
+.loghead .x{background:none;border:0;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
+.tdquick{display:none;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}
+.tdq{display:grid;justify-items:center;gap:4px;padding:12px 6px;border:1px solid var(--line);border-radius:12px;background:var(--raise);color:var(--fg);font:600 12px/1.1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.tdq span{font-size:20px;line-height:1;color:var(--accent)}
+.tdq:disabled{opacity:.4;cursor:default}
+.ppanel{display:none}
+.rotate{display:none}
+@media (max-width:760px) and (min-height:521px){ .tdquick{display:grid} #logToggle{display:none} }
+
+/* Móvil en vertical: la mesa se juega en horizontal */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:760px){
+  .rotate{display:grid;position:fixed;inset:0;z-index:200;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1d3328 0%,#0f1714 70%)}
+}
+.rbox{display:grid;gap:10px;justify-items:center;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 22px;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.rbox h2{font-family:var(--f-display);font-weight:400;font-size:32px;margin:0}
+.rbox p{margin:0;color:var(--muted)}
+.rbox .eyebrow{color:var(--accent)}
+.ricon{font-size:46px;line-height:1;color:var(--accent);animation:rturn 2.4s ease-in-out infinite}
+@keyframes rturn{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(90deg)}}
+
+/* ---------- MÓVIL EN HORIZONTAL ----------
+   El tapete ocupa toda la pantalla y los botones flotan encima: arriba ☰, el turno, atacar, tus vidas y
+   Pasar; a la izquierda la lista de jugadores; abajo «MANO», la mano asomando y tus zonas. */
+@media (orientation:landscape) and (max-height:520px){
+  #tableView{position:relative}
+  .tbar{position:absolute;left:0;right:0;top:0;z-index:20;border:0;gap:8px;pointer-events:none;
+    padding:max(6px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 16px max(10px,env(safe-area-inset-left,0px));
+    background:linear-gradient(180deg,rgba(8,12,10,.78) 0%,rgba(8,12,10,.35) 65%,rgba(8,12,10,0) 100%)}
+  html.standalone .tbar{padding-top:max(6px,env(safe-area-inset-top,0px))}
+  .tbar>*{pointer-events:auto}
+  .tbar .grow{pointer-events:none}
+  .tbrand,.tbar .pcode,#undoBtn{display:none}
+  #menuBtn{order:-1;width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;background:rgba(15,23,20,.9)}
+  .tturn{font-size:13px;margin:0;background:rgba(0,0,0,.55);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+  .tturn .muted{display:none}
+  #attackBtn{padding:10px 14px;font-size:14px;border-radius:12px;background:rgba(15,23,20,.9)}
+  #passTurn,#askJoin{padding:11px 22px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;border-radius:12px}
+  /* tus vidas, en la barra */
+  .barlife{position:relative;display:flex}
+  .barlife .life{position:static;padding:3px 5px;border-radius:12px;background:rgba(15,23,20,.92);max-width:none}
+  .barlife .lrow{gap:5px}
+  .barlife .lnum{font-size:28px;min-width:2ch}
+  .barlife .lbtn{width:32px;height:32px;font-size:17px;border-radius:9px}
+  .barlife .ldetail{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;background:rgba(15,23,20,.97);border:1px solid var(--line);border-radius:12px;padding:8px 10px;gap:6px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .barlife .lsub{font-size:13px}
+
+  /* registro y chat: se abren encima */
+  .tgrid{grid-template-columns:minmax(0,1fr) 0}
+  .tgrid .tlog{display:none}
+  .tgrid.nolog .tlog{display:flex;position:fixed;z-index:40;background:var(--surface);
+    top:max(8px,env(safe-area-inset-top,0px));bottom:8px;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));box-shadow:0 20px 60px rgba(0,0,0,.6)}
+
+  /* un solo panel en grande (el tuyo o el del jugador que elijas en la lista) */
+  .seats,.seats[data-n="3"],.seats[data-n="4"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+  .seats .seat,.seats[data-n="3"] #mySeat{grid-column:1;grid-row:1}
+  .seats.mob .seat.mini{display:none}
+  .seat{border:0}
+  .seat.active{box-shadow:none}
+  .seat .sname,#opps .seat .olife{display:none}
+  .seat .seatbg{opacity:.5}
+  .seat{--hh:clamp(84px,30cqh,124px)}
+  .seat .bf,.seat .obf{top:56px;bottom:calc(var(--hh) * .5)}
+  .seat .bf .pc,.seat .obf .pc{width:min(8cqw,24cqh,84px)}
+
+  /* abajo: «MANO» a la izquierda, la mano asomando y tus zonas a la derecha */
+  .seatbottom{height:calc(var(--hh) * .5);gap:10px;--zw:clamp(36px,calc(var(--hh) * .46),54px);
+    padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px))}
+  .phand{padding-top:4px}
+  #mySeat .phand{padding-left:104px}
+  #mySeat .hpill{position:absolute;left:0;right:auto;bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:90;font-size:14px;letter-spacing:.1em;padding:11px 16px;border-radius:12px;background:rgba(15,23,20,.94);color:var(--fg);cursor:pointer}
+  #mySeat .hpill b{font-size:15px}
+  #mySeat.handup .hc{transform:translateY(calc(var(--hh) * -.55)) rotate(var(--r))}
+  #mySeat.handup .hpill{border-color:var(--accent)}
+  .hc:not(.ob):hover{transform:translateY(var(--dy)) rotate(var(--r))}
+  .zone{gap:2px}
+  .zpill{font-size:10px;padding:3px 7px}
+  .zcar{display:none}
+
+  /* jugadores, a la izquierda */
+  .ppanel{display:flex;align-items:center;position:absolute;z-index:15;left:max(8px,env(safe-area-inset-left,0px));top:62px;max-height:calc(100% - 62px - 70px)}
+  .pplist{display:grid;align-content:start;gap:3px;padding:5px;width:184px;max-height:100%;overflow:auto;background:rgba(12,18,15,.9);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .pprow{display:flex;align-items:center;gap:8px;width:100%;background:none;border:1px solid transparent;border-radius:10px;padding:6px 8px;color:var(--fg);font:600 13px/1.15 var(--f-body);cursor:pointer;text-align:left}
+  .pprow.on{border-color:var(--accent);background:rgba(208,168,78,.12)}
+  .ppc{flex:none;width:4px;height:24px;border-radius:2px;background:var(--pc)}
+  .ppn{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .ppn small{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .ppx{font-size:11px;color:var(--warn)}
+  .ppt{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .ppl{font-family:var(--f-display);font-weight:400;font-size:21px;min-width:2ch;text-align:right}
+  .pprow.dead{opacity:.45}
+  .pprow.dead .ppn{text-decoration:line-through}
+  .pprow.off .ppn{color:var(--muted)}
+  .ppfold{flex:none;width:26px;height:58px;padding:0;margin-left:-1px;border:1px solid var(--line);border-radius:0 10px 10px 0;background:rgba(12,18,15,.9);color:var(--fg);font-size:16px;cursor:pointer}
+  .ppanel.fold .pplist{display:none}
+  .ppanel.fold .ppfold{margin-left:0;border-radius:10px}
+
+  /* menú ☰: desde la izquierda, con Deshacer y el chat arriba en grande */
+  .tdrawer{left:0;right:auto;width:min(400px,58vw);border-left:0;border-right:1px solid var(--line);box-shadow:12px 0 40px rgba(0,0,0,.55);
+    padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:12px}
+  .tdquick{display:grid}
+  #logToggle{display:none}
+  .tdi{padding:9px 10px}
+
+  /* tocar una carta: en grande a la derecha */
+  .pzoom.peek{top:50%;right:max(14px,env(safe-area-inset-right,0px));transform:translateY(-50%);width:calc(min(86dvh,440px) * .716)}
+  /* mantener pulsada: la carta a la izquierda y sus acciones en lista a la derecha */
+  .csheet{align-items:center;padding:10px max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px))}
+  .csbox{flex-direction:row;align-items:center;justify-content:center;width:min(780px,100%);height:100%;gap:14px}
+  .cscard{width:calc((100dvh - 24px) * .716);max-width:42vw}
+  .csacts{flex:1;max-width:380px;max-height:calc(100dvh - 24px);grid-template-columns:1fr;align-content:start;gap:2px;padding:6px}
+  .csacts .btn{text-align:left;padding:11px 14px;font-size:15px;background:none;border-color:transparent}
+  .csacts .btn:hover{background:var(--raise)}
+  .csacts .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .csacts [data-csclose]{text-align:center;border-color:var(--line);margin-top:4px}
+}
