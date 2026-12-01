@@ -214,6 +214,10 @@ html.standalone .tbar{padding-top:calc(env(safe-area-inset-top, 0px) + 10px)}
 .kwx{position:absolute;left:3%;top:22%;display:flex;flex-direction:column;gap:2px;z-index:2}
 .kwx i{font-style:normal;font-size:9px;font-weight:800;line-height:1.3;color:#1b1406;background:#e9c46a;border-radius:3px;padding:0 3px;box-shadow:0 1px 2px rgba(0,0,0,.6)}
 .kwx i.g{background:#7fb2e5;color:#0b1a2a}
+/* Carta de otro jugador que controlas (o tuya que controla otro) */
+.ctl{position:absolute;left:3%;bottom:4%;z-index:3;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:700;line-height:1.4;padding:0 4px;border-radius:4px;background:#c58bdb;color:#1d0d24;box-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+.seat.dropover{outline:3px dashed #c58bdb;outline-offset:-4px}
+.pprow.dropover{outline:2px dashed #c58bdb;outline-offset:-2px}
 /* Equipos y auras: detrás de su criatura, asomando por abajo (y un poco a la derecha) */
 .bf .pc.att,.obf .pc.att{translate:calc(var(--k) * 7%) calc(var(--k) * 22%);filter:brightness(.9)}
 .attn{position:absolute;left:3%;top:3%;z-index:3;font-size:10px;font-weight:800;line-height:1.3;padding:0 4px;border-radius:4px;background:rgba(10,12,11,.85);color:#7fb2e5;border:1px solid rgba(127,178,229,.5);pointer-events:none}
