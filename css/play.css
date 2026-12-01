@@ -567,3 +567,79 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   .hvgroups h3{font-size:16px;margin-bottom:6px}
   .hvgrid{gap:8px}
 }
+
+/* ---------- ventanas pequeñas: fuerza/resistencia, etiquetas, contadores del jugador ---------- */
+.smdlg{width:min(520px,94vw)}
+.smdlg .vhead{align-items:flex-start}
+.smdlg .vhead .eyebrow{color:var(--accent)}
+.smdlg .vfoot{flex-wrap:wrap;gap:8px}
+.ptbig{display:flex;justify-content:center;align-items:baseline;gap:14px;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-family:var(--f-display);font-size:52px;line-height:1}
+.ptbig span{color:var(--muted);font-size:36px}
+.ptbig .hi{color:var(--good)}
+.ptbig .lo{color:var(--bad)}
+.ptrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);margin-top:4px}
+.ptrow>span:first-child{font-size:14px}
+.ptrow.eot>span:first-child{color:var(--warn);font-weight:600}
+.ptfix{font-size:16px;padding-right:6px}
+.ptpair{display:flex;align-items:center;gap:6px}
+.ptpair i{color:var(--muted);font-style:normal}
+.ptstep{display:inline-flex;align-items:center;gap:6px}
+.ptstep b{min-width:2.2ch;text-align:center;font-size:16px}
+.ptstep .lbtn,.pcstep .lbtn{width:32px;height:32px;font-size:17px;border-radius:8px}
+/* etiquetas sobre las cartas y en su ventana */
+.lbls{position:absolute;left:3%;right:3%;bottom:18%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;z-index:2;pointer-events:none}
+.lbls i{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-size:9px;font-weight:700;line-height:1.35;padding:0 4px;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.6)}
+.lb-w{background:#f4f1ea;color:#1a1a1a}.lb-u{background:#5b9cf0;color:#fff}.lb-b{background:#3d3540;color:#fff}.lb-r{background:#e2574c;color:#fff}
+.lb-g{background:#46c07a;color:#0e2216}.lb-s{background:#9aa0a6;color:#16181a}.lb-y{background:#f2c230;color:#231a00}
+.lblcur{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;min-height:36px;align-items:center;padding:8px;border:1px dashed var(--line);border-radius:10px}
+.lblcur p{margin:0}
+.lblchip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.lblchip button{background:rgba(0,0,0,.2);border:0;border-radius:50%;width:20px;height:20px;line-height:1;color:inherit;cursor:pointer}
+.lblform{display:grid;gap:10px}
+.lblform input{background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px}
+.lblcols{display:flex;gap:10px;flex-wrap:wrap}
+.lblcol{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.lblcol[aria-checked="true"]{outline:3px solid var(--accent);outline-offset:2px}
+/* monarca, iniciativa y contadores */
+.pcbody{display:grid;gap:4px;margin-top:10px}
+.pcrow{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;background:rgba(255,255,255,.03)}
+.pcic{width:28px;text-align:center;font-size:20px;color:var(--accent)}
+.pcic.mon{color:#e9c46a}.pcic.ini{color:#8fb3d9}
+.pclbl{flex:1;display:grid;font-size:15px}
+.pclbl small{color:var(--muted);font-size:12px}
+.pcrow .btn.take{border-color:#e9c46a;color:#e9c46a}
+.pcstep{display:inline-flex;align-items:center;gap:8px}
+.pcstep b{min-width:2ch;text-align:center;font-size:17px}
+.lbtn.bad{color:var(--bad)}.lbtn.good{color:var(--good)}
+.lbtn:disabled{opacity:.35;cursor:default}
+.pmark{display:inline-flex;align-items:center;font-size:11px;font-weight:700;color:var(--muted);margin-left:3px;white-space:nowrap}
+.pmark.mon{color:#e9c46a;font-size:13px}.pmark.ini{color:#8fb3d9;font-size:12px}
+/* la pila */
+.stack{position:fixed;z-index:22;top:52px;right:12px;width:min(260px,40vw);max-height:min(60vh,420px);display:flex;flex-direction:column;gap:6px;padding:8px;
+  background:rgba(15,23,20,.95);border:1px solid var(--accent);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.stack[hidden]{display:none}
+.stkhead{display:flex;align-items:center;justify-content:space-between}
+.stkhead .eyebrow{color:var(--accent)}
+.stkres{width:100%}
+.stkwait{margin:0;text-align:center}
+.stklist{list-style:none;margin:0;padding:0;display:grid;gap:4px;overflow:auto}
+.stklist li{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px;border:1px solid transparent}
+.stklist li.top{border-color:var(--line);background:rgba(255,255,255,.04)}
+.stkimg{flex:none;width:34px;aspect-ratio:63/88;border-radius:3px;overflow:hidden;background:#222}
+.stkimg img{width:100%;height:100%;object-fit:cover;display:block}
+.stkimg .pname-ph{font-size:6px;padding:1px}
+.stktxt{flex:1;min-width:0;display:grid;font-size:13px;line-height:1.25}
+.stktxt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stktxt small{color:var(--muted);font-size:11px}
+.stklist .x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+/* móvil en horizontal: menús grandes para el dedo, la pila arriba a la derecha */
+@media (orientation:landscape) and (max-height:520px){
+  .cmenu{max-height:calc(100dvh - 16px);overflow:auto;min-width:240px}
+  .cmenu button{padding:11px 14px;font-size:15px}
+  .cmenu kbd{display:none}
+  .stack{top:60px;right:max(10px,env(safe-area-inset-right,0px));width:220px;max-height:calc(100dvh - 140px)}
+  .smdlg{max-height:94dvh;padding:12px}
+  .ptbig{font-size:40px;margin:6px 0;padding:6px}
+  .ptrow{padding:6px 10px}
+  .pcrow{padding:7px 10px}
+}

@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 65, fecha: "2026-12-01", titulo: "Jugar online: la pila, etiquetas, monarca y más", ir: "jugar.html",
+    texto: "Pon habilidades en la pila (clic derecho o pulsación larga en una carta) y resuélvelas desde su panel. La fuerza/resistencia tiene su ventana: contadores +1/+1, otras bonificaciones y «hasta el final del turno», que se va sola. Ponle a una carta hasta 4 etiquetas de colores («X=3», «Objetivo»…) que ven todos. En ☰ puedes ser monarca, tomar la iniciativa y llevar experiencia, energía, radiación y velocidad. Y la biblioteca suma adivinar, escrutar y manifestar (en el móvil, con una pulsación larga)." },
   { id: 64, fecha: "2026-12-01", titulo: "Jugar online: mulligan, tu mano en grande y chat aparte", ir: "jugar.html",
     texto: "La mano inicial sale a pantalla completa, con «Me la quedo» y «Mulligan» en grande y cómo va cada rival; si acabas antes, esperas a los demás en «Mano aceptada». El botón «MANO» abre ahora tu mano a pantalla completa, por tipo o por valor de maná, con filtros (tierras, criaturas, hechizos…) y la carta que tocas en grande con sus acciones. Y el registro tiene pestañas: todo, solo la mesa o solo el chat, con la hora de cada cosa." },
   { id: 63, fecha: "2026-12-01", titulo: "Jugar online en el móvil: la mesa, en horizontal", ir: "jugar.html",
