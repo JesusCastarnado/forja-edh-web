@@ -53,7 +53,7 @@ function renderAll() {
     <div class="hero">${sh.pub ? '<a class="small" href="#comunidad">← Volver a la comunidad</a>' : ""}<div class="eyebrow">${sh.pub ? `Mazo de la comunidad${sh.author ? " · por " + e(sh.author) : ""}` : "Te han compartido un mazo"}</div><h2>${e(sh.name)}.</h2>
       <p>Pulsa las cartas que <b>quitarías</b> y busca a la derecha las que <b>añadirías</b>. Puedes explicar por qué; ${sh.pub ? "su dueño" : "tu amigo"} verá tus sugerencias y decidirá cuáles aplicar.</p></div>
     <div class="panel sshead">
-      ${c0 && c0.art ? `<img class="gthumb" src="${e(c0.art)}" alt="">` : ""}
+      ${d.cmds.filter(c => c.art).map(c => `<button class="cn sscmdimg" data-name="${e(c.name)}" title="Ver ${e(c.name)} en grande" aria-label="Ver ${e(c.name)} en grande"><img class="gthumb" src="${e(c.art)}" alt=""></button>`).join("")}
       <div style="min-width:0"><div class="gname">${d.cmds.map(c => `<button class="cn" data-name="${e(c.name)}">${e(c.name)}</button>`).join(" + ") || "Sin comandante"}</div><div class="muted small">${H.pipsHTML(s.ci)}</div></div>
       <div class="gstats"><div><span class="eyebrow">Cartas</span><b>${s.total}</b></div><div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div><div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div><div><span class="eyebrow">Bracket</span><b>B${s.bracket}</b></div></div>
     </div>

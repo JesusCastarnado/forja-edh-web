@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 56, fecha: "2026-12-01", titulo: "Gira las cartas de dos caras", ir: "#buscar",
+    texto: "Al abrir una carta de dos caras ahora ves una sola carta: tócala (o pulsa «↻ Girar carta») y se da la vuelta para ver la otra cara. Y en los mazos compartidos y de la comunidad, la imagen del comandante también abre su carta en grande." },
   { id: 55, fecha: "2026-12-01", titulo: "Contador de vidas: el mapa se abre en grande", ir: "vidas.html",
     texto: "Con muchos jugadores o en los paneles de lado, las casillas del daño de comandante eran demasiado pequeñas para acertar con el dedo. Ahora, cuando pasa, al tocar el mapa se abre en grande dentro del panel para elegir de quién es el daño." },
   { id: 54, fecha: "2026-11-30", titulo: "Contador de vidas: deshacer y partners", ir: "vidas.html",

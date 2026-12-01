@@ -72,7 +72,12 @@ const zoom = $("#zoom");
 function openZoom(c, { token = false } = {}) {
   peek.hidden = true;
   zoom.innerHTML = `<div class="box">
-    <div class="imgs">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}">` : ""}${c.back ? `<img src="${esc(c.back)}" alt="Cara trasera">` : ""}</div>
+    ${c.img && c.back
+      // Cartas de dos caras: una sola carta que se gira (tocándola o con «↻ Girar»).
+      ? `<div class="imgs"><button class="zflip" data-zflip aria-label="Girar ${esc(c.name)}" title="Toca para girar la carta"><span class="zfin">
+          <img class="zf" src="${esc(c.img)}" alt="${esc(c.name.split(" // ")[0])}"><img class="zb" src="${esc(c.back)}" alt="${esc(c.name.split(" // ")[1] || "Cara trasera")}"></span></button>
+          <button class="btn sm zflipbtn" data-zflip>↻ Girar carta</button></div>`
+      : `<div class="imgs">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}">` : ""}</div>`}
     <div style="display:grid;gap:8px;align-content:start;min-width:0">
       <div class="row between"><h3>${esc(c.name)}</h3>${manaHTML(c.cost)}</div>
       <div class="typeline">${esc(c.type)}${c.sub ? " — " + esc(c.sub) : ""}</div>
@@ -107,6 +112,8 @@ function addToHTML(c) {
 }
 zoom.addEventListener("click", e => {
   if (e.target === zoom || e.target.closest("[data-close]")) { zoom.hidden = true; return; }
+  // Girar una carta de dos caras.
+  if (e.target.closest("[data-zflip]")) { const f = zoom.querySelector(".zflip"); if (f) f.classList.toggle("flipped"); return; }
   const a = e.target.closest("[data-addz]");
   if (a) { const c = SF.cached(a.dataset.addz); if (c) { addToDeck(c); syncText(); render(); toast(c.name + " añadida"); } zoom.hidden = true; return; }
   // Favorita: marcar o quitar.
