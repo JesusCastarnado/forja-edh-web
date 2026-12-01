@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 61, fecha: "2026-12-01", titulo: "Jugar online: contadores desde el móvil", ir: "jugar.html",
+    texto: "En el iPhone, mantener pulsada una carta no hacía nada. Ahora abre la carta en grande con todas sus acciones: girar, +1/−1 contador, contadores de habilidad (arrollar, toque mortal…), boca abajo, señalar… En el cuadro de fuerza o resistencia, un toque suma 1 y una pulsación larga resta 1." },
   { id: 60, fecha: "2026-12-01", titulo: "Jugar online: las cartas de los rivales, en su sitio", ir: "jugar.html",
     texto: "Arreglado: veías todas las cartas del campo de los rivales pegadas a la izquierda, aunque ellos las hubieran puesto en otro sitio. Y en el móvil, el campo de un rival en grande ya no enseña sus cartas de la mano tapadas en gigante: su mano es un contador y sus zonas, botones." },
   { id: 59, fecha: "2026-12-01", titulo: "Jugar online en el móvil: mano jugable y rivales discretos", ir: "jugar.html",
