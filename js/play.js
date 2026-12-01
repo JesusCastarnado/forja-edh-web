@@ -356,10 +356,11 @@ function blocksOf(id) {
 // cnt: contadores (+1/+1 en criaturas, lealtad en planeswalkers); pm/tm: cambios a mano de fuerza/resistencia;
 // kx: contadores de habilidad que le has puesto (arrollar, toque mortal…).
 // `gk`: habilidades que le dan los equipos y auras que lleva (aparte de los contadores de habilidad `kx`).
-function statsOf(n, tf, f, cnt, cmd, pm = 0, tm = 0, kx = [], gk = []) {
+// `tk`: los datos guardados de una ficha (sustituyen a buscarla en Scryfall por su nombre).
+function statsOf(n, tf, f, cnt, cmd, pm = 0, tm = 0, kx = [], gk = [], tk = null) {
   const extra = { pm: pm || 0, tm: tm || 0, kx: kx || [], gk: gk || [] };
   if (f || !n) return { name: "una carta boca abajo", type: "Creature", isCr: true, isPw: false, pow: 2 + extra.pm, tou: 2 + extra.tm, base: [2, 2], loy: 0, kw: [...new Set([...extra.kx, ...extra.gk])], cmd: false, ...extra };
-  const c = SF.cached(n), face = c && c.pt ? (c.pt[tf ? 1 : 0] || c.pt[0]) : null;
+  const c = tk || SF.cached(n), face = c && c.pt ? (c.pt[tf ? 1 : 0] || c.pt[0]) : null;
   const type = (face && face.type) || (c && c.type) || "";
   const isPw = /Planeswalker/.test(type), isCr = /Creature/.test(type) || !!(face && face.pow != null);
   const plus = isCr ? (cnt || 0) : 0, bp = face ? num(face.pow) : 0, bt = face ? num(face.tou) : 0;
@@ -409,7 +410,7 @@ function pubStats(b) {
 // «Hasta el final del turno» (ep/et) solo cuenta en el turno en que se puso (b.ek = ese turno).
 const eotOn = b => b.ek === cid();
 const ownStats = i => { const b = G && bfOf(i), c = G && G.cards[i]; if (!b || !c) return null; const e = eotOn(b), ab = attachBonus(i);
-  return statsOf(c.n, b.tf, b.f, b.c, c.cmd, (b.pm || 0) + (e ? b.ep || 0 : 0) + ab.p, (b.tm || 0) + (e ? b.et || 0 : 0) + ab.t, b.kx, ab.kw); };
+  return statsOf(c.n, b.tf, b.f, b.c, c.cmd, (b.pm || 0) + (e ? b.ep || 0 : 0) + ab.p, (b.tm || 0) + (e ? b.et || 0 : 0) + ab.t, b.kx, ab.kw, c.tk); };
 function cardInfo(owner, i) {
   if (owner === ME.id) return ownStats(i);
   const p = pubs.get(owner), b = p && p.bf.find(x => x.i === i);
@@ -878,7 +879,7 @@ function giveCard(i, to) {
   const st = { t: b.t ? 1 : 0, f: b.f ? 1 : 0, c: b.c || 0, tf: b.tf ? 1 : 0, kx: b.kx || [], pm: b.pm || 0, tm: b.tm || 0, lb: b.lb || [] };
   const own = c.own || ME.id, nm = nameOrHidden(i, b);
   take(i); delete G.cards[i];
-  queueOut({ kind: "give", to, card: { n: c.n, u: c.u || null, tok: c.tok ? 1 : 0, cmd: c.cmd ? 1 : 0 }, own, oi: c.oi || i, st });
+  queueOut({ kind: "give", to, card: { n: c.n, u: c.u || null, tok: c.tok ? 1 : 0, cmd: c.cmd ? 1 : 0, tk: c.tk || null }, own, oi: c.oi || i, st });
   addLog(own === to ? `le devuelve ${nm} a ${nameOf(to)}` : `le da el control de ${nm} a ${nameOf(to)}`, false, b.f ? null : [c.n]);
   changed();
 }
@@ -903,6 +904,10 @@ function receiveCard(kind, g) {
   if (G.inK.includes(g.k)) { ack(); return; }
   noUndo();
   const card = { n: g.card.n.slice(0, 200), ...(g.card.u && /^https:\/\/cards\.scryfall\.io\//.test(g.card.u) ? { u: g.card.u } : {}), ...(g.card.tok ? { tok: 1 } : {}), ...(g.card.cmd ? { cmd: 1 } : {}) };
+  // Fuerza/resistencia y tipo de una ficha (solo textos cortos y números).
+  const tk = g.card.tk, s = v => (v == null ? null : String(v).slice(0, 12));
+  if (tk && Array.isArray(tk.pt)) card.tk = { pt: tk.pt.slice(0, 2).map(f => ({ pow: s(f && f.pow), tou: s(f && f.tou), loy: s(f && f.loy), type: String((f && f.type) || "").slice(0, 120) })),
+    type: String(tk.type || "").slice(0, 120), kw: Array.isArray(tk.kw) ? tk.kw.filter(k => KW_ES[k]) : [] };
   if (kind === "give") {
     // Si es mía (me la devuelven), con su id de antes; si no, una nueva que recuerda quién es su dueño.
     const mine = g.own === ME.id, i = mine && g.oi && !G.cards[g.oi] ? g.oi : "c" + (++G.n);
@@ -934,7 +939,7 @@ function attachMenu(i) {
 }
 // El campo en tres filas: criaturas arriba, el resto en medio y las tierras abajo.
 const ROW_Y = [0.02, 0.34, 0.64];
-function rowOf(n) { const sc = SF.cached(n); if (sc && A.isLand(sc)) return 2; return sc && /Creature/.test(sc.type) ? 0 : 1; }
+function rowOf(n, tk) { const sc = tk || SF.cached(n); if (sc && A.isLand(sc)) return 2; return sc && /Creature/.test(sc.type) ? 0 : 1; }
 // Medidas reales de tu campo: ancho de una carta (en fracción del campo) y dónde empieza cada fila
 // (la de arriba, a la derecha de tus vidas).
 function bfGeom() {
@@ -947,7 +952,7 @@ function bfGeom() {
 }
 // Hueco para una carta nueva: el primero libre de su fila, de izquierda a derecha.
 function freeSpot(c) {
-  const r = rowOf(c.n), g = bfGeom(), y = ROW_Y[r];
+  const r = rowOf(c.n, c.tk), g = bfGeom(), y = ROW_Y[r];
   for (let x = g.x0[r]; x <= 1 - g.cw + 0.001; x += g.cw)
     if (!G.bf.some(b => !(b.at && bfOf(b.at)) && Math.abs(b.x - x) < g.cw * 0.8 && Math.abs(b.y - y) < 0.15)) return { x, y };
   return { x: g.x0[r] + Math.random() * Math.max(0, 1 - g.cw - g.x0[r]), y: Math.min(0.66, y + 0.05) }; // fila llena
@@ -957,7 +962,7 @@ function freeSpot(c) {
 function arrangeField() {
   if (!G || !G.bf.length) return;
   const g = bfGeom(), rows = [[], [], []];
-  for (const b of G.bf) if (!(b.at && bfOf(b.at))) rows[rowOf(G.cards[b.i].n)].push(b); // los anexados van con su criatura
+  for (const b of G.bf) if (!(b.at && bfOf(b.at))) rows[rowOf(G.cards[b.i].n, G.cards[b.i].tk)].push(b); // los anexados van con su criatura
   rows.forEach((arr, r) => {
     if (r === 2) arr.sort((a, b) => G.cards[a.i].n.localeCompare(G.cards[b.i].n));
     const step = arr.length > 1 ? Math.min(g.cw, (1 - g.x0[r] - g.cw * 0.9) / (arr.length - 1)) : 0;
@@ -1178,7 +1183,7 @@ function render() {
   const ids = (R.order || []).filter(id => id !== ME.id);
   $("#seats").dataset.n = Math.min(4, ids.length + (G ? 1 : 0)) || 1;
   $("#attackBtn").hidden = !canAttack();
-  renderOpps(ids); renderMine(); placeLife(); applyFocus(); renderMull(); renderHand(); renderStack(); renderPtDlg(); renderLblDlg(); renderPcDlg(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings();
+  renderOpps(ids); renderMine(); placeLife(); applyFocus(); renderMull(); renderHand(); renderStack(); renderPtDlg(); renderLblDlg(); renderPcDlg(); renderLog(); renderEnd(); renderJoin(); renderReveal(); renderCombat(); applyPings(); fixTokens();
   if (zoomEl && !zoomEl.isConnected) hideZoom();
 }
 // Móvil: un panel ocupa la pantalla (el tuyo, o el del rival que toques) y los demás van en miniatura
@@ -1423,7 +1428,7 @@ function bindTable() {
     const mine = await SF.tokensOf(Object.values(G.cards).filter(c => !c.tok).map(c => SF.cached(c.n)).filter(Boolean)).catch(() => []);
     if ($("#tokenQ").value.trim()) return; // mientras tanto ha buscado otra
     $("#tokenGrid").innerHTML = mine.length
-      ? `<p class="muted small" style="grid-column:1/-1;margin:0">Fichas de tu mazo (o busca otra arriba):</p>` + mine.map(x => `<button class="pvcard" data-tok="${esc(x.t.name)}" data-tu="${esc(x.t.img || x.t.small)}" title="La crean: ${esc(x.by.join(", "))}"><img src="${esc(x.t.small)}" alt="${esc(x.t.name)}"><span>${esc(x.t.name)}</span></button>`).join("")
+      ? `<p class="muted small" style="grid-column:1/-1;margin:0">Fichas de tu mazo (o busca otra arriba):</p>` + mine.map(x => (tokCards.set(x.t.img || x.t.small, x.t), x)).map(x => `<button class="pvcard" data-tok="${esc(x.t.name)}" data-tu="${esc(x.t.img || x.t.small)}" title="La crean: ${esc(x.by.join(", "))}"><img src="${esc(x.t.small)}" alt="${esc(x.t.name)}"><span>${esc(x.t.name)}</span></button>`).join("")
       : '<p class="muted small">Ninguna carta de tu mazo crea fichas. Busca una arriba (en inglés).</p>';
   });
   $("#tokenForm").addEventListener("submit", async e => {
@@ -1431,6 +1436,7 @@ function bindTable() {
     $("#tokenGrid").innerHTML = '<p class="muted small">Buscando…</p>';
     const nq = SF.norm(q), rank = c => (SF.norm(c.name) === nq ? 0 : SF.norm(c.name).startsWith(nq) ? 1 : c.name.includes(" // ") ? 3 : 2);
     const list = (await SF.search(`t:token ${q}`, { order: "name", pages: 1 }).catch(() => [])).sort((x, y) => rank(x) - rank(y));
+    list.slice(0, 40).forEach(c => tokCards.set(c.img || c.small, c));
     $("#tokenGrid").innerHTML = list.slice(0, 40).map(c => `<button class="pvcard" data-tok="${esc(c.name)}" data-tu="${esc(c.img || c.small)}"><img src="${esc(c.small)}" alt="${esc(c.name)}"><span>${esc(c.name)}</span></button>`).join("") || '<p class="muted small">No hay fichas con ese nombre (escríbelo en inglés).</p>';
   });
   $("#tokenGrid").addEventListener("click", e => {
@@ -1730,8 +1736,37 @@ $("#endBox").addEventListener("click", e => {
 });
 function lifeLog() { clearTimeout(lifeLog.t); lifeLog.t = setTimeout(() => G && addLog(`tiene ${G.life} vidas`), 900); }
 
+// Fichas que se han enseñado en la ventana «Crear ficha» (por su imagen): de ahí salen su fuerza,
+// resistencia, tipo y habilidades, que se guardan en la propia ficha (`tk`). Buscarlas por nombre no
+// vale: hay muchas con el mismo («Soldier» 1/1 blanca y 1/2 roja), y las de tu mazo ni se guardan así.
+const tokCards = new Map();
+const tokStats = c => c && c.pt ? { pt: c.pt, type: c.type || "", kw: c.kw || [] } : null;
+// Fichas sin esos datos (creadas antes de guardarlos): la dirección de su imagen lleva su id de Scryfall,
+// así que se piden una vez por id y se guardan.
+const tkAsked = new Set();
+function fixTokens() {
+  if (!G) return;
+  const want = new Map(); // id de Scryfall → [ids de mis fichas]
+  for (const [i, c] of Object.entries(G.cards)) {
+    if (!c.tok || c.tk || !c.u) continue;
+    const m = /\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(?:jpg|png)/i.exec(c.u);
+    if (!m || tkAsked.has(m[1])) continue;
+    tkAsked.add(m[1]); if (!want.has(m[1])) want.set(m[1], []); want.get(m[1]).push(i);
+  }
+  if (!want.size) return;
+  SF.byIds([...want.keys()]).then(list => {
+    let n = 0;
+    for (const [id, mine] of want) {
+      const card = list.find(c => String(c.img || c.small || "").includes(id)), tk = tokStats(card);
+      if (tk) for (const i of mine) if (G && G.cards[i]) { G.cards[i].tk = tk; n++; }
+    }
+    if (n) { save(); sendPub(); render(); }
+  }).catch(() => {});
+}
 function createToken(name, u, copy) {
+  const src = tokCards.get(u) || SF.cached(name);
   const i = "t" + (++G.n); G.cards[i] = { n: name, u, tok: 1 };
+  const tk = tokStats(src); if (tk) G.cards[i].tk = tk;
   const pos = freeSpot(G.cards[i]); G.bf.push({ i, x: pos.x, y: pos.y, t: false, f: false, c: 0 });
   addLog(copy ? `crea una copia de ${name}` : `crea una ficha: ${name}`); changed();
 }
