@@ -761,7 +761,10 @@ function myPub() {
   const C = i => G.cards[i] || { n: "?" };
   return {
     id: ME.id, name: ME.name, deck: G.deck, life: G.life, poison: G.poison, cmdDmg: G.cmdDmg,
-    lib: G.lib.length, hand: G.hand.length, ready: G.mull.phase === "done", mull: G.mull.count || 0, dead: G.dead || null, art: myArt(), mat: myMat(),
+    lib: G.lib.length, hand: G.hand.length,
+    // Jugando con la de arriba revelada: todos la ven (y cambia sola al robar o barajar).
+    top: G.topRev && G.lib[0] ? { n: C(G.lib[0]).n, u: C(G.lib[0]).u || null, s: img(C(G.lib[0]).n) || null } : undefined,
+    ready: G.mull.phase === "done", mull: G.mull.count || 0, dead: G.dead || null, art: myArt(), mat: myMat(),
     bf: G.bf.map(b => {
       const s = ownStats(b.i) || {};
       // P/T y habilidades ya calculados, para que los demás los vean igual (y el combate los use).
@@ -832,6 +835,7 @@ function move(i, to, opts = {}) {
     if (from === "hand" && to === "bf") msg = opts.faceDown ? "juega una carta boca abajo" : `juega ${nm}`;
     else if (from === "cz" && to === "bf") msg = `lanza ${nm} desde la zona de mando${G.tax[i] > 1 ? ` (impuesto +${(G.tax[i] - 1) * 2})` : ""}`;
     else if (from === "lib" && to === "hand") msg = "roba una carta";
+    else if (from === "lib" && to === "bf") msg = `juega ${nm} desde arriba de su biblioteca`;
     else if (from === "lib" && to === "gy") msg = `muele ${nm}`;
     else if (from === "hand" && to === "gy") msg = `descarta ${nm}`;
     else if (to === "lib") msg = `pone ${nm} ${opts.bottom ? "debajo" : "encima"} de su biblioteca`;
@@ -1305,7 +1309,7 @@ function renderOpps(ids) {
       <div class="seatbottom">
         <div class="phand ohandf" style="--n:${Math.max(n, 1)}" title="${p.hand} ${p.hand === 1 ? "carta" : "cartas"} en la mano">${backs}<span class="zpill hpill">✋ <b>${p.hand}</b></span></div>
         <div class="ztiles">
-          <div class="zone" title="Biblioteca"><span class="zpill">BIB <b>${p.lib}</b></span><div class="ztile">${p.lib ? '<div class="pc back"></div>' : ""}</div></div>
+          <div class="zone${p.top ? " toprev" : ""}" title="${p.top ? `Juega con la de arriba revelada: ${esc(p.top.n)}` : "Biblioteca"}">${p.top ? '<span class="trcancel ro">👁 Revelada</span>' : ""}<span class="zpill">BIB <b>${p.lib}</b></span><div class="ztile">${!p.lib ? "" : p.top && typeof p.top.n === "string" ? `<div class="pc"${zoomAttr(p.top.n, p.top.u)}>${cardImg(p.top.n, p.top.u || (typeof p.top.s === "string" && /^https:\/\/cards\.scryfall\.io\//.test(p.top.s) ? p.top.s : null))}</div>` : '<div class="pc back"></div>'}</div></div>
           ${tile("gy", "CEM")}${tile("ex", "EXILIO")}
           <div class="zone" title="Zona de mando"><span class="zpill">CMD</span><div class="ztile czt">${p.cz.map(c => `<div class="pc"${zoomAttr(c.n)}>${cardImg(c.n)}${c.tax ? `<span class="badge">+${c.tax}</span>` : ""}</div>`).join("")}</div></div>
         </div>
@@ -1352,7 +1356,7 @@ function renderMine() {
   const pill = (z, label, count, title) => `<button class="zpill" data-zmenu="${z}" title="${title}">${label}${count != null ? ` <b>${count}</b>` : ""} <span class="zcar">▾</span></button>`;
   const topCard = (i, z) => i ? `<div class="pc own" data-i="${i}" data-z="${z}"${zoomAttr(G.cards[i].n)}>${cardImg(G.cards[i].n)}</div>` : "";
   $("#zones").innerHTML = `
-    <div class="zone" data-drop="lib" data-zone="lib" title="Pulsa para robar · clic derecho: más opciones">${pill("lib", "BIB", G.lib.length, "Biblioteca: robar, barajar, buscar…")}<div class="ztile">${G.lib.length ? `<div class="pc back" data-i="${G.lib[0]}" data-z="lib"></div>` : ""}</div></div>
+    <div class="zone${G.topRev ? " toprev" : ""}" data-drop="lib" data-zone="lib" title="${G.topRev ? "La de arriba está revelada: arrástrala al campo para jugarla · " : ""}Pulsa para robar · clic derecho: más opciones">${G.topRev ? '<button type="button" class="trcancel" data-toprev-off title="Dejar de jugar con la de arriba revelada">👁 Revelada · Cancelar</button>' : ""}${pill("lib", "BIB", G.lib.length, "Biblioteca: robar, barajar, buscar…")}<div class="ztile">${!G.lib.length ? "" : G.topRev ? `<div class="pc own" data-i="${G.lib[0]}" data-z="lib"${zoomAttr(G.cards[G.lib[0]].n, G.cards[G.lib[0]].u)}>${cardImg(G.cards[G.lib[0]].n, G.cards[G.lib[0]].u)}</div>` : `<div class="pc back" data-i="${G.lib[0]}" data-z="lib"></div>`}</div></div>
     <div class="zone" data-drop="gy" data-zone="gy" title="Pulsa para verlo">${pill("gy", "CEM", G.gy.length, "Ver tu cementerio")}<div class="ztile">${topCard(gt, "gy")}</div></div>
     <div class="zone" data-drop="ex" data-zone="ex" title="Pulsa para verlo">${pill("ex", "EXILIO", G.ex.length, "Ver tu exilio")}<div class="ztile">${topCard(et, "ex")}</div></div>`;
   const tax = G.cz.reduce((a, i) => a + (G.tax[i] || 0), 0);
@@ -1498,6 +1502,7 @@ function bindTable() {
   }, true);
   $("#zones").addEventListener("click", e => {
     if (!G || e.defaultPrevented || justDragged) return; // tras una pulsación larga no roba
+    if (e.target.closest("[data-toprev-off]")) { setTopRev(false); return; } // «Cancelar» la de arriba revelada
     const z = e.target.closest("[data-zone]"); if (!z) return;
     if (z.dataset.zone === "lib") draw(1);
     else if (z.dataset.zone === "gy" || z.dataset.zone === "ex") openZone(z.dataset.zone);
@@ -1941,7 +1946,9 @@ function holderOf(key) {
 function markHtml(id) {
   const p = id === ME.id ? G : pubs.get(id); if (!p) return "";
   const pc = p.pc || {};
-  return (holderOf("mon") === id ? '<span class="pmark mon" title="Monarca">♛</span>' : "") + (holderOf("ini") === id ? '<span class="pmark ini" title="Tiene la iniciativa">⚑</span>' : "")
+  const rev = id === ME.id ? !!(G && G.topRev) : !!p.top;
+  return (rev ? '<span class="pmark rev" title="Juega con la carta de arriba de su biblioteca revelada">👁</span>' : "")
+    + (holderOf("mon") === id ? '<span class="pmark mon" title="Monarca">♛</span>' : "") + (holderOf("ini") === id ? '<span class="pmark ini" title="Tiene la iniciativa">⚑</span>' : "")
     + PC_LIST.filter(([k]) => pc[k]).map(([k, ic, label]) => `<span class="pmark" title="${label}: ${pc[k]}">${ic}${pc[k]}</span>`).join("");
 }
 function renderPcDlg() {
@@ -2020,9 +2027,22 @@ function cardMenu(e, i) {
   const items = cardActs(i).map(a => a && [typeof a.label === "function" ? a.label(b) : a.label, () => a.run(i), a.key]);
   menu(e, items.filter((x, k, arr) => x || (k > 0 && arr[k - 1] && k < arr.length - 1)));
 }
+// «Jugar con la de arriba revelada» (Future Sight, Courser of Kruphix…): la carta de arriba de tu biblioteca
+// se ve boca arriba, para ti y para todos, hasta que pulsas «Cancelar». Se puede arrastrar al campo.
+function setTopRev(on) {
+  if (!G || !!G.topRev === !!on) return;
+  G.topRev = !!on;
+  const top = G.lib[0] && G.cards[G.lib[0]].n;
+  addLog(on ? `juega con la carta de arriba de su biblioteca revelada${top ? `: ${top}` : ""}` : "deja de jugar con la carta de arriba revelada", false, on && top ? [top] : null);
+  changed();
+}
 function libMenu(e) {
   const ask = (q, def) => { const n = parseInt(prompt(q, def), 10); return n > 0 ? Math.min(n, 99) : 0; };
   menu(e, [
+    ...(G.topRev
+      ? [["Jugar la de arriba (revelada)", () => { if (G.lib[0]) move(G.lib[0], "bf"); }], ["Cancelar: dejar de revelar la de arriba", () => setTopRev(false)]]
+      : [["Jugar con la de arriba revelada", () => setTopRev(true)]]),
+    null,
     ["Robar una", () => draw(1)],
     ["Robar X…", () => { const n = ask("¿Cuántas cartas robas?", "2"); if (n) draw(n); }],
     ["Barajar", () => { noUndo(); shuffle(G.lib); addLog("baraja su biblioteca"); changed(); }],
