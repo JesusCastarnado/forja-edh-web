@@ -1,4 +1,4 @@
-import "./analytics.js";
+import("./analytics.js").catch(() => {}); // aparte: si un bloqueador lo corta (o no hay conexión), la web carga igual
 import * as SF from "./scryfall.js";
 import * as A from "./analysis.js";
 import * as AI from "./ai.js";

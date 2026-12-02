@@ -1,7 +1,7 @@
 // «Jugar»: partidas de Commander online, como una mesa de verdad: no aplica las reglas, cada jugador
 // mueve sus cartas (robar, jugar, girar, cementerio, exilio…) y los demás lo ven al momento.
 // Red: js/playnet.js (Supabase Realtime). Cada navegador manda solo el estado PÚBLICO de su mesa.
-import "./analytics.js";
+import("./analytics.js").catch(() => {}); // aparte: si un bloqueador lo corta (o no hay conexión), la web carga igual
 import * as SF from "./scryfall.js";
 import * as A from "./analysis.js";
 import * as Decks from "./decks.js";
