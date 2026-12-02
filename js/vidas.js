@@ -3,7 +3,7 @@
 // mantienes pulsado, va de 10 en 10. Abajo a la derecha, el mapa de la mesa con el daño de comandante de cada rival (resta
 // vidas); abajo a la izquierda, veneno e impuesto. Al tocar uno, los botones grandes lo llevan a él.
 // Todo se guarda en el navegador (si recargas, sigues donde estabas) y funciona sin conexión.
-import "./analytics.js";
+import("./analytics.js").catch(() => {}); // aparte: si un bloqueador lo corta (o no hay conexión), la web carga igual
 import * as SF from "./scryfall.js";
 
 const $ = s => document.querySelector(s);
