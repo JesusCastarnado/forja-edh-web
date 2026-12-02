@@ -179,9 +179,13 @@
   <div class="pvgrid" id="vGrid"></div><p class="muted small" id="vNone" hidden>Ninguna carta coincide.</p>
   <div class="row vfoot" id="vFoot" hidden><span class="muted small grow" id="vSum"></span><button class="btn primary" id="scryDone">Hecho</button></div></dialog>
 <dialog id="combatDlg" class="pdlg"><div class="vhead"><h3>Resolver el combate</h3><button class="btn sm" data-close>Cerrar</button></div>
-  <p class="muted small">Revisa la fuerza y la resistencia (por si hay equipos, auras o efectos que la web no ve) y qué criaturas mueren. Cada jugador recibe el resultado en su mesa.</p>
+  <p class="muted small">Revisa la fuerza y la resistencia (por si hay equipos, auras o efectos que la web no ve) y qué criaturas mueren. Se aplica cuando lo aceptan los demás jugadores del combate.</p>
   <div id="cbBody"></div>
   <div class="row vfoot"><span class="grow"></span><button class="btn primary" id="cbApply">Aplicar daño</button></div></dialog>
+<!-- Otro jugador del combate propone el daño: aceptarlo o no -->
+<dialog id="acceptDlg" class="pdlg smdlg"><div class="vhead"><h3 id="acTitle"></h3><button class="btn sm" data-close>Cerrar</button></div>
+  <div id="acBody"></div>
+  <div class="row vfoot"><span class="grow"></span><button class="btn" id="acNo">No aceptar</button><button class="btn primary" id="acOk">Aceptar daño</button></div></dialog>
 <dialog id="joinDlg" class="pdlg"><div class="vhead"><h3>Pedir entrar en la partida</h3><button class="btn sm" data-close>Cerrar</button></div>
   <p class="muted small">Elige con qué mazo juegas. El anfitrión recibe tu solicitud y, si te acepta, te sientas en la mesa: robas tu mano inicial y juegas después del último jugador.</p>
   <div id="deckPick3" class="pdecks"></div>
