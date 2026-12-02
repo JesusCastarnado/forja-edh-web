@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 74, fecha: "2026-12-02", titulo: "Jugar online: suena cuando te toca", ir: "jugar.html",
+    texto: "Cuando te llega el turno suena un aviso (y en los móviles que lo permiten, vibra). Si no lo quieres, quítalo en ☰ → «Sonido de tu turno»." },
   { id: 73, fecha: "2026-12-02", titulo: "Jugar online: el daño del combate se acepta", ir: "jugar.html",
     texto: "El daño lo puede proponer quien ataca o quien bloquea, y a los demás del combate les sale una ventana para aceptarlo antes de que se aplique. Y mientras bloqueas ves en directo cuánto recibirías (contando arrollar, vínculo vital, toque mortal…), con cuántas vidas te quedas y qué criaturas mueren, también en cada opción del menú de bloquear. Además, al recargar la página tus criaturas ya no salen sin fuerza para los demás." },
   { id: 72, fecha: "2026-12-02", titulo: "La web carga aunque uses un bloqueador", ir: "",
