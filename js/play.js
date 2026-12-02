@@ -1120,7 +1120,30 @@ function draw(n = 1) {
   if (!k) { addLog("intenta robar con la biblioteca vacía"); return; }
   addLog(k === 1 ? "roba una carta" : `roba ${k} cartas`); changed();
 }
+// Aviso de que te toca: dos notas hechas aquí mismo (sin archivo de sonido) y, en el móvil que pueda, una
+// vibración. Los navegadores solo dejan sonar después de tocar la página: el primer toque o tecla lo activa
+// (y lo reactiva si el móvil lo paró al cambiar de app). Se silencia en ☰ y se recuerda.
+const SND_KEY = "forja-sonido-turno";
+const turnSoundOn = () => store.get(SND_KEY) !== "0";
+var audioCtx = null;
+function wakeAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { audioCtx ||= new AC(); if (audioCtx.state !== "running") audioCtx.resume().catch(() => {}); } catch {}
+}
+function turnChime() {
+  if (!turnSoundOn()) return;
+  if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+  if (!audioCtx || audioCtx.state !== "running") return;
+  [[659.25, 0], [987.77, 0.16]].forEach(([hz, d]) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + d;
+    o.type = "triangle"; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.65);
+  });
+}
+function renderSound() { const b = $("#sndBtn"), on = turnSoundOn(); b.setAttribute("aria-pressed", String(on)); $("#sndTxt").textContent = on ? "Sonido de tu turno: sí" : "Sonido de tu turno: no"; }
 function myTurnStarts() {
+  if ((R.order || []).length > 1) turnChime();
   G.bf.forEach(b => { b.t = false; });
   addLog("empieza su turno y endereza sus permanentes");
   changed();
@@ -1519,14 +1542,16 @@ function bindTable() {
   setInterval(flushOut, 2500); // cartas pasadas a otro jugador que aún no han llegado: se reenvían
   // Menú ☰ de la partida (panel a la derecha). Se cierra al elegir algo, al tocar fuera o con Esc.
   const drawer = $("#tdrawer");
-  const openDrawer = on => { drawer.hidden = !on; $("#menuBtn").setAttribute("aria-expanded", String(on)); if (on) renderMatPick(); };
+  const openDrawer = on => { drawer.hidden = !on; $("#menuBtn").setAttribute("aria-expanded", String(on)); if (on) { renderMatPick(); renderSound(); } };
   $("#menuBtn").addEventListener("click", () => openDrawer(drawer.hidden));
   $("#tdClose").addEventListener("click", () => openDrawer(false));
   drawer.addEventListener("click", e => {
     const m = e.target.closest("[data-mat]");
     if (m) { store.set(MAT_KEY, m.dataset.mat); renderMatPick(); renderMine(); sendPub(true); return; }
+    if (e.target.closest("#sndBtn")) { store.set(SND_KEY, turnSoundOn() ? "0" : "1"); renderSound(); turnChime(); return; } // al activarlo, suena para probarlo
     if (e.target.closest(".tdi, .tdq")) openDrawer(false);
   });
+  ["pointerup", "keydown"].forEach(t => document.addEventListener(t, wakeAudio, true));
   $("#qUndo").addEventListener("click", undo);
   $("#logTabs").addEventListener("click", e => { const b = e.target.closest("[data-lt]"); if (b) { logTab = b.dataset.lt; renderLog(); if (logTab === "chat" && !touchUI()) $("#chatIn").focus(); } });
   $("#qLog").addEventListener("click", () => $("#logToggle").click());
