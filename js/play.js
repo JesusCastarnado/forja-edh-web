@@ -331,8 +331,8 @@ function renderReveal() {
 }
 /* ===================== combate ===================== */
 // Ayuda para el combate. Quien tiene el turno declara atacantes (tecla K o clic derecho) y a quién atacan
-// (un jugador o uno de sus planeswalkers); los atacados declaran bloqueadores (también con K) y el atacante
-// resuelve el daño (arrollar, vínculo vital, toque mortal, dañar primero, doble daño, infectar, comandante…).
+// (un jugador o uno de sus planeswalkers); los atacados declaran bloqueadores (también con K). El daño lo
+// propone el atacante o un atacado y se aplica cuando lo aceptan los demás implicados (arrollar, vínculo vital, toque mortal, dañar primero, doble daño, infectar, comandante…).
 // Cada uno publica su parte (pub.atk / pub.blk) y aplica el resultado en su propia mesa.
 // Los contadores de una criatura cuentan como +1/+1; los de un planeswalker, como lealtad.
 const cid = () => (R.gid || "") + ":" + R.turnNo;
@@ -462,7 +462,7 @@ function combatKey(i) {
     const me = cardInfo(ME.id, i), by = curAttack().by;
     menu(ev, attackersAgainst(ME.id).map(a => {
       const s = cardInfo(by, a.i) || { name: "?", kw: [] }, warn = blockWarn(s, me);
-      return [`Bloquear a ${s.name} (${s.pow}/${s.tou})${a.pw ? ` que ataca a ${targetLabel(a)}` : ""}${warn ? ` · ⚠ ${warn}` : ""}`, () => block(i, a.i)];
+      return [`Bloquear a ${s.name} (${s.pow}/${s.tou})${a.pw ? ` que ataca a ${targetLabel(a)}` : ""} · ${blockPreview(i, a.i)}${warn ? ` · ⚠ ${warn}` : ""}`, () => block(i, a.i)];
     }));
   }
 }
@@ -515,45 +515,178 @@ function blocksDone() {
   if (G.blk.done) addLog(G.blk.list.length ? "ya ha declarado sus bloqueos" : "no bloquea");
   changed();
 }
-// Aviso de combate (para todos) y marcas en las cartas que atacan y bloquean.
+// Aviso de combate (para todos) y marcas en las cartas que atacan y bloquean. El daño se calcula en directo.
 function renderCombat() {
   const box = $("#combatBox"), A = curAttack();
   document.querySelectorAll(".pc.atk, .pc.blk").forEach(el => el.classList.remove("atk", "blk"));
-  if (!R.started || !A.list.length) { box.hidden = true; return; }
-  const mine = A.by === ME.id, defs = [...new Set(A.list.map(a => a.to))];
+  if (!R.started || !A.list.length) {
+    combatP = combatR = null; rejectNote = ""; box.hidden = true;
+    ["#combatDlg", "#acceptDlg"].forEach(d => { if ($(d).open) $(d).close(); });
+    return;
+  }
+  const mine = A.by === ME.id, defs = defenders(), f = buildFight(), r = resolveCombat(f);
   const rows = A.list.map(a => {
     const s = cardInfo(A.by, a.i) || { name: "?", pow: 0, tou: 0 };
     const bl = blocksOf(a.to).list.filter(b => b.a === a.i).map(b => (cardInfo(a.to, b.i) || { name: "?" }).name);
     const el = cardEl(A.by, a.i); if (el) el.classList.add("atk");
     blocksOf(a.to).list.filter(b => b.a === a.i).forEach(b => { const e2 = cardEl(a.to, b.i); if (e2) e2.classList.add("blk"); });
-    return `<li><b>${esc(s.name)}</b> <span class="muted">${s.pow}/${s.tou}</span> → ${esc(targetLabel(a))}${bl.length ? ` <span class="cbblk">bloqueado por ${esc(bl.join(", "))}</span>` : ""}</li>`;
+    const ln = r.lines.find(l => l.key === A.by + "|" + a.i);
+    return `<li><b>${esc(s.name)}</b> <span class="muted">${s.pow}/${s.tou}</span> → ${esc(targetLabel(a))}${bl.length ? ` <span class="cbblk">bloqueado por ${esc(bl.join(", "))}</span>` : ""}${ln ? `<br><span class="small muted">${lineText(f, ln)}</span>` : ""}</li>`;
   }).join("");
   const waiting = defs.filter(d => !isDead(d) && !blocksOf(d).done).map(nameOf);
-  const amDef = defs.includes(ME.id) && G && !G.dead, blk = myBlk();
-  box.innerHTML = `<p><b>⚔ ${mine ? "Atacas" : `${esc(nameOf(A.by))} ataca`}</b></p><ul>${rows}</ul>
+  const amDef = defs.includes(ME.id) && G && !G.dead, blk = myBlk(), L = liveProp(), res = resultItems(r);
+  let foot = "";
+  if (L && L.by === ME.id) foot = `<p class="small">Esperando a que acepten el daño: ${esc(L.pend.map(x => nameOf(x) + (online(x) ? "" : " (desconectado)")).join(", "))}</p><div class="row"><button class="btn sm" data-cb="withdraw">Retirar propuesta</button></div>`;
+  else if (L && L.pend.includes(ME.id)) foot = `<p class="small"><b>${esc(nameOf(L.by))}</b> propone resolver el daño.</p><div class="row"><button class="btn sm primary" data-cb="review">Ver y aceptar</button></div>`;
+  else if (L && L.need.includes(ME.id)) foot = `<p class="small">Has aceptado el daño. Esperando a: ${esc(L.pend.map(nameOf).join(", ") || nameOf(A.by))}</p>`;
+  else if (mine || amDef) foot = `<div class="row">${mine ? '<button class="btn sm" data-cb="cancel">Cancelar ataque</button>' : ""}${mine || (pubs.get(A.by) || {}).cv ? `<button class="btn sm${mine || (blk && blk.done) ? " primary" : ""}" data-cb="resolve">Resolver daño</button>` : ""}</div>`;
+  box.innerHTML = `<p><b>⚔ ${mine ? "Atacas" : `${esc(nameOf(A.by))} ataca`}</b></p>
+    <div class="cblive"><span class="eyebrow">Si se resuelve ahora</span>${res.length ? `<ul>${res.join("")}</ul>` : '<p class="small muted">Nadie recibe daño.</p>'}${r.dies.length ? `<p class="small">Mueren: ${esc(r.dies.map(k => fightName(f, k)).join(", "))}</p>` : ""}</div>
+    <ul>${rows}</ul>
     <p class="small muted">${waiting.length ? `Esperando bloqueos de: ${esc(waiting.join(", "))}` : "Bloqueos declarados."}</p>
-    ${amDef ? `<p class="small">Para bloquear: ratón sobre una criatura tuya y <kbd>K</kbd> (o clic derecho → Bloquear).</p>
+    ${amDef && !L ? `<p class="small">Para bloquear: ${touchUI() ? "mantén pulsada una criatura tuya y elige «Bloquear…»" : "ratón sobre una criatura tuya y <kbd>K</kbd> (o clic derecho → Bloquear)"}.</p>
       <div class="row"><button class="btn sm${blk && blk.done ? "" : " primary"}" data-cb="done">${blk && blk.done ? "Cambiar bloqueos" : blk && blk.list.length ? "Bloqueos listos" : "No bloqueo"}</button></div>` : ""}
-    ${mine ? `<div class="row"><button class="btn sm" data-cb="cancel">Cancelar ataque</button><button class="btn sm primary" data-cb="resolve">Resolver daño</button></div>` : ""}`;
+    ${rejectNote ? `<p class="small no">${esc(rejectNote)}</p>` : ""}${foot}`;
   box.hidden = false;
+  // La ventana de resolver, al día si cambia algo (un bloqueo, un truco…).
+  if ($("#combatDlg").open && fight && fightSig !== combatSig()) { fightSig = combatSig(); fight = buildFight(edits); renderResolve(); }
+  renderAccept(L);
+  setTimeout(combatTick);
+}
+// Los jugadores atacados (o con un planeswalker atacado).
+const defenders = () => [...new Set(curAttack().list.map(a => a.to))];
+// El combate tal como está, para calcularlo: igual en la pantalla de todos. `ed`: fuerza y resistencia
+// corregidas a mano (clave → { pow, tou }). `extra`: un bloqueo de prueba { i, a } mío.
+function buildFight(ed = {}, extra = null) {
+  const A = curAttack(), fix = c => { const e = ed[c.key]; if (e) for (const k of ["pow", "tou"]) if (e[k] != null) c[k] = Math.max(0, Math.min(99, parseInt(e[k], 10) || 0)); return c; };
+  return A.list.map(a => {
+    const s = cardInfo(A.by, a.i); if (!s) return null;
+    let bl = blocksOf(a.to).list;
+    if (extra && a.to === ME.id) { bl = bl.filter(b => b.i !== extra.i); if (extra.a === a.i) bl = [...bl, extra]; }
+    return fix({
+      key: A.by + "|" + a.i, owner: A.by, name: s.name, pow: s.pow, tou: s.tou, kw: s.kw, cmd: s.cmd,
+      target: { p: a.to, pw: a.pw ? a.to + "|" + a.pw : null }, tlabel: targetLabel(a),
+      blockers: bl.filter(b => b.a === a.i).map(b => {
+        const key = a.to + "|" + b.i, t = cardInfo(a.to, b.i);
+        // Si ya no está en el campo, ni hace daño ni muere (pero el atacante sigue bloqueado).
+        return t ? fix({ key, owner: a.to, name: t.name, pow: t.pow, tou: t.tou, kw: t.kw }) : { key, owner: a.to, name: "una criatura que ya no está", pow: 0, tou: 0, kw: ["indestructible"] };
+      }),
+    });
+  }).filter(Boolean);
+}
+function fightName(f, k) {
+  for (const a of f) { if (a.key === k) return a.name; const b = a.blockers.find(x => x.key === k); if (b) return b.name; }
+  const [o, i] = k.split("|"); return (cardInfo(o, i) || { name: "?" }).name;
+}
+// «pasan 5 a Ana · muere X» de un atacante.
+function lineText(f, ln) {
+  const a = f.find(x => x.key === ln.key); if (!a) return "";
+  const bits = [ln.toTarget ? `${a.blockers.length ? "pasan " : ""}${ln.toTarget} a ${esc(a.tlabel)}` : a.blockers.length ? "no pasa daño" : "no hace daño"];
+  if (ln.dies.length) bits.push(`muere${ln.dies.length > 1 ? "n" : ""} ${esc(ln.dies.map(k => fightName(f, k)).join(", "))}`);
+  return bits.join(" · ");
+}
+// Lo que le pasa a cada jugador, con las vidas que le quedarían y aviso si lo mata.
+function resultItems(r) {
+  const res = [], by = curAttack().by;
+  for (const [id, v] of Object.entries(r.players)) {
+    const bits = [], p = id === ME.id ? G : pubs.get(id);
+    if (v.life) bits.push(`−${v.life} vidas`);
+    if (v.poison) bits.push(`+${v.poison} veneno`);
+    const cd = Object.values(v.cmd).reduce((s, n) => s + n, 0); if (cd) bits.push(`${cd} de daño de comandante`);
+    if (v.gain) bits.push(`+${v.gain} vidas por vínculo vital`);
+    if (!bits.length) continue;
+    const left = p ? p.life - v.life + v.gain : null;
+    const dead = p && (left <= 0 || (p.poison || 0) + v.poison >= 10 || (cd && ((p.cmdDmg || {})[by] || 0) + cd >= 21));
+    res.push(`<li><b>${esc(id === ME.id ? "Tú" : nameOf(id))}</b>: ${bits.join(", ")}${p && left !== p.life ? ` <span class="muted">(${p.life} → ${left})</span>` : ""}${dead ? ' <b class="no">⚠ letal</b>' : ""}</li>`);
+  }
+  for (const [k, n] of Object.entries(r.pw)) { const [o, i] = k.split("|"); res.push(`<li><b>${esc((cardInfo(o, i) || { name: "?" }).name)}</b>: −${n} lealtad</li>`); }
+  return res;
+}
+// En el menú de bloquear: cuánto daño recibirías en total con ese bloqueo y qué moriría en él.
+function blockPreview(i, a) {
+  const f = buildFight({}, { i, a }), r = resolveCombat(f), me = r.players[ME.id] || { life: 0, poison: 0 };
+  const ln = r.lines.find(l => l.key === curAttack().by + "|" + a), dies = ln ? ln.dies.map(k => fightName(f, k)) : [];
+  return `recibes ${me.life} en total${me.poison ? ` y ${me.poison} de veneno` : ""}${dies.length ? `, muere${dies.length > 1 ? "n" : ""} ${dies.join(", ")}` : ""}`;
 }
 
-// Resolver: el atacante revisa (y puede corregir) fuerza y resistencia antes de aplicar.
-let fight = null, spared = new Set();
+/* El daño se propone y se acepta. Quien lo propone publica (pub.cp) una clave, las correcciones hechas a mano y
+   las criaturas que no mueren; los demás implicados contestan (pub.cr). Cada uno reconstruye el combate con
+   buildFight; `sig` es su huella: si algo cambia después de proponerlo, la propuesta ya no vale. Cuando han
+   aceptado todos, lo aplica el atacante (mensaje «combat»). `cv`: esa versión de la web sabe aceptar. */
+var combatP = null, combatR = null, rejectNote = "", propSeen = "";
+function combatSig() {
+  const A = curAttack(), st = (o, i) => { const s = cardInfo(o, i); return s ? [s.pow, s.tou, s.kw.filter(k => KW_ES[k]).sort()] : 0; };
+  const t = JSON.stringify([A.by, A.list.map(a => [a.i, a.to, a.pw || 0, st(A.by, a.i), blocksOf(a.to).list.filter(b => b.a === a.i).map(b => [b.i, st(a.to, b.i)])])]);
+  let h = 5381; for (let k = 0; k < t.length; k++) h = ((h * 33) ^ t.charCodeAt(k)) >>> 0;
+  return h.toString(36) + "." + t.length.toString(36);
+}
+const propOf = id => { const p = id === ME.id ? combatP : (pubs.get(id) || {}).cp; return p && typeof p.k === "string" && p.cid === cid() && p.sig === combatSig() ? p : null; };
+const respOf = (id, k) => { const r = id === ME.id ? combatR : (pubs.get(id) || {}).cr; return r && r.k === k ? (r.ok ? "ok" : "no") : ""; };
+const online = id => id === ME.id || people.some(p => p.id === id);
+const canAnswer = id => id === ME.id || (online(id) && !!(pubs.get(id) || {}).cv);
+const fighters = () => [...new Set([curAttack().by, ...defenders().filter(d => !isDead(d))])];
+// La propuesta en curso (si hay dos, manda la del atacante): { by, p, need: quién tiene que aceptar, pend: quién falta }.
+function liveProp() {
+  const A = curAttack(), all = fighters();
+  for (const by of all) {
+    const p = online(by) && propOf(by); if (!p) continue;
+    const need = all.filter(x => x !== by && (x === A.by || (Array.isArray(p.need) && p.need.includes(x)))); // el atacante, siempre: lo aplica él
+    if (need.some(x => respOf(x, p.k) === "no")) continue;
+    return { by, p, need, pend: need.filter(x => respOf(x, p.k) !== "ok") };
+  }
+  return null;
+}
+const pubNow = () => { sendPub(true); render(); };
+function propose() {
+  if (!fight || !G || liveProp() || !fighters().includes(ME.id)) return;
+  if (curAttack().by !== ME.id) { // proponer el daño da por hechos tus bloqueos
+    if (!G.blk || G.blk.cid !== cid()) G.blk = { cid: cid(), list: [], done: true };
+    G.blk.done = true;
+  }
+  combatP = { k: rid(), cid: cid(), sig: combatSig(), ed: edits, sp: [...spared],
+    need: fighters().filter(x => x !== ME.id && canAnswer(x)) }; // queda fijo: si uno se desconecta un momento, se le espera
+  rejectNote = ""; fight = null; $("#combatDlg").close();
+  const L = liveProp();
+  if (L && L.pend.length) addLog("propone resolver el daño del combate");
+  save(); pubNow();
+}
+function answer(ok) {
+  const L = liveProp(); $("#acceptDlg").close();
+  if (!L || !L.pend.includes(ME.id)) return;
+  combatR = { k: L.p.k, ok };
+  if (ok) combatP = null;
+  addLog(`${ok ? "acepta" : "no acepta"} el daño que propone ${nameOf(L.by)}`);
+  pubNow();
+}
+// Lo que pasa solo: retirar mi propuesta si la rechazan o ya no vale, y aplicarla si soy el atacante y está aceptada.
+function combatTick() {
+  if (!G || !curAttack().list.length) return;
+  if (combatP) {
+    const no = fighters().find(x => x !== ME.id && respOf(x, combatP.k) === "no");
+    if (no || !propOf(ME.id)) { rejectNote = no ? `${nameOf(no)} no ha aceptado el daño.` : "El combate ha cambiado: vuelve a proponer el daño."; combatP = null; pubNow(); return; }
+  }
+  const L = liveProp();
+  if (L && curAttack().by === ME.id && !L.pend.length) applyCombat(buildFight(L.p.ed || {}), new Set(Array.isArray(L.p.sp) ? L.p.sp : []));
+}
+// La ventana de aceptar: sale sola una vez por propuesta; después queda el botón «Ver y aceptar» del aviso.
+function renderAccept(L) {
+  const d = $("#acceptDlg");
+  if (!L || !L.pend.includes(ME.id)) { if (d.open) d.close(); return; }
+  const ed = L.p.ed || {}, sp = new Set(Array.isArray(L.p.sp) ? L.p.sp : []), f = buildFight(ed), r = resolveCombat(f);
+  const dies = r.dies.filter(k => !sp.has(k)), saved = r.dies.filter(k => sp.has(k)), res = resultItems(r), names = l => esc(l.map(k => fightName(f, k)).join(", "));
+  const pt = c => `${c.pow}/${c.tou}${ed[c.key] ? ' <span class="tag">corregida</span>' : ""}`;
+  $("#acTitle").textContent = `${nameOf(L.by)} propone este daño`;
+  $("#acBody").innerHTML = `${res.length ? `<ul>${res.join("")}</ul>` : '<p class="small muted">Nadie recibe daño.</p>'}${dies.length ? `<p class="small">Mueren: ${names(dies)}</p>` : ""}${saved.length ? `<p class="small muted">No mueren (lo ha marcado ${esc(nameOf(L.by))}): ${names(saved)}</p>` : ""}` + "<h4>Detalle</h4>"
+    + f.map(a => `<div class="cbrow"><div><b>${esc(a.name)}</b> ${pt(a)} ${kwChips(a.kw)}${a.cmd ? ' <span class="tag">comandante</span>' : ""}<br><span class="small muted">→ ${esc(a.tlabel)}</span></div>
+      ${a.blockers.length ? a.blockers.map(b => `<div class="cbblkrow small">bloqueado por <b>${esc(b.name)}</b> ${pt(b)} ${kwChips(b.kw)}</div>`).join("") : '<div class="cbblkrow small muted">sin bloquear</div>'}</div>`).join("");
+  if (propSeen !== L.p.k) { propSeen = L.p.k; if ($("#combatDlg").open) $("#combatDlg").close(); if (!d.open) d.showModal(); }
+}
+
+// Resolver: quien lo propone revisa (y puede corregir) fuerza y resistencia.
+let fight = null, fightSig = "", edits = {}, spared = new Set();
 function openResolve() {
-  const A = curAttack(); if (A.by !== ME.id || !A.list.length) return;
-  spared = new Set();
-  fight = A.list.map(a => {
-    const s = cardInfo(ME.id, a.i); if (!s) return null;
-    return {
-      key: ME.id + "|" + a.i, owner: ME.id, name: s.name, pow: s.pow, tou: s.tou, kw: s.kw, cmd: s.cmd,
-      target: { p: a.to, pw: a.pw ? a.to + "|" + a.pw : null }, tlabel: targetLabel(a),
-      blockers: blocksOf(a.to).list.filter(b => b.a === a.i).map(b => {
-        const t = cardInfo(a.to, b.i) || statsOf(null);
-        return { key: a.to + "|" + b.i, owner: a.to, name: t.name, pow: t.pow, tou: t.tou, kw: t.kw };
-      }),
-    };
-  }).filter(Boolean);
+  if (!G || !curAttack().list.length || !fighters().includes(ME.id)) return;
+  spared = new Set(); edits = {}; fightSig = combatSig(); fight = buildFight();
   renderResolve(); $("#combatDlg").showModal();
 }
 // Habilidades que entiende la mesa (para el combate y para los contadores de habilidad), con su abreviatura en la carta.
@@ -562,20 +695,12 @@ const KW_AB = { flying: "VU", "first strike": "DP", "double strike": "DD", death
 const kwChips = kw => kw.filter(k => KW_ES[k]).map(k => `<span class="tag">${KW_ES[k]}</span>`).join(" ");
 const ptIn = (c, f) => `<input type="number" class="ptin" min="0" max="99" value="${c[f]}" data-ck="${esc(c.key)}" data-cf="${f}" aria-label="${f === "pow" ? "Fuerza" : "Resistencia"} de ${esc(c.name)}">`;
 function renderResolve() {
-  const r = resolveCombat(fight), nameK = k => { for (const a of fight) { if (a.key === k) return a.name; const b = a.blockers.find(x => x.key === k); if (b) return b.name; } const [o, i] = k.split("|"); return (cardInfo(o, i) || { name: "?" }).name; };
+  const r = resolveCombat(fight), nameK = k => fightName(fight, k);
   const rows = fight.map(a => `<div class="cbrow"><div><b>${esc(a.name)}</b> ${ptIn(a, "pow")}/${ptIn(a, "tou")} ${kwChips(a.kw)}${a.cmd ? ' <span class="tag">comandante</span>' : ""}<br><span class="small muted">→ ${esc(a.tlabel)}</span></div>
       ${a.blockers.length ? a.blockers.map(b => `<div class="cbblkrow small">bloqueado por <b>${esc(b.name)}</b> ${ptIn(b, "pow")}/${ptIn(b, "tou")} ${kwChips(b.kw)}</div>`).join("") : '<div class="cbblkrow small muted">sin bloquear</div>'}</div>`).join("");
-  const res = [];
-  for (const [id, v] of Object.entries(r.players)) {
-    const bits = [];
-    if (v.life) bits.push(`−${v.life} vidas`);
-    if (v.poison) bits.push(`+${v.poison} veneno`);
-    const cd = Object.values(v.cmd).reduce((s, n) => s + n, 0); if (cd) bits.push(`${cd} de daño de comandante`);
-    if (v.gain) bits.push(`+${v.gain} vidas por vínculo vital`);
-    if (bits.length) res.push(`<li><b>${esc(id === ME.id ? "Tú" : nameOf(id))}</b>: ${bits.join(", ")}</li>`);
-  }
-  for (const [k, n] of Object.entries(r.pw)) res.push(`<li><b>${esc(nameK(k))}</b>: −${n} lealtad</li>`);
+  const res = resultItems(r);
   const dies = r.dies.map(k => `<label class="cbdie"><input type="checkbox" data-die="${esc(k)}"${spared.has(k) ? "" : " checked"}> ${esc(nameK(k))} ${k.startsWith(ME.id + "|") ? "(tuya)" : `(de ${esc(nameOf(k.split("|")[0]))})`}</label>`).join("");
+  $("#cbApply").textContent = fighters().some(x => x !== ME.id && (x === curAttack().by || canAnswer(x))) ? "Proponer daño" : "Aplicar daño";
   $("#cbBody").innerHTML = `${rows}<h4>Resultado</h4>${res.length ? `<ul>${res.join("")}</ul>` : '<p class="small muted">Nadie recibe daño.</p>'}
     ${dies ? `<p class="small">Van al cementerio (desmarca las que no deban morir):</p><div class="cbdies">${dies}</div>` : ""}`;
 }
@@ -583,7 +708,7 @@ $("#cbBody").addEventListener("input", e => {
   const inp = e.target.closest("[data-ck]");
   if (inp && fight) {
     const v = Math.max(0, Math.min(99, parseInt(inp.value, 10) || 0));
-    for (const a of fight) for (const c of [a, ...a.blockers]) if (c.key === inp.dataset.ck) c[inp.dataset.cf] = v;
+    for (const a of fight) for (const c of [a, ...a.blockers]) if (c.key === inp.dataset.ck) { c[inp.dataset.cf] = v; edits[c.key] = { pow: c.pow, tou: c.tou }; }
     const keep = document.activeElement && document.activeElement.dataset ? [document.activeElement.dataset.ck, document.activeElement.dataset.cf] : null;
     renderResolve();
     if (keep && keep[0]) { const el = $(`#cbBody [data-ck="${CSS.escape(keep[0])}"][data-cf="${keep[1]}"]`); if (el) { el.focus(); el.select && el.select(); } }
@@ -591,9 +716,12 @@ $("#cbBody").addEventListener("input", e => {
   const d = e.target.closest("[data-die]");
   if (d) { if (d.checked) spared.delete(d.dataset.die); else spared.add(d.dataset.die); }
 });
-$("#cbApply").addEventListener("click", () => {
-  if (!fight || !G) return;
-  const r = resolveCombat(fight), dies = r.dies.filter(k => !spared.has(k));
+$("#cbApply").addEventListener("click", propose);
+$("#acOk").addEventListener("click", () => answer(true));
+$("#acNo").addEventListener("click", () => answer(false));
+// Aplicar (lo hace el navegador del atacante): manda a cada uno su parte.
+function applyCombat(f, sp) {
+  const r = resolveCombat(f), dies = r.dies.filter(k => !sp.has(k));
   const per = {}, P = id => (per[id] ||= { life: 0, poison: 0, cmd: 0, gain: 0, pw: {}, dies: [] });
   for (const [id, v] of Object.entries(r.players)) if (id !== ME.id) Object.assign(P(id), { life: v.life, poison: v.poison, cmd: v.cmd[ME.id] || 0, gain: v.gain });
   for (const [k, n] of Object.entries(r.pw)) { const [o, i] = k.split("|"); P(o).pw[i] = n; }
@@ -606,14 +734,14 @@ $("#cbApply").addEventListener("click", () => {
   myDies.forEach(i => move(i, "gy", { quiet: true }));
   const sum = Object.entries(per).map(([id, d]) => `${nameOf(id)} ${d.life ? `−${d.life}` : "0"}${d.poison ? ` (+${d.poison} veneno)` : ""}`).join(", ");
   addLog(`resuelve el combate: ${sum || "sin daño a jugadores"}${gain ? `; gana ${gain} vidas` : ""}${dead.length ? `; mueren ${dead.join(", ")}` : ""}`);
-  G.atk = null; fight = null; $("#combatDlg").close();
+  G.atk = null; fight = null; combatP = combatR = null;
   noUndo(); checkDeath(); changed();
-});
+}
 // Resultado del combate que me toca (soy defensor): lo aplico en mi mesa.
 function onCombat(m) {
   if (!G || m.cid !== cid() || !m.per) return;
   const d = m.per[ME.id];
-  G.blk = null;
+  G.blk = null; combatP = combatR = null;
   if (!d) { changed(); return; }
   const n = v => Math.max(0, Math.min(999, parseInt(v, 10) || 0));
   const bits = [];
@@ -635,6 +763,8 @@ $("#combatBox").addEventListener("click", e => {
   if (b.dataset.cb === "resolve") openResolve();
   else if (b.dataset.cb === "cancel") cancelAttack();
   else if (b.dataset.cb === "done") blocksDone();
+  else if (b.dataset.cb === "withdraw") { combatP = null; addLog("retira su propuesta de daño"); pubNow(); }
+  else if (b.dataset.cb === "review") { propSeen = ""; renderCombat(); }
 });
 
 /* ===================== señalar ===================== */
@@ -750,11 +880,20 @@ function renderUndo() {
   b.title = hist.length < 2 ? "Nada que deshacer" : `Deshacer: ${hist[hist.length - 1].label || "la última acción"} (Ctrl+Z)`;
   const q = $("#qUndo"); if (q) { q.hidden = !G; q.disabled = b.disabled; }
 }
-let pubTimer = null;
+let pubTimer = null, pubHold = false;
+const pubAsked = new Set(); // cartas ya pedidas antes de publicar (una que no exista no se pide otra vez)
 function sendPub(now) {
   if (!net || !G) return;
   clearTimeout(pubTimer);
-  const go = () => net.send("pub", { p: myPub() });
+  const go = () => {
+    if (!net || !G || pubHold) return;
+    // Al recargar, las cartas del campo aún no se han pedido a Scryfall: sin ellas se publicaría la mesa sin
+    // fuerza, resistencia ni habilidades (y el combate de los demás saldría mal). Se piden una vez y se publica después.
+    const miss = [...new Set(G.bf.filter(b => !b.f).map(b => G.cards[b.i]).filter(c => c && c.n && !c.tok && !SF.cached(c.n) && !pubAsked.has(c.n)).map(c => c.n))];
+    if (!miss.length) { net.send("pub", { p: myPub() }); return; }
+    miss.forEach(n => pubAsked.add(n)); pubHold = true;
+    Promise.race([SF.collection(miss, { fuzzyLimit: 10 }).catch(() => {}), new Promise(r => setTimeout(r, 5000))]).then(() => { pubHold = false; sendPub(true); scheduleRender(); });
+  };
   if (now) go(); else pubTimer = setTimeout(go, 90);
 }
 function myPub() {
@@ -781,6 +920,7 @@ function myPub() {
     // Combate: mis atacantes (si es mi turno) y mis bloqueos, del turno actual.
     atk: G.atk && G.atk.cid === cid() ? G.atk : null,
     blk: G.blk && G.blk.cid === cid() ? G.blk : null,
+    cv: 1, cp: combatP || undefined, cr: combatR || undefined, // daño propuesto y mi respuesta
     gy: G.gy.map(i => C(i).n), ex: G.ex.map(i => C(i).n),
     cz: G.cz.map(i => ({ n: C(i).n, tax: (G.tax[i] || 0) * 2 })),
   };

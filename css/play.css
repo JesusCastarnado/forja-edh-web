@@ -94,6 +94,10 @@ html.standalone .tbar{padding-top:calc(env(safe-area-inset-top, 0px) + 10px)}
 .cbrow{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;display:grid;gap:4px}
 .cbblkrow{padding-left:14px}
 .ptin{width:46px;padding:1px 4px;font-size:13px}
+#acceptDlg .vfoot,#combatDlg .vfoot{position:sticky;bottom:-14px;margin-bottom:-14px;padding:8px 0 14px;background:var(--bg)}
+#acceptDlg h4{margin:12px 0 6px}
+#acceptDlg ul{margin:0 0 8px;padding-left:18px}
+.cblive{border-bottom:1px solid var(--line);padding:6px 0;display:grid;gap:4px}
 #combatDlg h4{margin:12px 0 6px}
 #combatDlg ul{margin:0 0 8px;padding-left:18px}
 .cbdies{display:flex;flex-wrap:wrap;gap:6px 14px}
