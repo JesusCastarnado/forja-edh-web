@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 71, fecha: "2026-12-02", titulo: "Jugar online: jugar con la de arriba revelada", ir: "jugar.html",
+    texto: "En el menú de tu biblioteca, «Jugar con la de arriba revelada» (para Future Sight, Courser of Kruphix…): la carta de arriba se ve boca arriba para ti y para todos, con la marca «👁 Revelada» en tu biblioteca y un 👁 junto a tu nombre, y cambia sola al robar o barajar. Arrástrala al campo para jugarla. Sigue así hasta que pulses «Cancelar»." },
   { id: 70, fecha: "2026-12-02", titulo: "Jugar online: V para buscar en tu biblioteca", ir: "jugar.html",
     texto: "En el ordenador, la tecla V abre tu biblioteca para buscar una carta (al cerrarla se baraja). Poner una carta boca abajo pasa a la tecla N." },
   { id: 69, fecha: "2026-12-02", titulo: "Jugar online: las fichas con su fuerza y resistencia", ir: "jugar.html",
