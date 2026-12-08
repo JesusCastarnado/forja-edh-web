@@ -37,6 +37,35 @@ export function landSearch(c) {
 }
 const tagged = c => ({ c, id: ++uid });
 
+// Una carta «traducida» para el simulador (js/sim.js): solo lo que se puede sacar de su texto de forma fiable.
+// De un permanente solo cuenta lo que hace al entrar («When … enters, draw a card»); de un instantáneo o conjuro,
+// todo su texto. Lo demás (disparos, efectos que copian, cartas que cambian las reglas…) no se simula.
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, x: 2 };
+const numOf = s => (/^\d+$/.test(s) ? +s : NUM[s.toLowerCase()] || 1);
+export function simCard(c) {
+  const land = A.isLand(c), cr = isCreature(c), perm = land || PERM.test(c.type), text = c.text || "";
+  const face = (c.pt && c.pt[0]) || {}, kw = c.kw || [];
+  const once = perm ? text.split("\n").filter(l => /^when [^,]*?enters/i.test(l)).join("\n") : text;
+  const dr = once.match(/\bdraws? (a|an|one|two|three|four|five|x|\d+) cards?/i);
+  let burn = 0;
+  if (!perm) {
+    const b = text.match(/deals (\d+) damage to (any target|target player|target opponent|each opponent|target player or planeswalker)/i);
+    const l = text.match(/each opponent loses (\d+) life/i);
+    burn = Math.max(b ? +b[1] : 0, l ? +l[1] : 0);
+  }
+  const tk = once.match(/create (a|an|one|two|three|four|five|x|\d+) (?:tapped )?(\d+)\/(\d+) [^.]*?creature tokens?([^.]*)/i);
+  const ls = landSearch(c), mana = land ? 0 : manaOf(c);
+  return {
+    n: c.name, cmc: c.cmc || 0, land, basic: land && A.isBasic(c), tapped: land && entersTapped(c), perm, cr,
+    pow: cr ? Math.max(0, parseInt(face.pow, 10) || 0) : 0, // «*» cuenta como 0
+    haste: kw.includes("haste"), ds: kw.includes("double strike"), infect: kw.includes("infect"),
+    mana, dork: cr && mana > 0,
+    ls: ls ? { ...ls, tapped: /onto the battlefield tapped/i.test(text) } : null,
+    draw: dr ? numOf(dr[1]) : 0, burn,
+    tok: tk ? { n: numOf(tk[1]), pow: +tk[2], haste: /haste/i.test(tk[0]) } : null,
+  };
+}
+
 /* ---------- partida manual ---------- */
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function libraryOf(d) { const lib = []; for (const { c, q } of d.cards.values()) for (let k = 0; k < q; k++) lib.push(c); return shuffle(lib); }
@@ -176,60 +205,65 @@ function paintLog() {
   el.scrollTop = el.scrollHeight;
 }
 
-/* ---------- simulación ---------- */
-export function simulate(d, { games = 1000, turns = 8, drawFirst = true } = {}) {
-  const deckArr = []; for (const { c, q } of d.cards.values()) for (let k = 0; k < q; k++) deckArr.push(c);
-  const info = new Map(deckArr.map(c => [c, { land: A.isLand(c), tapped: A.isLand(c) && entersTapped(c), mana: A.isLand(c) ? 0 : manaOf(c), creature: isCreature(c), ls: landSearch(c) }]));
-  const cmdCost = d.cmds.length ? Math.min(...d.cmds.map(c => c.cmc)) : null;
-  const acc = Array.from({ length: turns + 1 }, () => ({ lands: 0, mana: 0, drop: 0, cmd: 0 }));
-  let mulls = 0, screw = 0, cmdTurnSum = 0, cmdCount = 0;
-  for (let gm = 0; gm < games; gm++) {
-    let lib = shuffle(deckArr.slice()), hand = lib.splice(0, 7);
-    const nl = h => h.filter(c => info.get(c).land).length;
-    if (nl(hand) < 2 || nl(hand) > 5) { mulls++; lib = shuffle(deckArr.slice()); hand = lib.splice(0, 7); }
-    let lands = 0, rocks = 0, sickRocks = 0, cmdT = null;
-    for (let t = 1; t <= turns; t++) {
-      rocks += sickRocks; sickRocks = 0;
-      if ((t > 1 || drawFirst) && lib.length) hand.push(lib.shift());
-      let tappedNow = 0;
-      // Tierra: mejor una que entre enderezada.
-      let li = hand.findIndex(c => info.get(c).land && !info.get(c).tapped);
-      if (li < 0) li = hand.findIndex(c => info.get(c).land);
-      if (li >= 0) { const c = hand.splice(li, 1)[0]; lands++; if (info.get(c).tapped) tappedNow++; }
-      let avail = lands - tappedNow + rocks;
-      // Ramp primero, de más barato a más caro.
-      const ramp = hand.filter(c => { const i = info.get(c); return !i.land && (i.mana || i.ls); }).sort((a, b) => a.cmc - b.cmc);
-      for (const c of ramp) {
-        if (c.cmc > avail) break;
-        avail -= c.cmc; hand.splice(hand.indexOf(c), 1);
-        const i = info.get(c);
-        if (i.mana) { if (i.creature) sickRocks += i.mana; else { rocks += i.mana; avail += i.mana; } }
-        if (i.ls) {
-          for (let n = 0; n < i.ls.bf; n++) { const k = lib.findIndex(x => info.get(x).land && (!i.ls.basic || A.isBasic(x))); if (k >= 0) { lib.splice(k, 1); lands++; tappedNow++; } }
-          for (let n = 0; n < i.ls.hand; n++) { const k = lib.findIndex(x => info.get(x).land && (!i.ls.basic || A.isBasic(x))); if (k >= 0) hand.push(lib.splice(k, 1)[0]); }
-        }
-      }
-      if (cmdCost !== null && cmdT === null && cmdCost <= avail) { cmdT = t; avail -= cmdCost; }
-      const a = acc[t];
-      a.lands += lands; a.mana += lands + rocks + sickRocks; if (lands >= t) a.drop++; if (cmdT !== null) a.cmd++;
-      if (t === 4 && lands <= 2) screw++;
-    }
-    if (cmdT !== null) { cmdTurnSum += cmdT; cmdCount++; }
+/* ---------- simulación de partidas (en un Web Worker) ---------- */
+let worker = null, running = false;
+function runSim(d, opts) {
+  const cards = []; for (const { c, q } of d.cards.values()) { const s = simCard(c); for (let k = 0; k < q; k++) cards.push(s); }
+  const cmds = d.cmds.map(simCard);
+  const out = $("#gfSimOut");
+  out.innerHTML = `<div class="simprog"><div class="simbar"><i style="width:0%"></i></div><span class="muted small" id="simProgTxt">Simulando 0 de ${opts.games.toLocaleString("es-ES")} partidas…</span></div>`;
+  const progress = done => {
+    const bar = out.querySelector(".simbar i"), txt = $("#simProgTxt");
+    if (bar) bar.style.width = (done / opts.games * 100).toFixed(1) + "%";
+    if (txt) txt.textContent = `Simulando ${done.toLocaleString("es-ES")} de ${opts.games.toLocaleString("es-ES")} partidas…`;
+  };
+  const done = r => { running = false; $("#gfSim").disabled = false; paintSim(r, d); };
+  const fail = msg => { running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo simular: ${H.esc(msg)}</p>`; };
+  running = true; $("#gfSim").disabled = true;
+  try {
+    if (!worker) worker = new Worker(new URL("./simworker.js", import.meta.url), { type: "module" });
+    worker.onmessage = e => { const m = e.data || {}; if (m.progress) progress(m.progress); else if (m.result) done(m.result); else if (m.error) fail(m.error); };
+    worker.onerror = e => { worker = null; fail(e.message || "error en el simulador"); };
+    worker.postMessage({ cards, cmds, opts });
+  } catch {
+    // Sin Web Workers: en la propia página (se queda parada mientras simula).
+    import("./sim.js").then(S => setTimeout(() => done(S.simulateSolo(cards, cmds, opts)), 30)).catch(e => fail(e.message));
   }
-  return { games, turns, acc, mulls, screw, cmdCost, cmdAvg: cmdCount ? cmdTurnSum / cmdCount : null, cmdPct: cmdCount / games };
 }
-function paintSim(r) {
-  const pct = x => Math.round(x / r.games * 100) + " %";
-  const d = H.getDeck(), cmdName = d.cmds.map(c => c.name).join(" / ");
-  $("#gfSimOut").innerHTML = `<div class="kv" style="margin-bottom:12px">
-      <div><span>Mulligan</span><b>${pct(r.mulls)}</b></div>
-      <div><span>Atascado (≤2 tierras en T4)</span><b>${pct(r.screw)}</b></div>
-      ${r.cmdCost !== null ? `<div><span>Comandante (coste ${r.cmdCost}), turno medio</span><b>${r.cmdAvg ? r.cmdAvg.toFixed(1).replace(".", ",") : "–"}</b></div>` : ""}
+const pc = (x, n) => (n ? Math.round(x / n * 100) : 0) + " %";
+const dec = x => (x == null ? "–" : x.toFixed(1).replace(".", ","));
+const HOW = { combate: "Combate", comandante: "Daño de comandante", veneno: "Veneno", directo: "Daño directo" };
+function paintSim(r, d) {
+  const e = H.esc, G = r.games, cmdName = d.cmds.map(c => c.name).join(" / ");
+  const maxBar = Math.max(1, ...r.winAt.slice(1), r.noWin);
+  const bars = r.winAt.slice(1).map((n, i) => `<div class="hb" title="Turno ${i + 1}: ${pc(n, G)} de las partidas"><i style="height:${(n / maxBar * 100).toFixed(1)}%"></i><span>${i + 1}</span></div>`).join("")
+    + `<div class="hb none" title="Sin ganar en ${r.maxTurns} turnos: ${pc(r.noWin, G)}"><i style="height:${(r.noWin / maxBar * 100).toFixed(1)}%"></i><span>—</span></div>`;
+  const hows = Object.entries(r.how).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  $("#gfSimOut").innerHTML = `
+    <div class="simkpis">
+      <div><span>Ganas, de media, en el</span><b>${r.mean ? "turno " + dec(r.mean) : "–"}</b><small>mediana: ${r.median ? "turno " + r.median : `más de ${r.maxTurns}`}</small></div>
+      <div><span>Ganas antes del turno 8</span><b>${pc(r.by8, G)}</b><small>T6: ${pc(r.by6, G)} · T10: ${pc(r.by10, G)}</small></div>
+      <div><span>Tus partidas más rápidas</span><b>${r.fast ? "turno " + r.fast : "–"}</b><small>el 10 % gana en este turno o antes</small></div>
+      <div><span>Sin ganar en ${r.maxTurns} turnos</span><b>${pc(r.noWin, G)}</b><small>el rival no hace nada: con rivales será más</small></div>
     </div>
-    <table class="cmptab simtab"><thead><tr><th>Turno</th><th>Tierras</th><th>Maná</th><th>Tierra cada turno</th>${r.cmdCost !== null ? "<th>Comandante ya en juego</th>" : ""}</tr></thead><tbody>
-    ${r.acc.slice(1).map((a, i) => `<tr><th>${i + 1}</th><td>${(a.lands / r.games).toFixed(1).replace(".", ",")}</td><td>${(a.mana / r.games).toFixed(1).replace(".", ",")}</td><td>${pct(a.drop)}</td>${r.cmdCost !== null ? `<td>${pct(a.cmd)}</td>` : ""}</tr>`).join("")}
+    <h4 class="simh">En qué turno ganas</h4>
+    <div class="hist" role="img" aria-label="Reparto del turno en que ganas">${bars}</div>
+    <p class="muted small" style="margin:4px 0 0">Cada barra es un turno; «—», las partidas que no ganas en ${r.maxTurns} turnos.</p>
+    ${hows.length ? `<h4 class="simh">Cómo ganas</h4><div class="kv">${hows.map(([k, n]) => `<div><span>${HOW[k]}</span><b>${pc(n, r.wins)}</b></div>`).join("")}</div>` : ""}
+    <h4 class="simh">Cómo arranca</h4>
+    <div class="kv">
+      <div><span>Mulligan</span><b>${pc(r.mull1, G)}</b></div>
+      <div><span>Dos mulligans</span><b>${pc(r.mull2, G)}</b></div>
+      <div><span>Corto de tierras (≤2 en T4)</span><b>${pc(r.screw, G)}</b></div>
+      <div><span>Inundado (≥10 tierras vistas en T8)</span><b>${pc(r.flood, G)}</b></div>
+      ${r.cmd ? `<div><span>Comandante, turno medio</span><b>${dec(r.cmd.avg)}</b></div><div><span>Comandante en T4 o antes</span><b>${pc(r.cmd.by4, G)}</b></div>` : ""}
+    </div>
+    <table class="cmptab simtab"><thead><tr><th>Turno</th><th>Tierras</th><th>Maná</th><th>Tierra cada turno</th>${r.cmd ? "<th>Comandante ya en juego</th>" : ""}</tr></thead><tbody>
+    ${r.acc.slice(1, 11).map((a, i) => `<tr><th>${i + 1}</th><td>${dec(a.lands)}</td><td>${dec(a.mana)}</td><td>${Math.round(a.drop * 100)} %</td>${r.cmd ? `<td>${Math.round(a.cmd * 100)} %</td>` : ""}</tr>`).join("")}
     </tbody></table>
-    <p class="muted small" style="margin:8px 0 0">«Maná» cuenta tierras, piedras y criaturas de maná en juego. «Tierra cada turno» es el porcentaje de partidas con al menos tantas tierras como el número de turno.${cmdName ? ` Comandante: ${H.esc(cmdName)}.` : ""}</p>`;
+    ${r.top.length ? `<h4 class="simh">Qué cartas te hacen ganar</h4><table class="cmptab simtab"><thead><tr><th>Carta</th><th>Del daño hasta ganar</th><th>Por partida</th></tr></thead><tbody>
+      ${r.top.map(x => `<tr><td><span class="cn" data-name="${e(x.n)}">${e(x.n)}</span></td><td>${Math.round(x.share * 100)} %</td><td>${dec(x.perGame)}</td></tr>`).join("")}</tbody></table>` : ""}
+    <p class="muted small simnote">${G.toLocaleString("es-ES")} partidas contra un rival de ${r.life} vidas que no hace nada (ni bloquea ni quita cosas).${cmdName ? ` Comandante: ${e(cmdName)}.` : ""} Es una aproximación: cuenta el maná, la fuerza de las criaturas (con prisa, doble daño e infectar), el robo, el daño directo y las fichas que crean las cartas, pero no el resto de su texto (disparos, mejoras, combos, costes reducidos…; los dioses cuentan como criaturas), y juega de forma voraz. Sirve para comparar versiones de tu mazo, no para predecir una partida real.</p>`;
 }
 
 /* ---------- arranque ---------- */
@@ -251,8 +285,8 @@ export function initGoldfish(helpers) {
   $("#gfSim").onclick = () => {
     const d = H.getDeck();
     if (!d.cards.size) { $("#gfSimOut").innerHTML = '<p class="lo">Analiza o genera un mazo primero.</p>'; return; }
-    $("#gfSimOut").innerHTML = '<div class="status"><span class="spin"></span><span>Simulando…</span></div>';
-    setTimeout(() => paintSim(simulate(d, { drawFirst: $("#gfDrawFirst").checked })), 20);
+    if (running) return;
+    runSim(d, { games: +$("#gfGames").value || 1000, life: +$("#gfLife").value || 40, maxTurns: 20, drawFirst: $("#gfDrawFirst").checked });
   };
 }
 // Al entrar en la pestaña: si no hay mano (o cambió el mazo), roba una.

@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 76, fecha: "2026-12-08", titulo: "Simula 10.000 partidas de tu mazo", ir: "#mano",
+    texto: "En «Probar mano», el simulador juega tu mazo solo hasta 10.000 veces contra un rival que no hace nada y te dice en qué turno ganas (media, mediana y una gráfica), cómo (combate, comandante, veneno o daño directo), cómo arranca (mulligans, corto de tierras, inundado, cuándo sale el comandante) y qué cartas hacen el trabajo. Es una aproximación para comparar versiones de tu mazo; pronto, también contra otros mazos." },
   { id: 75, fecha: "2026-12-08", titulo: "Contador de vidas: nada se tapa", ir: "vidas.html",
     texto: "El número de vidas ya no se monta encima del mapa del daño de comandante ni del veneno, y suele salir más grande. El botón central ya no tapa el asa ⠿ ni los números (se aparta solo). En el móvil, el asa, los botones de veneno e impuesto y los nombres son más grandes y fáciles de tocar. Y al preparar la partida, las formas de mesa que quedan muy pequeñas en tu pantalla llevan el aviso «Pequeño en esta pantalla»." },
   { id: 74, fecha: "2026-12-02", titulo: "Jugar online: suena cuando te toca", ir: "jugar.html",
