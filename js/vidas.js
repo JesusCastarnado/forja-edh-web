@@ -179,14 +179,18 @@ function fit() {
     // (en un panel muy estrecho, algo más pequeños, para que quepan al lado del mapa).
     const sizes = ([bw]) => { const cf = Math.max(12, Math.min(22, fh * 0.075, (fw - bw - 32) / 3.4)); return [cf, cf * 3.4 + 8, cf * 2.2 * 2 + 3 + 8]; };
     // El número y el nombre van en el hueco que dejan el veneno, el mapa y el asa, así nunca se montan encima:
-    // entre las dos columnas (veneno a la izquierda, mapa a la derecha) o entre el asa (arriba) y ellos (abajo),
-    // y en ese caso con el mapa a un tercio del alto como mucho. Gana lo que deje el número más grande (como lo
-    // calcula el CSS de .flife con dos cifras).
+    // - entre las dos columnas (veneno a la izquierda, mapa a la derecha);
+    // - entre el asa (arriba) y ellos (abajo), con el mapa a un tercio del alto como mucho;
+    // - o arriba, desde el borde, apartándose del asa solo a los lados (a los dos, porque el asa puede pasar
+    //   a la otra esquina): en paneles anchos y bajos (los de los lados con 5 o 6) deja el número mucho más grande.
+    // Gana lo que deje el número más grande (como lo calcula el CSS de .flife con dos cifras).
     const gs = Math.max(32, Math.min(44, fh * 0.16)) + 12;
     const big = ([t, r, b, l]) => { const w = fw - r - l, h = fh - t - b; return w > 0 && h > 0 ? Math.min(h * 0.54, w * 0.86 / 1.24) : 0; };
     const boxC = mapBox(Infinity), [, cwC] = sizes(boxC), cols = [0, Math.max(boxC[0] + 16, gs), 0, Math.max(cwC + 8, gs)];
-    const boxR = mapBox(fh * 0.34), [, , chR] = sizes(boxR), rows = [gs, 0, Math.max(boxR[1] + 8, chR) + 8, 0];
-    const useCols = big(cols) >= big(rows), [bw, bh] = useCols ? boxC : boxR, [cf] = sizes(useCols ? boxC : boxR), ins = useCols ? cols : rows;
+    const boxR = mapBox(fh * 0.34), [, , chR] = sizes(boxR), bottom = Math.max(boxR[1] + 8, chR) + 8;
+    const rows = [gs, 0, bottom, 0], mid = [0, gs, bottom, gs];
+    const best = [[cols, boxC], [rows, boxR], [mid, boxR]].reduce((a, c) => (big(c[0]) > big(a[0]) ? c : a));
+    const [ins, box] = best, [bw, bh] = box, [cf] = sizes(box);
     f.style.setProperty("--cf", cf + "px");
     ["--it", "--ir", "--ib", "--il"].forEach((k, n) => f.style.setProperty(k, ins[n] + "px"));
     const mw = side ? bh : bw, mh = side ? bw : bh, cellMin = Math.min(mw / lay.cols, mh / lay.rows);

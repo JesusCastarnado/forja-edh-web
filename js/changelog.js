@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 75, fecha: "2026-12-08", titulo: "Contador de vidas: nada se tapa", ir: "vidas.html",
+    texto: "El número de vidas ya no se monta encima del mapa del daño de comandante ni del veneno, y suele salir más grande. El botón central ya no tapa el asa ⠿ ni los números (se aparta solo). En el móvil, el asa, los botones de veneno e impuesto y los nombres son más grandes y fáciles de tocar. Y al preparar la partida, las formas de mesa que quedan muy pequeñas en tu pantalla llevan el aviso «Pequeño en esta pantalla»." },
   { id: 74, fecha: "2026-12-02", titulo: "Jugar online: suena cuando te toca", ir: "jugar.html",
     texto: "Cuando te llega el turno suena un aviso (y en los móviles que lo permiten, vibra). Si no lo quieres, quítalo en ☰ → «Sonido de tu turno»." },
   { id: 73, fecha: "2026-12-02", titulo: "Jugar online: el daño del combate se acepta", ir: "jugar.html",
