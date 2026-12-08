@@ -619,6 +619,20 @@ header.top>.row{min-width:0;max-width:100%}
 .hb span{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted);font-family:var(--f-mono)}
 .hist+p{margin-top:20px!important}
 .simnote{margin:14px 0 0}
+/* rivales del simulador */
+.simriv{display:grid;gap:8px;margin:12px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.simrivhead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.simrivals{display:grid;gap:6px}
+.simrivals:empty{display:none}
+.simrival{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.simrival select,.simrival input{width:auto;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0;font-size:14px;margin:0}
+.simrival select{flex:0 1 auto;max-width:100%}
+.simrival input,.simrival select[data-rd]{flex:1 1 180px}
+.simrival .linkbtn{margin-left:auto}
+.simrivn{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--raise);border:1px solid var(--line);font-size:12px;font-family:var(--f-mono)}
+#simAddRival{justify-self:start}
+.simtab tr.me th,.simtab tr.me td{color:var(--accent)}
+.tablewrap{overflow-x:auto}
 
 /* ---------- Mis mazos / Comunidad ---------- */
 .mtabs{margin-bottom:16px}

@@ -157,7 +157,9 @@ function Invoke-Edhrec($ctx) {
   try {
     $wc = New-Object Net.WebClient
     $wc.Encoding = $utf8
-    $txt = $wc.DownloadString("https://json.edhrec.com/pages/commanders/$slug.json")
+    # ?medio=1: el mazo medio del comandante (para el simulador); la web lee los dos formatos.
+    $page = if ($ctx.Request.QueryString['medio']) { 'average-decks' } else { 'commanders' }
+    $txt = $wc.DownloadString("https://json.edhrec.com/pages/$page/$slug.json")
     $b = $utf8.GetBytes($txt)
     $res.OutputStream.Write($b, 0, $b.Length)
   } catch {

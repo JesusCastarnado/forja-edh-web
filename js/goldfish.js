@@ -1,6 +1,9 @@
 // «Probar mano»: mano inicial con mulligan de Commander, partida en solitario (goldfish) con maná y
 // zonas de juego, y simulación automática de mil partidas para ver si el mazo arranca.
 import * as A from "./analysis.js";
+import * as SF from "./scryfall.js";
+import * as Decks from "./decks.js";
+import { slugOf } from "./edhrec.js";
 
 const $ = s => document.querySelector(s);
 let H = null; // utilidades de app.js: esc, toast, getDeck
@@ -47,22 +50,30 @@ export function simCard(c) {
   const face = (c.pt && c.pt[0]) || {}, kw = c.kw || [];
   const once = perm ? text.split("\n").filter(l => /^when [^,]*?enters/i.test(l)).join("\n") : text;
   const dr = once.match(/\bdraws? (a|an|one|two|three|four|five|x|\d+) cards?/i);
-  let burn = 0;
+  let burn = 0, burnEach = false;
   if (!perm) {
     const b = text.match(/deals (\d+) damage to (any target|target player|target opponent|each opponent|target player or planeswalker)/i);
     const l = text.match(/each opponent loses (\d+) life/i);
     burn = Math.max(b ? +b[1] : 0, l ? +l[1] : 0);
+    burnEach = !!((b && /each opponent/i.test(b[2]) && +b[1] === burn) || (l && +l[1] === burn)); // a todos los rivales
   }
   const tk = once.match(/create (a|an|one|two|three|four|five|x|\d+) (?:tapped )?(\d+)\/(\d+) [^.]*?creature tokens?([^.]*)/i);
-  const ls = landSearch(c), mana = land ? 0 : manaOf(c);
+  const ls = landSearch(c), mana = land ? 0 : manaOf(c), has = k => kw.includes(k);
+  const fl = c.flags || 0;
   return {
     n: c.name, cmc: c.cmc || 0, land, basic: land && A.isBasic(c), tapped: land && entersTapped(c), perm, cr,
     pow: cr ? Math.max(0, parseInt(face.pow, 10) || 0) : 0, // «*» cuenta como 0
-    haste: kw.includes("haste"), ds: kw.includes("double strike"), infect: kw.includes("infect"),
+    tou: cr ? Math.max(1, parseInt(face.tou, 10) || 1) : 0,
+    haste: has("haste"), ds: has("double strike"), infect: has("infect"),
+    // Para jugar contra rivales: quién puede bloquear a quién y qué pasa en el combate.
+    fly: has("flying"), reach: has("reach"), trample: has("trample"), dt: has("deathtouch"), ll: has("lifelink"),
+    vig: has("vigilance"), menace: has("menace"), indes: has("indestructible"),
     mana, dork: cr && mana > 0,
     ls: ls ? { ...ls, tapped: /onto the battlefield tapped/i.test(text) } : null,
-    draw: dr ? numOf(dr[1]) : 0, burn,
-    tok: tk ? { n: numOf(tk[1]), pow: +tk[2], haste: /haste/i.test(tk[0]) } : null,
+    draw: dr ? numOf(dr[1]) : 0, burn, burnEach,
+    // Quitar una criatura (destruir, exiliar, devolver, hacer daño…) y barrer la mesa, según las etiquetas de la web.
+    rem: !land && !!(fl & A.F.REM) && !(fl & A.F.WIPE), wipe: !land && !!(fl & A.F.WIPE),
+    tok: tk ? { n: numOf(tk[1]), pow: +tk[2], tou: Math.max(1, +tk[3]), haste: /haste/i.test(tk[0]), fly: /flying/i.test(tk[0]) } : null,
   };
 }
 
@@ -206,29 +217,125 @@ function paintLog() {
 }
 
 /* ---------- simulación de partidas (en un Web Worker) ---------- */
+/* ---------- rivales del simulador ---------- */
+// Cada rival es uno de «Mis mazos», el mazo medio de EDHREC de un comandante o uno aleatorio (el mazo medio de
+// un comandante popular, sorteado en cada simulación). Se recuerdan en el navegador.
+const RIV_KEY = "forja-sim-rivales", MAX_RIV = 3;
+const POPULAR = ["Edgar Markov", "Atraxa, Praetors' Voice", "The Ur-Dragon", "Yuriko, the Tiger's Shadow", "Krenko, Mob Boss", "Miirym, Sentinel Wyrm",
+  "Kenrith, the Returned King", "Lathril, Blade of the Elves", "Giada, Font of Hope", "Wilhelt, the Rotcleaver", "Isshin, Two Heavens as One",
+  "Aesi, Tyrant of Gyre Strait", "Korvold, Fae-Cursed King", "Prosper, Tome-Bound", "Meren of Clan Nel Toth", "Muldrotha, the Gravetide",
+  "Chulane, Teller of Tales", "Kaalia of the Vast", "Jodah, the Unifier", "Sythis, Harvest's Hand", "Teysa Karlov", "Tergrid, God of Fright",
+  "Ghave, Guru of Spores", "Animar, Soul of Elements", "Lord Windgrace", "Marchesa, the Black Rose", "Light-Paws, Emperor's Voice", "Galadriel, Light of Valinor",
+  "Gishath, Sun's Avatar", "Pantlaza, Sun-Favored", "Ms. Bumbleflower", "Hakbal of the Surging Soul"];
+let rivals = (() => { try { const r = JSON.parse(localStorage.getItem(RIV_KEY) || "[]"); return Array.isArray(r) ? r.slice(0, MAX_RIV) : []; } catch { return []; } })();
+const saveRivals = () => { try { localStorage.setItem(RIV_KEY, JSON.stringify(rivals)); } catch {} };
+function renderRivals() {
+  const e = H.esc, mine = Decks.list();
+  $("#simRivals").innerHTML = rivals.map((r, i) => `<div class="simrival">
+      <span class="simrivn">${i + 1}</span>
+      <select data-rk="${i}" aria-label="De dónde sale el mazo del rival ${i + 1}">
+        <option value="random"${r.kind === "random" ? " selected" : ""}>Aleatorio (un comandante popular)</option>
+        <option value="edhrec"${r.kind === "edhrec" ? " selected" : ""}>Mazo medio de EDHREC…</option>
+        <option value="mine"${r.kind === "mine" ? " selected" : ""}${mine.length ? "" : " disabled"}>Uno de mis mazos…</option>
+      </select>
+      ${r.kind === "mine" ? `<select data-rd="${i}" aria-label="Mazo del rival ${i + 1}">${mine.map(d => `<option value="${e(d.id)}"${d.id === r.deckId ? " selected" : ""}>${e(d.name)}</option>`).join("")}</select>` : ""}
+      ${r.kind === "edhrec" ? `<input data-rc="${i}" value="${e(r.cmd || "")}" placeholder="Comandante, en inglés (p. ej. Edgar Markov)" autocomplete="off" aria-label="Comandante del rival ${i + 1}">` : ""}
+      <button class="linkbtn" data-rx="${i}" aria-label="Quitar el rival ${i + 1}">Quitar</button>
+    </div>`).join("");
+  $("#simAddRival").hidden = rivals.length >= MAX_RIV;
+}
+// Una lista de cartas (nombres y cantidades) a mazo del simulador, buscando las cartas en Scryfall.
+async function simDeckOf(name, cmdNames, entries) {
+  await SF.collection([...cmdNames, ...entries.map(x => x[0])], { fuzzyLimit: 10 }).catch(() => {});
+  const cards = [], missing = [];
+  for (const [n, q] of entries) { const c = SF.cached(n); if (!c) { missing.push(n); continue; } const s = simCard(c); for (let k = 0; k < q; k++) cards.push(s); }
+  const cmds = cmdNames.map(n => SF.cached(n)).filter(Boolean).map(simCard);
+  if (cards.length < 40) throw new Error(`no se han encontrado las cartas del mazo «${name}»`);
+  return { name, cards, cmds, missing: missing.length };
+}
+async function edhrecDeck(cmd) {
+  const r = await fetch(`/api/edhrec?c=${encodeURIComponent(slugOf(cmd))}&medio=1`).catch(() => null);
+  if (!r || !r.ok) throw new Error(`EDHREC no tiene un mazo medio de «${cmd}» (o no se ha podido conectar)`);
+  const j = await r.json();
+  // La web publicada lo da ya resumido; el servidor local, tal cual viene de EDHREC.
+  const d = j.deck || j, cmds = Array.isArray(d.commander) ? d.commander : [];
+  const entries = Array.isArray(d.cards) ? d.cards : Object.values(d.cards || {}).flat();
+  return simDeckOf(`${cmds.join(" + ") || cmd} (mazo medio de EDHREC)`, cmds, entries.filter(x => Array.isArray(x) && typeof x[0] === "string").map(([n, q]) => [n, +q || 1]));
+}
+async function loadRival(r) {
+  if (r.kind === "mine") {
+    const d = Decks.get(r.deckId); if (!d) throw new Error("ese mazo ya no está en «Mis mazos»");
+    const p = A.parseList(d.text || ""), cmds = p.cmd.length ? p.cmd.map(x => x.name) : (d.cmds || []);
+    return simDeckOf(d.name, cmds, p.main.filter(x => !cmds.some(c => SF.norm(c) === SF.norm(x.name))).map(x => [x.name, x.qty || 1]));
+  }
+  if (r.kind === "edhrec") { if (!(r.cmd || "").trim()) throw new Error("escribe el comandante del rival"); return edhrecDeck(r.cmd.trim()); }
+  return edhrecDeck(POPULAR[Math.floor(Math.random() * POPULAR.length)]);
+}
+
 let worker = null, running = false;
-function runSim(d, opts) {
+async function runSim(d, opts) {
   const cards = []; for (const { c, q } of d.cards.values()) { const s = simCard(c); for (let k = 0; k < q; k++) cards.push(s); }
   const cmds = d.cmds.map(simCard);
   const out = $("#gfSimOut");
+  running = true; $("#gfSim").disabled = true;
+  // Con rivales: primero se cargan sus mazos.
+  let players = null;
+  if (rivals.length) {
+    out.innerHTML = '<div class="status"><span class="spin"></span><span>Cargando los mazos rivales…</span></div>';
+    try {
+      const rs = await Promise.all(rivals.map(loadRival));
+      const myName = d.cmds.map(c => c.name).join(" + ") || "Tu mazo";
+      players = [{ name: `${myName} (tú)`, cards, cmds }, ...rs];
+    } catch (err) { running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo cargar un rival: ${H.esc(err.message || err)}.</p>`; return; }
+  }
   out.innerHTML = `<div class="simprog"><div class="simbar"><i style="width:0%"></i></div><span class="muted small" id="simProgTxt">Simulando 0 de ${opts.games.toLocaleString("es-ES")} partidas…</span></div>`;
   const progress = done => {
     const bar = out.querySelector(".simbar i"), txt = $("#simProgTxt");
     if (bar) bar.style.width = (done / opts.games * 100).toFixed(1) + "%";
     if (txt) txt.textContent = `Simulando ${done.toLocaleString("es-ES")} de ${opts.games.toLocaleString("es-ES")} partidas…`;
   };
-  const done = r => { running = false; $("#gfSim").disabled = false; paintSim(r, d); };
+  const done = r => { running = false; $("#gfSim").disabled = false; if (players) paintMulti(r, players); else paintSim(r, d); };
   const fail = msg => { running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo simular: ${H.esc(msg)}</p>`; };
-  running = true; $("#gfSim").disabled = true;
+  const strip = p => ({ cards: p.cards, cmds: p.cmds }); // al Worker, solo lo que necesita el motor
   try {
     if (!worker) worker = new Worker(new URL("./simworker.js", import.meta.url), { type: "module" });
     worker.onmessage = e => { const m = e.data || {}; if (m.progress) progress(m.progress); else if (m.result) done(m.result); else if (m.error) fail(m.error); };
     worker.onerror = e => { worker = null; fail(e.message || "error en el simulador"); };
-    worker.postMessage({ cards, cmds, opts });
+    worker.postMessage(players ? { players: players.map(strip), opts } : { cards, cmds, opts });
   } catch {
     // Sin Web Workers: en la propia página (se queda parada mientras simula).
-    import("./sim.js").then(S => setTimeout(() => done(S.simulateSolo(cards, cmds, opts)), 30)).catch(e => fail(e.message));
+    import("./sim.js").then(S => setTimeout(() => done(players ? S.simulateMulti(players.map(strip), opts) : S.simulateSolo(cards, cmds, opts)), 30)).catch(e => fail(e.message));
   }
+}
+// Resultados contra rivales.
+function paintMulti(r, players) {
+  const e = H.esc, G = r.games, N = players.length, P = r.players, me = P[0];
+  const fair = 1 / N; // lo que ganaría cada uno si todos fueran igual de buenos
+  const howTop = p => { const t = Object.entries(p.how).filter(([, n]) => n).sort((a, b) => b[1] - a[1])[0]; return t ? `${HOW[t[0]]} (${pc(t[1], p.wins)})` : "–"; };
+  const maxBar = Math.max(1, ...r.lenAt.slice(1));
+  const bars = r.lenAt.slice(1).map((n, i) => `<div class="hb" title="Ronda ${i + 1}: ${pc(n, G)} de las partidas${i + 1 === r.maxRounds ? " (incluye los empates)" : ""}"><i style="height:${(n / maxBar * 100).toFixed(1)}%"></i><span>${i + 1}</span></div>`).join("");
+  const verdict = me.winPct >= fair * 1.25 ? "por encima de lo que le tocaría" : me.winPct <= fair * 0.75 ? "por debajo de lo que le tocaría" : "más o menos lo que le tocaría";
+  $("#gfSimOut").innerHTML = `
+    <div class="simkpis">
+      <div><span>Tu mazo gana</span><b>${pc(me.wins, G)}</b><small>con ${N} mazos le tocaría el ${Math.round(fair * 100)} %: ${verdict}</small></div>
+      <div><span>Cuando ganas, en la ronda</span><b>${dec(me.winMean)}</b><small>mediana: ${me.winMedian ? "ronda " + me.winMedian : "–"}</small></div>
+      <div><span>Tu puesto medio</span><b>${dec(me.place)}</b><small>1 = ganas; ${N} = primero en caer</small></div>
+      <div><span>Empates</span><b>${pc(r.draws, G)}</b><small>quedan varios tras ${r.maxRounds} rondas</small></div>
+    </div>
+    <h4 class="simh">Cada mazo</h4>
+    <div class="tablewrap"><table class="cmptab simtab"><thead><tr><th>Mazo</th><th>Gana</th><th>Ronda media al ganar</th><th>Puesto medio</th><th>Cae (ronda media)</th><th>Cómo gana sobre todo</th><th>Gana si empieza</th></tr></thead><tbody>
+      ${P.map((p, i) => `<tr${i === 0 ? ' class="me"' : ""}><th>${e(players[i].name)}${players[i].missing ? ` <span class="muted small" title="Cartas que no se han encontrado en Scryfall">(${players[i].missing} sin encontrar)</span>` : ""}</th>
+        <td><b>${pc(p.wins, G)}</b></td><td>${dec(p.winMean)}</td><td>${dec(p.place)}</td><td>${pc(Math.round(p.outPct * G), G)} (${dec(p.outMean)})</td><td>${howTop(p)}</td><td>${p.firstWinPct == null ? "–" : Math.round(p.firstWinPct * 100) + " %"}</td></tr>`).join("")}
+    </tbody></table></div>
+    <h4 class="simh">Quién elimina a quién</h4>
+    <div class="tablewrap"><table class="cmptab simtab"><thead><tr><th>Eliminado ↓ · por →</th>${players.map((p, i) => `<th>${i === 0 ? "Tú" : "Rival " + i}</th>`).join("")}</tr></thead><tbody>
+      ${P.map((p, i) => `<tr><th>${i === 0 ? "Tú" : "Rival " + i}</th>${p.killedBy.map((n, j) => `<td>${i === j ? "—" : pc(n, G)}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <p class="muted small" style="margin:4px 0 0">Porcentaje de partidas en que el de la columna elimina al de la fila.</p>
+    <h4 class="simh">Cuánto dura la partida</h4>
+    <div class="hist" role="img" aria-label="Reparto de la ronda en que termina la partida">${bars}</div>
+    <p class="muted small" style="margin:4px 0 0">Ronda en que queda un solo jugador (mediana: ${r.lenMedian ? "ronda " + r.lenMedian : "–"}). Una ronda es un turno de cada jugador.</p>
+    <p class="muted small simnote">${G.toLocaleString("es-ES")} partidas de ${N} mazos, de ${r.life} vidas, sorteando quién empieza en cada una. Cada mazo juega como en solitario y además ataca a quien más daño puede meter, bloquea cuando le sale bien (o si el golpe sería letal), usa la eliminación en la mayor amenaza y barre la mesa si va muy por detrás. Cuentan vuela, alcance, amenaza, arrollar, toque mortal, vínculo vital, vigilancia, indestructible y doble daño. No se simulan los contrarrestos, los disparos, los combos ni el resto del texto de las cartas, ni la política de mesa. Es una aproximación para comparar mazos, no una predicción.</p>`;
 }
 const pc = (x, n) => (n ? Math.round(x / n * 100) : 0) + " %";
 const dec = x => (x == null ? "–" : x.toFixed(1).replace(".", ","));
@@ -286,8 +393,19 @@ export function initGoldfish(helpers) {
     const d = H.getDeck();
     if (!d.cards.size) { $("#gfSimOut").innerHTML = '<p class="lo">Analiza o genera un mazo primero.</p>'; return; }
     if (running) return;
-    runSim(d, { games: +$("#gfGames").value || 1000, life: +$("#gfLife").value || 40, maxTurns: 20, drawFirst: $("#gfDrawFirst").checked });
+    runSim(d, { games: +$("#gfGames").value || 1000, life: +$("#gfLife").value || 40, maxTurns: 20, maxRounds: 25, drawFirst: $("#gfDrawFirst").checked });
   };
+  // Rivales
+  $("#simAddRival").onclick = () => { if (rivals.length < MAX_RIV) { rivals.push({ kind: "random" }); saveRivals(); renderRivals(); } };
+  $("#simRivals").addEventListener("change", e => {
+    const k = e.target.closest("[data-rk]"), dk = e.target.closest("[data-rd]");
+    if (k) { const r = rivals[+k.dataset.rk]; r.kind = k.value; if (r.kind === "mine" && !r.deckId) r.deckId = (Decks.list()[0] || {}).id; saveRivals(); renderRivals(); }
+    if (dk) { rivals[+dk.dataset.rd].deckId = dk.value; saveRivals(); }
+  });
+  $("#simRivals").addEventListener("input", e => { const c = e.target.closest("[data-rc]"); if (c) { rivals[+c.dataset.rc].cmd = c.value; saveRivals(); } });
+  $("#simRivals").addEventListener("click", e => { const x = e.target.closest("[data-rx]"); if (x) { rivals.splice(+x.dataset.rx, 1); saveRivals(); renderRivals(); } });
+  Decks.onChange(() => renderRivals());
+  renderRivals();
 }
 // Al entrar en la pestaña: si no hay mano (o cambió el mazo), roba una.
 export function showGoldfish() {
