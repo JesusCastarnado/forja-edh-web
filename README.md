@@ -200,7 +200,12 @@ Para añadir una novedad, se pone **arriba** en `js/changelog.js` con el siguien
 
 - Roba 7 cartas con las imágenes reales y haz mulligan con la regla de Commander (el primero es gratis; luego eliges qué cartas van al fondo).
 - **Juega los primeros turnos** en solitario: cada turno robas (puedes elegir si se roba en el turno 1, como en multijugador), bajas una tierra y lanzas hechizos si te llega el maná. El maná lo dan las tierras y las piedras o criaturas de maná (las criaturas, a partir del turno siguiente). Los hechizos de ramp que buscan tierras las ponen solas en el campo, y el comandante se lanza desde la zona de mando con su impuesto. Hay un registro de todo lo que pasa.
-- **Simular mil partidas**: juega 1.000 partidas automáticas y te dice el porcentaje de mulligans, de manos atascadas, el turno medio en que sale el comandante y, turno a turno, las tierras y el maná medios y en cuántas partidas llevas una tierra por turno.
+- **Simular partidas**: tu mazo juega solo 1.000 o 10.000 partidas contra un rival que no hace nada (de 40, 30 o 20 vidas), en segundo plano (un Web Worker) y con barra de progreso. Cada partida: mulligan si la mano tiene menos de 2 o más de 5 tierras (hasta dos, poniendo al fondo las tierras de más o lo más caro); cada turno roba, baja tierra (mejor una que entre enderezada) y lanza lo mejor que pueda pagar: rampa primero, el comandante con su impuesto, las amenazas, el robo y el daño directo; y ataca con todo. Gana al dejar al rival sin vidas, con 21 de daño de comandante o con 10 de veneno. Te dice:
+  - **En qué turno ganas**: la media, la mediana, el turno de tus partidas más rápidas (el 10 %), el porcentaje que gana antes del turno 6, 8 y 10, y una gráfica con el reparto.
+  - **Cómo ganas**: combate, daño de comandante, veneno o daño directo.
+  - **Cómo arranca**: mulligans, dos mulligans, corto de tierras (≤2 en el turno 4), inundado (≥10 tierras vistas en el turno 8), turno medio del comandante y si sale en el turno 4 o antes; y, turno a turno, tierras, maná, si llevas una tierra por turno y si el comandante ya está en juego.
+  - **Qué cartas te hacen ganar**: qué parte del daño hasta ganar hace cada carta.
+  - Es una **aproximación** (`js/sim.js`): de cada carta usa su coste, si es tierra (y si entra girada), el maná que da, la rampa que busca tierras, la fuerza de las criaturas con prisa, doble daño e infectar, lo que roba, el daño directo a los rivales y las fichas que crea (de un permanente, solo lo que hace al entrar). El resto del texto (disparos, mejoras, combos, costes reducidos…) no cuenta, las criaturas de maná no atacan y los dioses cuentan como criaturas. Sirve para comparar versiones de tu mazo, no para predecir una partida real.
 
 ### Contador de vidas (para jugar en persona)
 
@@ -469,7 +474,9 @@ js/combos.js          combos del mazo (cliente de /api/combos)
 js/edhrec.js          datos de EDHREC de cada comandante: sinergia y % de mazos (cliente de /api/edhrec)
 js/trim.js            «Ajustar a 100»: qué cartas quitar y por qué (sin IA)
 js/compare.js         pestaña «Comparar»
-js/goldfish.js        pestaña «Probar mano»: partida en solitario y simulación
+js/goldfish.js        pestaña «Probar mano»: partida en solitario y simulación (traduce las cartas con simCard)
+js/sim.js             motor del simulador de partidas (sin DOM)
+js/simworker.js       Web Worker que corre el simulador sin bloquear la página
 js/collection.js      colección y lista de deseos (datos)
 js/colview.js         pestaña «Colección» y panel «Tu colección» de Analizar
 js/decks.js           «Mis mazos» en el navegador

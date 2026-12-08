@@ -600,6 +600,25 @@ header.top>.row{min-width:0;max-width:100%}
 .gflog{margin:0;padding-left:0;list-style:none;display:grid;gap:3px;font-size:14px;max-height:340px;overflow:auto}
 .gflog li span{display:inline-block;min-width:2.6em}
 .simtab td{font-size:13px}
+/* simulador de partidas */
+.simopts{align-items:center;gap:10px;flex-wrap:wrap}
+.simopts select{background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:5px 8px;margin-left:4px}
+.simprog{display:grid;gap:6px}
+.simbar{height:8px;border-radius:999px;background:var(--raise);overflow:hidden}
+.simbar i{display:block;height:100%;background:var(--accent);transition:width .15s}
+.simkpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:6px}
+.simkpis>div{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--raise)}
+.simkpis span{font-size:12px;color:var(--muted)}
+.simkpis b{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.1}
+.simkpis small{font-size:11px;color:var(--muted)}
+.simh{margin:16px 0 8px;font-size:14px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:120px;padding-top:4px;border-bottom:1px solid var(--line)}
+.hb{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;position:relative}
+.hb i{display:block;background:var(--accent);border-radius:3px 3px 0 0;min-height:1px}
+.hb.none i{background:var(--muted);opacity:.6}
+.hb span{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted);font-family:var(--f-mono)}
+.hist+p{margin-top:20px!important}
+.simnote{margin:14px 0 0}
 
 /* ---------- Mis mazos / Comunidad ---------- */
 .mtabs{margin-bottom:16px}
