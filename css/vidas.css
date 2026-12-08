@@ -16,6 +16,7 @@ html.standalone .lchead{padding-top:calc(env(safe-area-inset-top, 0px) + 14px)}
 .lclay{display:grid;justify-items:center;gap:6px;width:96px;padding:8px 6px;font:inherit;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .lclay[aria-checked="true"]{border-color:var(--accent);color:var(--fg);box-shadow:0 0 0 1px var(--accent)}
 .lclay small{font-size:11px;line-height:1.25;text-align:center}
+.lcwarn{font-size:10px;font-style:normal;color:var(--warn,#e0a94a);text-align:center;line-height:1.2}
 .mini{display:grid;gap:2px;width:44px;aspect-ratio:9/16;padding:3px;border:1.5px solid currentColor;border-radius:7px}
 .mini i{display:grid;place-items:center;border-radius:3px;background:color-mix(in srgb,var(--accent) 28%,transparent)}
 .lclay[aria-checked="true"] .mini i{background:color-mix(in srgb,var(--accent) 60%,transparent)}
@@ -49,17 +50,21 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .tap.up{top:0;align-items:flex-start;padding-top:4cqh}
 .tap.down{bottom:0;align-items:flex-end;padding-bottom:4cqh}
 .tap.pressed{background:rgba(255,255,255,.08)}
-.finfo{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;text-align:center;gap:0}
-.fname{font-weight:600;font-size:min(7cqh,5.5cqw,22px);text-shadow:0 1px 3px rgba(0,0,0,.6);display:grid}
-.fname small{font-weight:400;font-size:.7em;opacity:.8}
-.flife{font-family:var(--f-display);font-size:min(46cqh,30cqw);line-height:1;text-shadow:0 3px 12px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+/* el número y el nombre, en el hueco libre del panel (lo calcula fit(): sin tapar el veneno ni el mapa) */
+.finfo{position:absolute;inset:var(--it,0) var(--ir,0) var(--ib,0) var(--il,0);display:grid;place-content:center;justify-items:center;pointer-events:none;text-align:center;gap:0;container-type:size}
+.finfo>*{max-width:100%}
+.fname{font-weight:600;font-size:clamp(12px,min(9cqh,7cqw),24px);line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.6);display:grid;max-width:100%}
+.fname small{font-weight:400;font-size:.72em;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* tan grande como quepa: a lo alto (dejando sitio al nombre) y a lo ancho según sus cifras (--dg) */
+.flife{font-family:var(--f-display);font-size:min(54cqh,calc(86cqw / (var(--dg,2) * .62)));line-height:1;text-shadow:0 3px 12px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
 .fdelta{position:absolute;top:22%;right:10%;font-family:var(--f-mono);font-size:min(10cqh,7cqw);font-weight:600;opacity:0;transition:opacity .2s;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .fdelta.on{opacity:1}
 .fdead{font-size:min(6cqh,18px);font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:#a03a34;padding:2px 10px;border-radius:6px}
 .face.dead{filter:grayscale(.85) brightness(.7)}
 /* asa de seis puntos para cambiar de sitio */
-.fgrip{position:absolute;left:8px;top:8px;z-index:3;width:min(13cqh,44px);height:min(13cqh,44px);display:grid;place-items:center;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:rgba(255,255,255,.85);cursor:grab;touch-action:none}
+.fgrip{position:absolute;left:8px;top:8px;z-index:3;width:max(32px,min(16cqh,44px));height:max(32px,min(16cqh,44px));display:grid;place-items:center;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:rgba(255,255,255,.85);cursor:grab;touch-action:none}
 .fgrip:active{cursor:grabbing}
+.face.gripr .fgrip{left:auto;right:8px} /* donde no la tape el botón central */
 .lccell.lifted{opacity:.45}
 .lccell.dropto{outline:4px dashed #fff;outline-offset:-6px}
 .lcghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--pc);color:#fff;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.7)}
@@ -85,8 +90,8 @@ body.lcplaying{overflow:hidden;overscroll-behavior:none;touch-action:manipulatio
 .mc2{display:flex;gap:2px;min-width:0;min-height:0}
 .mc2 .mc{flex:1;min-width:0;min-height:0}
 /* veneno e impuesto, abajo a la izquierda */
-.fcount{position:absolute;left:8px;bottom:8px;z-index:3;display:grid;gap:3px;width:calc(var(--mf) * 3.4)}
-.mc.ct{grid-auto-flow:column;justify-content:center;gap:4px;height:calc(var(--mf) * 2.2)}
+.fcount{position:absolute;left:8px;bottom:8px;z-index:3;display:grid;gap:3px;width:calc(var(--cf,var(--mf)) * 3.4)}
+.mc.ct{grid-auto-flow:column;justify-content:center;gap:4px;height:calc(var(--cf,var(--mf)) * 2.2);font-size:var(--cf,var(--mf))}
 .mc.ct small{font-size:.7em;opacity:.85;font-family:var(--f-body, inherit)}
 /* en modo «daño de comandante» el panel se marca con el color de quien hace el daño */
 .face.cmdmode{box-shadow:inset 0 0 0 5px var(--sc)}

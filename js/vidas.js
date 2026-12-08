@@ -78,7 +78,7 @@ function renderSetup() {
   $("#sLayout").innerHTML = LAYOUTS[S.n].map(l => `<button type="button" class="lclay" data-lay="${l.id}" role="radio" aria-checked="${l === cur}" title="${esc(l.label)}">
       <span class="mini" style="grid-template-rows:repeat(${l.rows},1fr);grid-template-columns:repeat(${l.cols},1fr)">${l.cells.map(([r, c, s, rot]) =>
         `<i style="grid-row:${r};grid-column:${c} / span ${s}"><b style="transform:rotate(${rot}deg)">▼</b></i>`).join("")}</span>
-      <small>${esc(l.label)}</small></button>`).join("");
+      <small>${esc(l.label)}</small>${tight(l) ? '<em class="lcwarn">Pequeño en esta pantalla</em>' : ""}</button>`).join("");
   const decks = savedDecks();
   $("#sNames").innerHTML = S.players.slice(0, S.n).map((p, i) => `<div class="lcp" data-i="${i}">
       <button class="lcdot" data-color="${i}" style="background:${esc(p.color)}" title="Cambiar color" aria-label="Cambiar el color de ${esc(p.name)}"></button>
@@ -93,6 +93,12 @@ function renderSetup() {
   $("#sStart").textContent = going ? "Seguir con la partida" : "Empezar";
   $("#sResume").hidden = !going;
   $("#sResume").textContent = going ? "Hay una partida a medias: «Seguir» la retoma con las mismas vidas; para empezar de cero, usa «Reiniciar vidas» en el menú de la mesa." : "";
+}
+// Una forma de mesa en la que algún panel saldría muy estrecho en esta pantalla (p. ej. tres enfrente de tres en
+// un móvil): se avisa al elegirla. Mide con la pantalla en vertical, como se deja el móvil en la mesa.
+function tight(l) {
+  const W = Math.min(innerWidth, innerHeight), H = Math.max(innerWidth, innerHeight);
+  return Math.min(W / l.cols, H / l.rows) < 150;
 }
 // Los mazos guardados en «Mis mazos» (en este navegador), para poner su comandante de un toque.
 function savedDecks() {
@@ -168,8 +174,25 @@ function fit() {
     // panel, los de lado lo ven girado, igual que ven el móvil. Va en la esquina, a un lado del número: puede ocupar
     // hasta ~1/3 del ancho y, si cabe, hasta 6/10 del alto (así las casillas no se quedan diminutas con 5 o 6).
     const bwPer = side ? 1 / ar : ar; // ancho / alto del mapa visto desde el panel
-    let bh = Math.min(fh * 0.6, 150), bw = bh * bwPer;
-    if (bw > fw * 0.36) { bw = fw * 0.36; bh = bw / bwPer; }
+    const mapBox = maxH => { let bh = Math.min(fh * 0.6, 150, maxH), bw = bh * bwPer; if (bw > fw * 0.36) { bw = fw * 0.36; bh = bw / bwPer; } return [bw, bh]; };
+    // Veneno e impuesto: su tamaño va con el alto del panel (no con las casillas del mapa), para que se puedan tocar
+    // (en un panel muy estrecho, algo más pequeños, para que quepan al lado del mapa).
+    const sizes = ([bw]) => { const cf = Math.max(12, Math.min(22, fh * 0.075, (fw - bw - 32) / 3.4)); return [cf, cf * 3.4 + 8, cf * 2.2 * 2 + 3 + 8]; };
+    // El número y el nombre van en el hueco que dejan el veneno, el mapa y el asa, así nunca se montan encima:
+    // - entre las dos columnas (veneno a la izquierda, mapa a la derecha);
+    // - entre el asa (arriba) y ellos (abajo), con el mapa a un tercio del alto como mucho;
+    // - o arriba, desde el borde, apartándose del asa solo a los lados (a los dos, porque el asa puede pasar
+    //   a la otra esquina): en paneles anchos y bajos (los de los lados con 5 o 6) deja el número mucho más grande.
+    // Gana lo que deje el número más grande (como lo calcula el CSS de .flife con dos cifras).
+    const gs = Math.max(32, Math.min(44, fh * 0.16)) + 12;
+    const big = ([t, r, b, l]) => { const w = fw - r - l, h = fh - t - b; return w > 0 && h > 0 ? Math.min(h * 0.54, w * 0.86 / 1.24) : 0; };
+    const boxC = mapBox(Infinity), [, cwC] = sizes(boxC), cols = [0, Math.max(boxC[0] + 16, gs), 0, Math.max(cwC + 8, gs)];
+    const boxR = mapBox(fh * 0.34), [, , chR] = sizes(boxR), bottom = Math.max(boxR[1] + 8, chR) + 8;
+    const rows = [gs, 0, bottom, 0], mid = [0, gs, bottom, gs];
+    const best = [[cols, boxC], [rows, boxR], [mid, boxR]].reduce((a, c) => (big(c[0]) > big(a[0]) ? c : a));
+    const [ins, box] = best, [bw, bh] = box, [cf] = sizes(box);
+    f.style.setProperty("--cf", cf + "px");
+    ["--it", "--ir", "--ib", "--il"].forEach((k, n) => f.style.setProperty(k, ins[n] + "px"));
     const mw = side ? bh : bw, mh = side ? bw : bh, cellMin = Math.min(mw / lay.cols, mh / lay.rows);
     f.style.setProperty("--bw", bw + "px"); f.style.setProperty("--bh", bh + "px");
     f.style.setProperty("--mw", mw + "px"); f.style.setProperty("--mh", mh + "px");
@@ -185,6 +208,31 @@ function fit() {
     f.style.setProperty("--zbw", zw + "px"); f.style.setProperty("--zbh", zh + "px");
     f.style.setProperty("--zmw", zmw + "px"); f.style.setProperty("--zmh", zmh + "px");
     f.style.setProperty("--zf", Math.max(14, Math.min(34, Math.min(zmw / lay.cols, zmh / lay.rows) * 0.4)) + "px");
+  });
+  placeHub(); gripsClear();
+}
+// El botón del menú va en el centro de la pantalla; si ahí tapa un número, un nombre, el mapa o el veneno de alguien
+// (pasa con dos paneles uno al lado del otro), se sube o se baja por la raya entre paneles hasta un sitio libre.
+function placeHub() {
+  const hub = $("#hub"), t = $("#table").getBoundingClientRect();
+  const parts = [...document.querySelectorAll(".flife, .fname, .fmap, .fcount")].map(el => el.getBoundingClientRect());
+  for (const [x, y] of [[50, 50], [50, 8], [50, 92], [8, 50], [92, 50]]) {
+    hub.style.left = x + "%"; hub.style.top = y + "%";
+    const r = hub.getBoundingClientRect(), m = 4;
+    if (r.left < t.left || r.top < t.top || r.right > t.right || r.bottom > t.bottom) continue;
+    if (!parts.some(p => p.right > r.left - m && p.left < r.right + m && p.bottom > r.top - m && p.top < r.bottom + m)) return;
+  }
+  hub.style.left = hub.style.top = "50%"; // si no hay sitio libre, en el centro
+}
+// El asa ⠿ va arriba a la izquierda de cada panel; si ahí la tapa el botón central del menú, pasa a la derecha.
+function gripsClear() {
+  const hub = $("#hub").getBoundingClientRect(), m = 8;
+  document.querySelectorAll(".face").forEach(f => {
+    f.classList.remove("gripr");
+    const g = f.querySelector(".fgrip"); if (!g) return;
+    const r = g.getBoundingClientRect();
+    const hit = r.right > hub.left - m && r.left < hub.right + m && r.bottom > hub.top - m && r.top < hub.bottom + m;
+    f.classList.toggle("gripr", hit);
   });
 }
 addEventListener("resize", () => { if (!$("#table").hidden) fit(); });
@@ -215,9 +263,9 @@ function renderFace(i) {
     <button class="tap down" data-tap="${i}" data-d="-1" aria-label="Quitar ${what} a ${esc(p.name)}"><span aria-hidden="true">−</span></button>
     <div class="finfo">
       ${mi ? `<div class="fname">${mi.title}<small>${esc(p.name)} · ${p.life} vidas${mi.sub ? " · " + mi.sub : ""}</small></div>
-      <div class="flife${mi.lethal ? " lethal" : ""}" aria-live="polite">${mi.value}</div>`
+      <div class="flife${mi.lethal ? " lethal" : ""}" style="--dg:${digits(mi.value)}" aria-live="polite">${mi.value}</div>`
       : `<div class="fname">${esc(p.name)}${p.cmdName ? `<small>${esc(p.cmdName)}</small>` : ""}</div>
-      <div class="flife" aria-live="polite">${p.life}</div>`}
+      <div class="flife" style="--dg:${digits(p.life)}" aria-live="polite">${p.life}</div>`}
       <div class="fdelta" data-delta="${i}"></div>
       ${dead ? '<div class="fdead">Eliminado</div>' : ""}
     </div>
@@ -227,6 +275,8 @@ function renderFace(i) {
     ${zoom[i] ? `<div class="fpick" data-pickclose="${i}"><div class="fpicktitle">¿De quién es el daño? <small>(toca fuera para cerrar)</small></div>${mapHTML(i)}</div>` : ""}`;
 }
 const zoom = {}; // zoom[i]: el mapa del panel de i está abierto en grande
+// Cifras del número grande (mínimo 2): con más cifras, la letra baja para que quepa a lo ancho.
+const digits = v => Math.max(2, String(v).length);
 // Veneno e impuesto de comandante (abajo a la izquierda): al tocarlos, los botones grandes los suman o restan.
 function countersHTML(i) {
   const p = S.players[i];
