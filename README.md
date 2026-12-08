@@ -332,6 +332,21 @@ Opciones de `serve.ps1`:
 
 No abras `index.html` con doble clic: el navegador bloquea los módulos JavaScript fuera de un servidor.
 
+### Test de humo
+
+En cada pull request (y en cada cambio en `main`), GitHub Actions abre `index.html`, `jugar.html` y `vidas.html` en un Chrome sin pantalla (`.github/workflows/humo.yml`). La comprobación **«Las páginas cargan sin errores»** falla si alguna página no arranca: un import que el navegador no sabe resolver (como `import … from "@vercel/analytics"`, que tumbó la web), un error de sintaxis o una excepción al cargar. Si sale en rojo en un PR, **no lo fusiones**: el registro dice qué página y qué error.
+
+No prueba funciones, solo que la web no está rota. Para pasarlo en tu ordenador (necesita Node):
+
+```bash
+cd tests/humo
+npm install
+npx playwright install chromium
+node humo.mjs
+```
+
+La carpeta `tests/` no se publica (`.vercelignore`).
+
 ---
 
 ## La IA

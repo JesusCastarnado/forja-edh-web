@@ -1,0 +1,28 @@
+# Test de humo: en cada PR (y en cada cambio en main) abre index.html, jugar.html y vidas.html en un Chrome sin
+# pantalla y falla si su JavaScript no arranca. Sirve para que no se fusione algo que rompe la web, como el import
+# de '@vercel/analytics' que la tumbó (los .js se cargan tal cual en el navegador, sin empaquetar).
+name: Test de humo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  humo:
+    name: Las páginas cargan sin errores
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests/humo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/humo/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node humo.mjs

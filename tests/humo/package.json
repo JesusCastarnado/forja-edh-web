@@ -1,0 +1,12 @@
+{
+  "name": "forja-edh-test-humo",
+  "private": true,
+  "type": "module",
+  "description": "Test de humo: comprueba que index.html, jugar.html y vidas.html cargan sin errores de JavaScript",
+  "scripts": {
+    "test": "node humo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
