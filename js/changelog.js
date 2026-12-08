@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 77, fecha: "2026-12-08", titulo: "Simula tu mazo contra otros", ir: "#mano",
+    texto: "El simulador de «Probar mano» ya juega contra rivales: añade de 1 a 3 (de «Mis mazos», el mazo medio de EDHREC de un comandante o uno aleatorio) y simula hasta 10.000 partidas todos contra todos. Te dice qué porcentaje gana cada mazo, en qué ronda, su puesto medio, cómo gana y quién elimina a quién. Hay combate con bloqueos y habilidades (vuela, arrollar, toque mortal…), eliminación y barridos. Sigue siendo una aproximación para comparar mazos." },
   { id: 76, fecha: "2026-12-08", titulo: "Simula 10.000 partidas de tu mazo", ir: "#mano",
     texto: "En «Probar mano», el simulador juega tu mazo solo hasta 10.000 veces contra un rival que no hace nada y te dice en qué turno ganas (media, mediana y una gráfica), cómo (combate, comandante, veneno o daño directo), cómo arranca (mulligans, corto de tierras, inundado, cuándo sale el comandante) y qué cartas hacen el trabajo. Es una aproximación para comparar versiones de tu mazo; pronto, también contra otros mazos." },
   { id: 75, fecha: "2026-12-08", titulo: "Contador de vidas: nada se tapa", ir: "vidas.html",

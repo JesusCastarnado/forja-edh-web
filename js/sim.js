@@ -158,3 +158,197 @@ export function simulateSolo(C, cmds, opts = {}, onProgress = null) {
     top: [...dmg].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([n, d]) => ({ n, share: d / totalDmg, perGame: d / o.games })),
   };
 }
+
+/* ==================== contra rivales (2 a 4 mazos) ==================== */
+// Cada mazo juega como en solitario (mulligan, tierra, rampa, comandante, amenazas, robo) y además:
+// - ataca al rival con menos vidas; cada criatura ataca si no va a morir contra el mejor bloqueador de ese rival,
+//   si es evasiva o si no tiene quién la bloquee (las demás se quedan para defender);
+// - el que defiende bloquea donde le sale bien (sobrevive o mata a la atacante) y se sacrifica criaturas solo si
+//   el ataque sería letal. Cuentan vuela, alcance, amenaza, arrollar, toque mortal, vínculo vital, vigilancia,
+//   indestructible y doble daño;
+// - la eliminación quita la mayor amenaza enemiga; el barrido se lanza si los rivales tienen mucha más fuerza
+//   en la mesa; el daño directo va al rival con menos vidas (o a todos, si la carta lo dice);
+// - los comandantes que mueren vuelven a la zona de mando (y el impuesto sube al relanzarlos).
+// Se elimina a un jugador a 0 vidas, con 10 de veneno o con 21 de daño de un mismo comandante. Gana el último
+// que queda; si en o.maxRounds rondas quedan varios, es un empate. Los contrarrestos no se simulan.
+const threat = x => x.pow * (x.ds ? 2 : 1) + (x.cmd != null ? 3 : 0) + (x.fly ? 1 : 0) + (x.dt ? 1 : 0);
+const canBlock = (b, a) => !a.menace && (!a.fly || b.fly || b.reach);
+const hitOf = x => x.pow * (x.ds ? 2 : 1);
+const kills = (src, dst) => !dst.indes && (src.dt && hitOf(src) > 0 || hitOf(src) >= dst.tou);
+const mkCreature = (c, extra = {}) => ({ n: c.n, pow: c.pow, tou: c.tou || 1, ds: c.ds, infect: c.infect, fly: c.fly, reach: c.reach, trample: c.trample,
+  dt: c.dt, ll: c.ll, vig: c.vig, menace: c.menace, indes: c.indes, sick: !c.haste, tapped: false, cmd: null, ...extra });
+const mkToken = (c) => ({ n: c.n, pow: c.tok.pow, tou: c.tok.tou || 1, ds: false, infect: false, fly: !!c.tok.fly, reach: false, trample: false,
+  dt: false, ll: false, vig: false, menace: false, indes: false, sick: !c.tok.haste, tapped: false, cmd: null });
+
+function playMulti(players, o) {
+  const N = players.length;
+  const S = players.map((p, idx) => {
+    const C = p.cards, { lib, hand, mulls } = openingHand(C.map((_, i) => i), C);
+    return { idx, C, lib, hand, mulls, cmds: p.cmds.map(c => ({ c, casts: 0, out: false })), lands: 0, tappedLands: 0, rocks: 0, dorks: [], crs: [],
+      life: o.life, poison: 0, cmdFrom: new Array(N * 2).fill(0), alive: true, place: 0, outRound: 0, killer: -1, how: "", lands4: 0 };
+  });
+  let aliveN = N, nextPlace = N, endRound = 0, lastHow = "";
+  const elim = (v, killer, how, round) => {
+    if (!v.alive) return;
+    v.alive = false; v.place = nextPlace--; v.outRound = round; v.killer = killer; v.how = how; aliveN--; lastHow = how;
+    if (aliveN === 1) endRound = round;
+  };
+  const check = (v, killer, how, round) => {
+    if (!v.alive) return;
+    if (v.poison >= 10) elim(v, killer, "veneno", round);
+    else if (v.cmdFrom.some(d => d >= 21)) elim(v, killer, "comandante", round);
+    else if (v.life <= 0) elim(v, killer, how, round);
+  };
+  const die = (owner, x) => { const k = owner.crs.indexOf(x); if (k >= 0) owner.crs.splice(k, 1); if (x.cmd != null) owner.cmds[x.cmd].out = false; };
+  const first = Math.floor(Math.random() * N);
+
+  function turn(P, round) {
+    const C = P.C, lib = P.lib, hand = P.hand, opps = () => S.filter(x => x.alive && x !== P);
+    const drawN = n => { for (let k = 0; k < n && lib.length; k++) hand.push(lib.shift()); };
+    P.lands += P.tappedLands; P.tappedLands = 0;
+    P.dorks.forEach(d => { d.sick = false; }); P.crs.forEach(x => { x.sick = false; x.tapped = false; });
+    if (round > 1 || o.drawFirst) drawN(1);
+    let li = hand.findIndex(i => C[i].land && !C[i].tapped); if (li < 0) li = hand.findIndex(i => C[i].land);
+    if (li >= 0) { const c = C[hand.splice(li, 1)[0]]; if (c.tapped) P.tappedLands++; else P.lands++; }
+    if (round === 4) P.lands4 = P.lands + P.tappedLands;
+    let avail = P.lands + P.rocks + P.dorks.reduce((n, d) => n + (d.sick ? 0 : d.mana), 0);
+    const bestEnemy = () => { let best = null, bt = -1, owner = null; for (const v of opps()) for (const x of v.crs) { const t = threat(x); if (t > bt) { bt = t; best = x; owner = v; } } return best ? { x: best, owner, t: bt } : null; };
+    const power = v => v.crs.reduce((n, x) => n + hitOf(x), 0);
+    function enter(c, cmdIdx) {
+      if (c.mana > 0) { if (c.dork) P.dorks.push({ mana: c.mana, sick: true }); else { P.rocks += c.mana; avail += c.mana; } }
+      if (c.ls) {
+        for (let n = 0; n < c.ls.bf; n++) { const k = lib.findIndex(x => C[x].land && (!c.ls.basic || C[x].basic)); if (k >= 0) { lib.splice(k, 1); if (c.ls.tapped) P.tappedLands++; else { P.lands++; avail++; } } }
+        for (let n = 0; n < c.ls.hand; n++) { const k = lib.findIndex(x => C[x].land && (!c.ls.basic || C[x].basic)); if (k >= 0) hand.push(lib.splice(k, 1)[0]); }
+        shuffle(lib);
+      }
+      if (c.cr && c.pow > 0 && !c.dork) P.crs.push(mkCreature(c, { cmd: cmdIdx }));
+      else if (c.cr && cmdIdx != null && !c.dork) P.crs.push(mkCreature(c, { cmd: cmdIdx })); // un comandante 0/x también está en la mesa
+      if (c.tok) for (let k = 0; k < c.tok.n; k++) P.crs.push(mkToken(c));
+      if (c.draw) drawN(c.draw);
+      if (c.rem) { const e = bestEnemy(); if (e) die(e.owner, e.x); }
+      if (c.wipe) for (const v of S) if (v.alive) for (const x of v.crs.slice()) if (!x.indes) die(v, x);
+      if (c.burn) {
+        const os = opps();
+        if (c.burnEach) os.forEach(v => { v.life -= c.burn; });
+        else if (os.length) { const v = os.reduce((a, b) => (b.life < a.life ? b : a)); v.life -= c.burn; }
+        os.forEach(v => check(v, P.idx, "directo", round));
+      }
+    }
+    for (;;) {
+      let best = null, bestScore = -1;
+      const consider = (cost, score, act) => { if (score >= 0 && cost <= avail && score > bestScore) { best = { cost, act }; bestScore = score; } };
+      const e = bestEnemy(), myPow = power(P), enemyPow = opps().reduce((n, v) => n + power(v), 0);
+      const minLife = opps().reduce((m, v) => Math.min(m, v.life), Infinity);
+      hand.forEach((i, j) => {
+        const c = C[i]; if (c.land) return;
+        let s;
+        if (c.wipe) s = enemyPow >= 8 && enemyPow >= 2 * myPow + 3 ? 150 : -1; // no barrer si te perjudica más a ti
+        else if (isRamp(c)) s = round <= 6 ? 100 - c.cmc : 30;
+        else if (c.burn && (c.burnEach ? c.burn >= minLife : c.burn >= minLife)) s = 200;
+        else if (c.rem && !c.cr) s = e && e.t >= 3 ? 80 + e.t : -1; // guardar la eliminación para algo que lo merezca
+        else if (dmgOf(c)) s = 50 + dmgOf(c) * 4 + c.cmc + (c.rem && e ? 10 : 0);
+        else if (c.draw) s = hand.length <= 3 ? 70 : 40 + c.draw;
+        else if (c.burn) s = 35 + c.burn * (c.burnEach ? opps().length : 1);
+        else if (c.rem) s = e ? 40 : 10;
+        else s = 10 + c.cmc;
+        consider(c.cmc, s, () => enter(C[hand.splice(j, 1)[0]], null));
+      });
+      P.cmds.forEach((x, k) => { if (!x.out) consider(x.c.cmc + 2 * x.casts, 90 + dmgOf(x.c) * 4, () => { x.casts++; x.out = true; enter(x.c, k); }); });
+      if (!best) break;
+      avail -= best.cost; best.act();
+      if (aliveN <= 1) return;
+    }
+    // Combate
+    const os = opps(); if (!os.length) return;
+    // A quién se ataca: a quien más daño se le puede meter (el que tiene menos con qué bloquear a mis criaturas),
+    // con prioridad a quien se puede eliminar este turno y un poco más a quien más amenaza.
+    const ready = P.crs.filter(a => !a.sick && a.pow > 0);
+    const scoreOf = v => {
+      const bl = v.crs.filter(b => !b.tapped);
+      const through = ready.reduce((n, a) => n + (bl.some(b => canBlock(b, a) && kills(b, a)) ? 0 : bl.some(b => canBlock(b, a)) ? hitOf(a) / 2 : hitOf(a)), 0);
+      return (through >= v.life ? 1000 : 0) + through + power(v) * 0.5 - v.life * 0.05;
+    };
+    const T = os.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a));
+    const blockers = T.crs.filter(b => !b.tapped);
+    const atk = P.crs.filter(a => {
+      if (a.sick || a.pow <= 0) return false;
+      const able = blockers.filter(b => canBlock(b, a));
+      return !able.length || !able.some(b => kills(b, a));
+    });
+    if (!atk.length) return;
+    atk.forEach(a => { if (!a.vig) a.tapped = true; });
+    // Bloqueos del defensor
+    const used = new Set(), block = new Map();
+    for (const a of atk.slice().sort((x, y) => hitOf(y) - hitOf(x))) {
+      const able = blockers.filter(b => !used.has(b) && canBlock(b, a));
+      const good = able.filter(b => !kills(a, b)).sort((x, y) => (kills(y, a) - kills(x, a)) || (x.pow - y.pow))[0];
+      if (good) { block.set(a, good); used.add(good); }
+    }
+    const through = () => atk.filter(a => !block.has(a)).reduce((s, a) => { const h = hitOf(a); return a.infect ? { l: s.l, p: s.p + h } : { l: s.l + h, p: s.p }; }, { l: 0, p: 0 });
+    let t = through();
+    if (t.l >= T.life || T.poison + t.p >= 10) { // letal: se sacrifican bloqueadores, de los más pequeños a los más grandes
+      for (const a of atk.filter(x => !block.has(x)).sort((x, y) => hitOf(y) - hitOf(x))) {
+        const b = blockers.filter(x => !used.has(x) && canBlock(x, a)).sort((x, y) => threat(x) - threat(y))[0];
+        if (b) { block.set(a, b); used.add(b); t = through(); if (t.l < T.life && T.poison + t.p < 10) break; }
+      }
+    }
+    const deadA = [], deadB = [];
+    for (const a of atk) {
+      const h = hitOf(a), b = block.get(a);
+      let toPlayer = h;
+      if (b) {
+        if (kills(a, b)) deadB.push(b);
+        if (kills(b, a)) deadA.push(a);
+        toPlayer = a.trample ? Math.max(0, h - (a.dt ? 1 : b.tou)) : 0;
+      }
+      if (toPlayer > 0) {
+        if (a.infect) T.poison += toPlayer; else { T.life -= toPlayer; if (a.cmd != null) T.cmdFrom[P.idx * 2 + a.cmd] += toPlayer; }
+      }
+      if (a.ll) P.life += h;
+    }
+    deadA.forEach(x => die(P, x)); deadB.forEach(x => die(T, x));
+    check(T, P.idx, "combate", round);
+  }
+
+  for (let round = 1; round <= o.maxRounds && aliveN > 1; round++)
+    for (let k = 0; k < N && aliveN > 1; k++) { const P = S[(first + k) % N]; if (P.alive) turn(P, round); }
+  const winner = aliveN === 1 ? S.find(x => x.alive) : null;
+  if (winner) winner.place = 1;
+  return { S, winner, endRound: winner ? endRound : o.maxRounds, how: winner ? lastHow : "", first };
+}
+
+// Muchas partidas entre 2 y 4 mazos (el primero, el tuyo). onProgress(hechas) cada cierto número.
+export function simulateMulti(players, opts = {}, onProgress = null) {
+  const o = { games: 1000, maxRounds: 25, life: 40, drawFirst: true, ...opts };
+  const N = players.length, R = o.maxRounds;
+  const st = players.map(() => ({ wins: 0, winAt: new Array(R + 1).fill(0), how: { combate: 0, comandante: 0, veneno: 0, directo: 0 },
+    placeSum: 0, outSum: 0, outN: 0, killedBy: new Array(N).fill(0), kills: 0, mull: 0, screw: 0, firstWins: 0, firstN: 0 }));
+  const lenAt = new Array(R + 1).fill(0);
+  let draws = 0;
+  const step = Math.max(50, Math.floor(o.games / 50));
+  for (let g = 0; g < o.games; g++) {
+    const r = playMulti(players, o);
+    lenAt[Math.min(r.endRound, R)]++;
+    if (!r.winner) draws++;
+    r.S.forEach((p, i) => {
+      const s = st[i];
+      if (p.mulls) s.mull++; if (p.lands4 && p.lands4 <= 2) s.screw++;
+      if (r.first === i) { s.firstN++; if (r.winner === p) s.firstWins++; }
+      if (r.winner === p) { s.wins++; s.winAt[r.endRound]++; if (r.how) s.how[r.how]++; }
+      s.placeSum += r.winner ? p.place : (N + 1) / 2; // en un empate, puesto medio para los que quedan
+      if (!p.alive) { s.outSum += p.outRound; s.outN++; if (p.killer >= 0 && p.killer !== i) { s.killedBy[p.killer]++; st[p.killer].kills++; } }
+    });
+    if (onProgress && (g + 1) % step === 0) onProgress(g + 1);
+  }
+  const med = arr => { const n = arr.reduce((a, b) => a + b, 0); if (!n) return null; let s = 0; for (let t = 1; t < arr.length; t++) { s += arr[t]; if (s >= n / 2) return t; } return null; };
+  return {
+    games: o.games, maxRounds: R, life: o.life, draws, lenAt, lenMedian: med(lenAt),
+    players: st.map(s => ({
+      wins: s.wins, winPct: s.wins / o.games, winAt: s.winAt,
+      winMean: s.wins ? s.winAt.reduce((a, n, t) => a + n * t, 0) / s.wins : null, winMedian: med(s.winAt),
+      how: s.how, place: s.placeSum / o.games, outMean: s.outN ? s.outSum / s.outN : null, outPct: s.outN / o.games,
+      killedBy: s.killedBy, kills: s.kills, mull: s.mull / o.games, screw: s.screw / o.games,
+      firstWinPct: s.firstN ? s.firstWins / s.firstN : null,
+    })),
+  };
+}
