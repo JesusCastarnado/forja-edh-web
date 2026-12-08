@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 78, fecha: "2026-12-08", titulo: "El simulador conoce tus combos", ir: "#mano",
+    texto: "El simulador de partidas busca en Commander Spellbook los combos que ganan la partida de tu mazo y de cada rival. Cuando un mazo junta todas las piezas (y tiene maná para bajarlas), gana; los tutores van a por la pieza que falta. En los resultados verás cuántas victorias son por combo y con qué combos ganas." },
   { id: 77, fecha: "2026-12-08", titulo: "Simula tu mazo contra otros", ir: "#mano",
     texto: "El simulador de «Probar mano» ya juega contra rivales: añade de 1 a 3 (de «Mis mazos», el mazo medio de EDHREC de un comandante o uno aleatorio) y simula hasta 10.000 partidas todos contra todos. Te dice qué porcentaje gana cada mazo, en qué ronda, su puesto medio, cómo gana y quién elimina a quién. Hay combate con bloqueos y habilidades (vuela, arrollar, toque mortal…), eliminación y barridos. Sigue siendo una aproximación para comparar mazos." },
   { id: 76, fecha: "2026-12-08", titulo: "Simula 10.000 partidas de tu mazo", ir: "#mano",

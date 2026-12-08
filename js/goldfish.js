@@ -4,6 +4,14 @@ import * as A from "./analysis.js";
 import * as SF from "./scryfall.js";
 import * as Decks from "./decks.js";
 import { slugOf } from "./edhrec.js";
+import { findCombos } from "./combos.js";
+
+// Combos que ganan la partida (Commander Spellbook): listas de nombres de cartas para el simulador.
+// Si no se puede consultar, null (se simula sin combos y se avisa).
+const WINS = /win the game|lose the game|infinite (damage|life ?loss|combat damage|mill)/i;
+const winCombos = d => findCombos(d)
+  .then(r => r.included.filter(v => v.produces.some(p => WINS.test(p))).map(v => v.cards.map(c => c.name)))
+  .catch(() => null);
 
 const $ = s => document.querySelector(s);
 let H = null; // utilidades de app.js: esc, toast, getDeck
@@ -73,6 +81,7 @@ export function simCard(c) {
     draw: dr ? numOf(dr[1]) : 0, burn, burnEach,
     // Quitar una criatura (destruir, exiliar, devolver, hacer daño…) y barrer la mesa, según las etiquetas de la web.
     rem: !land && !!(fl & A.F.REM) && !(fl & A.F.WIPE), wipe: !land && !!(fl & A.F.WIPE),
+    tutor: !land && !!(fl & A.F.TUTOR), // busca una carta en la biblioteca: trae la pieza que falte de un combo
     tok: tk ? { n: numOf(tk[1]), pow: +tk[2], tou: Math.max(1, +tk[3]), haste: /haste/i.test(tk[0]), fly: /flying/i.test(tk[0]) } : null,
   };
 }
@@ -251,7 +260,9 @@ async function simDeckOf(name, cmdNames, entries) {
   for (const [n, q] of entries) { const c = SF.cached(n); if (!c) { missing.push(n); continue; } const s = simCard(c); for (let k = 0; k < q; k++) cards.push(s); }
   const cmds = cmdNames.map(n => SF.cached(n)).filter(Boolean).map(simCard);
   if (cards.length < 40) throw new Error(`no se han encontrado las cartas del mazo «${name}»`);
-  return { name, cards, cmds, missing: missing.length };
+  const names = n => ({ name: (SF.cached(n) || {}).name || n });
+  const combos = await winCombos({ cmds: cmdNames.map(names), cards: new Map(entries.map(([n]) => [n, { c: names(n) }])) });
+  return { name, cards, cmds, missing: missing.length, combos };
 }
 async function edhrecDeck(cmd) {
   const r = await fetch(`/api/edhrec?c=${encodeURIComponent(slugOf(cmd))}&medio=1`).catch(() => null);
@@ -280,12 +291,13 @@ async function runSim(d, opts) {
   running = true; $("#gfSim").disabled = true;
   // Con rivales: primero se cargan sus mazos.
   let players = null;
+  out.innerHTML = `<div class="status"><span class="spin"></span><span>${rivals.length ? "Cargando los mazos rivales y sus combos…" : "Buscando tus combos en Commander Spellbook…"}</span></div>`;
+  const myCombos = await winCombos(d);
   if (rivals.length) {
-    out.innerHTML = '<div class="status"><span class="spin"></span><span>Cargando los mazos rivales…</span></div>';
     try {
       const rs = await Promise.all(rivals.map(loadRival));
       const myName = d.cmds.map(c => c.name).join(" + ") || "Tu mazo";
-      players = [{ name: `${myName} (tú)`, cards, cmds }, ...rs];
+      players = [{ name: `${myName} (tú)`, cards, cmds, combos: myCombos }, ...rs];
     } catch (err) { running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo cargar un rival: ${H.esc(err.message || err)}.</p>`; return; }
   }
   out.innerHTML = `<div class="simprog"><div class="simbar"><i style="width:0%"></i></div><span class="muted small" id="simProgTxt">Simulando 0 de ${opts.games.toLocaleString("es-ES")} partidas…</span></div>`;
@@ -294,9 +306,10 @@ async function runSim(d, opts) {
     if (bar) bar.style.width = (done / opts.games * 100).toFixed(1) + "%";
     if (txt) txt.textContent = `Simulando ${done.toLocaleString("es-ES")} de ${opts.games.toLocaleString("es-ES")} partidas…`;
   };
-  const done = r => { running = false; $("#gfSim").disabled = false; if (players) paintMulti(r, players); else paintSim(r, d); };
+  const done = r => { running = false; $("#gfSim").disabled = false; if (players) paintMulti(r, players); else paintSim(r, d, myCombos); };
   const fail = msg => { running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo simular: ${H.esc(msg)}</p>`; };
-  const strip = p => ({ cards: p.cards, cmds: p.cmds }); // al Worker, solo lo que necesita el motor
+  const strip = p => ({ cards: p.cards, cmds: p.cmds, combos: p.combos || [] }); // al Worker, solo lo que necesita el motor
+  opts = { ...opts, combos: myCombos || [] };
   try {
     if (!worker) worker = new Worker(new URL("./simworker.js", import.meta.url), { type: "module" });
     worker.onmessage = e => { const m = e.data || {}; if (m.progress) progress(m.progress); else if (m.result) done(m.result); else if (m.error) fail(m.error); };
@@ -327,6 +340,7 @@ function paintMulti(r, players) {
       ${P.map((p, i) => `<tr${i === 0 ? ' class="me"' : ""}><th>${e(players[i].name)}${players[i].missing ? ` <span class="muted small" title="Cartas que no se han encontrado en Scryfall">(${players[i].missing} sin encontrar)</span>` : ""}</th>
         <td><b>${pc(p.wins, G)}</b></td><td>${dec(p.winMean)}</td><td>${dec(p.place)}</td><td>${pc(Math.round(p.outPct * G), G)} (${dec(p.outMean)})</td><td>${howTop(p)}</td><td>${p.firstWinPct == null ? "–" : Math.round(p.firstWinPct * 100) + " %"}</td></tr>`).join("")}
     </tbody></table></div>
+    ${P.some((p, i) => players[i].combos == null || players[i].combos.length) ? `<h4 class="simh">Combos</h4>${P.map((p, i) => (players[i].combos == null || players[i].combos.length) ? `<p class="simsub"><b>${i === 0 ? "Tú" : "Rival " + i}</b> · ${e(players[i].name)}</p>${comboBlock(players[i].combos, p.comboWins, G, "este mazo juega")}` : "").join("")}` : ""}
     <h4 class="simh">Quién elimina a quién</h4>
     <div class="tablewrap"><table class="cmptab simtab"><thead><tr><th>Eliminado ↓ · por →</th>${players.map((p, i) => `<th>${i === 0 ? "Tú" : "Rival " + i}</th>`).join("")}</tr></thead><tbody>
       ${P.map((p, i) => `<tr><th>${i === 0 ? "Tú" : "Rival " + i}</th>${p.killedBy.map((n, j) => `<td>${i === j ? "—" : pc(n, G)}</td>`).join("")}</tr>`).join("")}
@@ -335,12 +349,23 @@ function paintMulti(r, players) {
     <h4 class="simh">Cuánto dura la partida</h4>
     <div class="hist" role="img" aria-label="Reparto de la ronda en que termina la partida">${bars}</div>
     <p class="muted small" style="margin:4px 0 0">Ronda en que queda un solo jugador (mediana: ${r.lenMedian ? "ronda " + r.lenMedian : "–"}). Una ronda es un turno de cada jugador.</p>
-    <p class="muted small simnote">${G.toLocaleString("es-ES")} partidas de ${N} mazos, de ${r.life} vidas, sorteando quién empieza en cada una. Cada mazo juega como en solitario y además ataca a quien más daño puede meter, bloquea cuando le sale bien (o si el golpe sería letal), usa la eliminación en la mayor amenaza y barre la mesa si va muy por detrás. Cuentan vuela, alcance, amenaza, arrollar, toque mortal, vínculo vital, vigilancia, indestructible y doble daño. No se simulan los contrarrestos, los disparos, los combos ni el resto del texto de las cartas, ni la política de mesa. Es una aproximación para comparar mazos, no una predicción.</p>`;
+    <p class="muted small simnote">${G.toLocaleString("es-ES")} partidas de ${N} mazos, de ${r.life} vidas, sorteando quién empieza en cada una. Cada mazo juega como en solitario y además ataca a quien más daño puede meter, bloquea cuando le sale bien (o si el golpe sería letal), usa la eliminación en la mayor amenaza y barre la mesa si va muy por detrás. Cuentan vuela, alcance, amenaza, arrollar, toque mortal, vínculo vital, vigilancia, indestructible y doble daño. Los combos que ganan la partida salen de Commander Spellbook y, al juntarlos (con maná para bajar lo que falte), eliminan a todos; nadie los contrarresta. No se simulan los contrarrestos, los disparos ni el resto del texto de las cartas, ni la política de mesa. Es una aproximación para comparar mazos, no una predicción.</p>`;
 }
 const pc = (x, n) => (n ? Math.round(x / n * 100) : 0) + " %";
 const dec = x => (x == null ? "–" : x.toFixed(1).replace(".", ","));
-const HOW = { combate: "Combate", comandante: "Daño de comandante", veneno: "Veneno", directo: "Daño directo" };
-function paintSim(r, d) {
+const HOW = { combate: "Combate", comandante: "Daño de comandante", veneno: "Veneno", directo: "Daño directo", combo: "Combo" };
+// Los combos con los que gana un mazo (o, si no le ha salido ninguno, cuántos tiene).
+function comboBlock(list, wins, total, who) {
+  const e = H.esc;
+  if (list == null) return `<p class="muted small">No se ha podido consultar Commander Spellbook: ${who} sin combos.</p>`;
+  if (!list.length) return "";
+  const used = (wins || []).filter(x => x.n);
+  if (!used.length) return `<p class="muted small">${list.length === 1 ? "Tiene 1 combo que gana" : `Tiene ${list.length} combos que ganan`}, pero no ha llegado a juntarlo en ninguna partida.</p>`;
+  return `<div class="tablewrap"><table class="cmptab simtab"><thead><tr><th>Combo</th><th>Partidas que gana con él</th></tr></thead><tbody>
+    ${used.slice(0, 8).map(x => `<tr><td>${list[x.k].map(n => `<span class="cn" data-name="${e(n)}">${e(n)}</span>`).join(" + ")}</td><td>${pc(x.n, total)}</td></tr>`).join("")}
+  </tbody></table></div>${list.length > used.length ? `<p class="muted small" style="margin:4px 0 0">${list.length - used.length} combo${list.length - used.length === 1 ? "" : "s"} más que no ha llegado a juntar.</p>` : ""}`;
+}
+function paintSim(r, d, combos) {
   const e = H.esc, G = r.games, cmdName = d.cmds.map(c => c.name).join(" / ");
   const maxBar = Math.max(1, ...r.winAt.slice(1), r.noWin);
   const bars = r.winAt.slice(1).map((n, i) => `<div class="hb" title="Turno ${i + 1}: ${pc(n, G)} de las partidas"><i style="height:${(n / maxBar * 100).toFixed(1)}%"></i><span>${i + 1}</span></div>`).join("")
@@ -357,6 +382,7 @@ function paintSim(r, d) {
     <div class="hist" role="img" aria-label="Reparto del turno en que ganas">${bars}</div>
     <p class="muted small" style="margin:4px 0 0">Cada barra es un turno; «—», las partidas que no ganas en ${r.maxTurns} turnos.</p>
     ${hows.length ? `<h4 class="simh">Cómo ganas</h4><div class="kv">${hows.map(([k, n]) => `<div><span>${HOW[k]}</span><b>${pc(n, r.wins)}</b></div>`).join("")}</div>` : ""}
+    ${combos !== undefined && (combos == null || combos.length) ? `<h4 class="simh">Combos que te hacen ganar</h4>${comboBlock(combos, r.comboWins, G, "se simula")}` : ""}
     <h4 class="simh">Cómo arranca</h4>
     <div class="kv">
       <div><span>Mulligan</span><b>${pc(r.mull1, G)}</b></div>
@@ -370,7 +396,7 @@ function paintSim(r, d) {
     </tbody></table>
     ${r.top.length ? `<h4 class="simh">Qué cartas te hacen ganar</h4><table class="cmptab simtab"><thead><tr><th>Carta</th><th>Del daño hasta ganar</th><th>Por partida</th></tr></thead><tbody>
       ${r.top.map(x => `<tr><td><span class="cn" data-name="${e(x.n)}">${e(x.n)}</span></td><td>${Math.round(x.share * 100)} %</td><td>${dec(x.perGame)}</td></tr>`).join("")}</tbody></table>` : ""}
-    <p class="muted small simnote">${G.toLocaleString("es-ES")} partidas contra un rival de ${r.life} vidas que no hace nada (ni bloquea ni quita cosas).${cmdName ? ` Comandante: ${e(cmdName)}.` : ""} Es una aproximación: cuenta el maná, la fuerza de las criaturas (con prisa, doble daño e infectar), el robo, el daño directo y las fichas que crean las cartas, pero no el resto de su texto (disparos, mejoras, combos, costes reducidos…; los dioses cuentan como criaturas), y juega de forma voraz. Sirve para comparar versiones de tu mazo, no para predecir una partida real.</p>`;
+    <p class="muted small simnote">${G.toLocaleString("es-ES")} partidas contra un rival de ${r.life} vidas que no hace nada (ni bloquea ni quita cosas).${cmdName ? ` Comandante: ${e(cmdName)}.` : ""} Es una aproximación: cuenta el maná, la fuerza de las criaturas (con prisa, doble daño e infectar), el robo, el daño directo y las fichas que crean las cartas, pero no el resto de su texto (disparos, mejoras, costes reducidos…; los dioses cuentan como criaturas), y juega de forma voraz. Los combos que ganan la partida salen de Commander Spellbook: en cuanto tiene todas las piezas y maná para las que le faltan por bajar, gana (los tutores buscan la pieza que falta). Sirve para comparar versiones de tu mazo, no para predecir una partida real.</p>`;
 }
 
 /* ---------- arranque ---------- */
