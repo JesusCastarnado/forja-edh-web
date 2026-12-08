@@ -4,6 +4,19 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Método no permitido" });
   const slug = String((req.query && req.query.c) || "");
   if (!/^[a-z0-9-]{1,160}$/.test(slug)) return res.status(400).json({ error: "Comandante no válido" });
+  // ?medio=1: el «mazo medio» del comandante (para el simulador de partidas): { commander: [...], cards: [[nombre, cantidad], …] }
+  if (req.query && req.query.medio) {
+    try {
+      const r = await fetch(`https://json.edhrec.com/pages/average-decks/${slug}.json`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+      if (!r.ok) return res.status(404).json({ error: "EDHREC no tiene mazo medio de este comandante" });
+      const j = await r.json(), d = j.deck || {};
+      res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=3600");
+      const cards = Object.values(d.cards || {}).flat().filter(x => Array.isArray(x) && typeof x[0] === "string").map(([n, q]) => [n, +q || 1]);
+      return res.status(200).json({ commander: Array.isArray(d.commander) ? d.commander : [], cards });
+    } catch {
+      return res.status(502).json({ error: "No se pudo conectar con EDHREC" });
+    }
+  }
   try {
     const r = await fetch(`https://json.edhrec.com/pages/commanders/${slug}.json`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
     if (!r.ok) return res.status(404).json({ error: "EDHREC no tiene datos de este comandante" });
