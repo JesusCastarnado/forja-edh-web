@@ -3,6 +3,7 @@
 Constructor y analizador de mazos de **Magic: The Gathering** para el formato **Commander (EDH)**.
 
 - **Web publicada:** https://forjaedh.com
+  - La dirección antigua (forja-edh-web.vercel.app) lleva a la nueva, a la misma página y pestaña (`#mazos`, `jugar.html#sala=…`). Lo hace `js/dominio.js` en el navegador, porque lo que va detrás de `#` no llega al servidor. Además se lleva lo guardado en el navegador: mazos, colección, contador de vidas y ajustes. `migrar.html` lo junta con lo que ya hubiera en forjaedh.com: por mazo y por carta gana el cambio más reciente, y del resto se queda lo que hubiera. No viajan la sesión (hay que volver a entrar; con cuenta, la nube lo trae todo) ni las partidas online guardadas. `migrar.html` solo acepta datos que vengan de la dirección antigua.
 - **Cartas, imágenes, precios (en $ o en €) y novedades:** en directo desde [Scryfall](https://scryfall.com).
 - **Combos:** con los datos gratuitos de [Commander Spellbook](https://commanderspellbook.com).
 - **Sinergia con el comandante:** con los datos públicos de [EDHREC](https://edhrec.com) de cada comandante.

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Forja EDH</title>
+<meta name="theme-color" content="#0f1714">
+<style>
+  html,body{margin:0;height:100%;background:#0f1714;color:#e9e4d8;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
+  b{color:#c9a24d;font-weight:600}
+</style>
+</head>
+<body>
+<p id="msg">Trayendo tus mazos a <b>forjaedh.com</b>…</p>
+<script>
+// Llegada desde la dirección antigua (js/dominio.js): junta lo que había guardado allí con lo de aquí y va a la
+// página que se había pedido. Solo se acepta si viene de verdad de forja-edh-web.vercel.app (así un enlace de otro
+// sitio no puede meter nada en tu navegador). Al juntar no se pierde nada de aquí:
+// - mazos: por mazo, gana la versión cambiada más tarde; los borrados, también;
+// - colección: por carta, gana el cambio más reciente;
+// - lo demás (ajustes, contador de vidas…): solo si aquí no había nada.
+(function () {
+  var OLD = "https://forja-edh-web.vercel.app";
+  var p = new URLSearchParams(location.hash.slice(1)), ir = p.get("ir") || "/", d = p.get("d");
+  try { var u = new URL(ir, location.origin); ir = u.origin === location.origin ? u.pathname + u.search + u.hash : "/"; } catch (e) { ir = "/"; } // solo una página de esta web
+  var done = function () { location.replace(ir); };
+  if (!d || (document.referrer || "").indexOf(OLD + "/") !== 0 || !window.DecompressionStream) { done(); return; }
+  try {
+    var bin = atob(d.replace(/-/g, "+").replace(/_/g, "/")), b = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text().then(function (txt) {
+      var got = JSON.parse(txt).data || {};
+      var J = function (s, def) { try { var v = JSON.parse(s); return v == null ? def : v; } catch (e) { return def; } };
+      Object.keys(got).forEach(function (key) {
+        if (!/^forja-[a-z0-9-]+$/i.test(key) || /^forja-(auth|login-|play-|sala-|lobby|pass)/.test(key) || typeof got[key] !== "string") return;
+        var mine = localStorage.getItem(key), theirs = got[key], out = theirs;
+        if (mine != null) {
+          if (key === "forja-mazos") {
+            var all = {}, add = function (x) { if (x && x.id && (!all[x.id] || (x.updated || 0) > (all[x.id].updated || 0))) all[x.id] = x; };
+            J(mine, []).forEach(add); J(theirs, []).forEach(add);
+            out = JSON.stringify(Object.keys(all).map(function (k) { return all[k]; }));
+          } else if (key === "forja-coleccion" || key === "forja-mazos-borrados") {
+            var a = J(mine, {}), t = J(theirs, {}), col = key === "forja-coleccion";
+            Object.keys(t).forEach(function (k) {
+              if (!(k in a)) a[k] = t[k];
+              else if (col ? ((t[k] && t[k].u) || 0) > ((a[k] && a[k].u) || 0) : t[k] > a[k]) a[k] = t[k];
+            });
+            out = JSON.stringify(a);
+          } else return; // lo demás: se queda lo de aquí
+        }
+        try { localStorage.setItem(key, out); } catch (e) {}
+      });
+      done();
+    }, done);
+  } catch (e) { done(); }
+})();
+</script>
+</body>
+</html>
