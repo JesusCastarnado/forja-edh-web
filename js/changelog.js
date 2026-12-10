@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 81, fecha: "2026-12-10", titulo: "🎉 FIESTA: un mazo sorpresa con tu bulk", ir: "#construir", ia: true,
+    texto: "En Construir → Automático, el botón FIESTA hace que la IA elija un comandante de tu colección y le monte un mazo solo con tus cartas baratas (de menos de 1 $ o 1 €). Cada vez puede salir uno distinto, y te dice por qué lo ha elegido." },
   { id: 80, fecha: "2026-12-10", titulo: "Cartas de dos caras y de aventura, sin errores al importar", ir: "#coleccion",
     texto: "Al importar una lista de ManaBox, las cartas escritas con sus dos caras («Velvetwing Butterflies // Gaze in Wonder», «Emeritus of Conflict // Lightning Bolt»…) salían como no encontradas. Ahora se encuentran, también en Analizar y en Mis mazos." },
   { id: 79, fecha: "2026-12-09", titulo: "La dirección antigua lleva a forjaedh.com", ir: "#mazos",
