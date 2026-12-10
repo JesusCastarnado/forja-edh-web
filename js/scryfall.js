@@ -97,6 +97,14 @@ export async function collection(names, { fuzzyLimit = 15 } = {}) {
     const r = await sf("/cards/collection", { body: { identifiers: chunk.map(name => ({ name })) } });
     (r && r.data || []).forEach(o => remember(toCard(o)));
   }
+  // Cartas de dos caras, de aventura o «prepare» escritas con las dos («Velvetwing Butterflies // Gaze in Wonder»,
+  // como las exporta ManaBox): Scryfall no siempre las encuentra así por nombre, pero sí por la primera cara.
+  // `cached` ya busca por la primera cara, así que basta con pedirlas por ella.
+  const halves = [...new Set(want.filter(n => !cached(n) && /\s\/\/?\s/.test(n)).map(n => n.split(/\s+\/\/?\s+/)[0].trim()))];
+  for (let i = 0; i < halves.length; i += 75) {
+    const r = await sf("/cards/collection", { body: { identifiers: halves.slice(i, i + 75).map(name => ({ name })) } });
+    (r && r.data || []).forEach(o => remember(toCard(o)));
+  }
   let fuzzyLeft = fuzzyLimit;
   for (const n of want) {
     if (cached(n) || fuzzyLeft <= 0) continue;

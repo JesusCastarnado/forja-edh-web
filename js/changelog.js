@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 80, fecha: "2026-12-10", titulo: "Cartas de dos caras y de aventura, sin errores al importar", ir: "#coleccion",
+    texto: "Al importar una lista de ManaBox, las cartas escritas con sus dos caras («Velvetwing Butterflies // Gaze in Wonder», «Emeritus of Conflict // Lightning Bolt»…) salían como no encontradas. Ahora se encuentran, también en Analizar y en Mis mazos." },
   { id: 79, fecha: "2026-12-09", titulo: "La dirección antigua lleva a forjaedh.com", ir: "#mazos",
     texto: "Si entras por forja-edh-web.vercel.app, te lleva a la misma página en forjaedh.com y se trae tus mazos, tu colección y tu contador de vidas guardados en el navegador, aunque no tengas cuenta. Solo hay que volver a iniciar sesión." },
   { id: 78, fecha: "2026-12-09", titulo: "Contador de vidas: el botón del menú no tapa nombres en Safari", ir: "vidas.html",
