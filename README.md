@@ -77,11 +77,10 @@ Eliges comandante (y partner o fondo si lo tiene), tema, bracket y **presupuesto
 
 - **Que la IA lo genere**: Claude arma las 99 (o 98 con dos comandantes) teniendo en cuenta las cartas nuevas.
 - **Generar automático** (sin IA): las cartas más jugadas según EDHREC, con cuotas de ramp, robo e interacción y las tierras repartidas según tus colores.
-- **🎉 FIESTA** (IA, debajo de los botones): la IA elige un comandante de tu **colección** y le monta el mazo solo con tu **bulk**, tus cartas de menos de 1 $ (o 1 €) cada una, más tierras básicas.
-  - Solo puede elegir entre tus comandantes que tengan al menos 40 cartas bulk tuyas en sus colores. Los ve en otro orden cada vez y elige el que dé el mazo más divertido, no el más fuerte.
+- **🎉 FIESTA** (IA, debajo de los botones): la IA elige un comandante de tu **colección** y le monta el mazo solo con tu **bulk**, las cartas de tu colección, más tierras básicas.
+  - Solo puede elegir entre tus comandantes que tengan al menos 40 cartas tuyas en sus colores. Los ve en otro orden cada vez y elige el que dé el mazo más divertido, no el más fuerte. Los 5 últimos que eligió no vuelven a salir mientras queden al menos 3 más (se recuerda en el navegador).
   - Rellena Comandante y Tema con su elección, y en el resultado explica por qué lo eligió.
-  - Si la IA propone una carta que no tienes o que cuesta más, se descarta; si faltan cartas, se completa con tu bulk (sin IA) y con básicas.
-  - El límite de bulk está en `BULK_MAX`, en `js/app.js`.
+  - Si la IA propone una carta que no tienes, se descarta; si faltan cartas, se completa con tu colección (sin IA) y con básicas.
 - **Presupuesto total**: con presupuesto, las cartas se eligen con un tope por carta holgado y, si el mazo aun así se pasa, se cambian las más caras por alternativas baratas con la misma función (lo mismo que «A presupuesto» de Analizar) hasta bajar del total. La IA recibe también el presupuesto y lo que cuesta el comandante. Al terminar te dice cuánto cuesta el mazo y cuántas cartas se cambiaron; si no se puede bajar del total sin perder la función de las cartas (por ejemplo, porque el comandante ya es muy caro), te lo avisa.
 - **Mi colección**: *Primero las que tengo* pone delante las cartas que marcaste en Colección (salvo que otra tenga mucha más sinergia con el comandante) y *Solo las que tengo* usa únicamente las tuyas, más tierras básicas. Tus cartas entran como candidatas aunque no estén entre las más jugadas. Con IA, Claude recibe tus cartas de esos colores, y en modo «solo» se descartan las que proponga y no tengas. Al terminar te dice cuántas cartas tuyas usa y cuántas te faltan (con su precio); en el panel «Tu colección» de Analizar puedes pasarlas a la lista de deseos.
 - Lista de **comandantes nuevos** de los últimos 4 meses.
