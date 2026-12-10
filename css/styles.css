@@ -51,6 +51,11 @@ nav.tabs a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)
 .btn:hover{border-color:var(--accent)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .btn.ai::before{content:"✦ "}
+/* 🎉 FIESTA (Construir → Automático) */
+.fiesta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:12px;border-top:1px dashed var(--line)}
+.fiesta p{margin:0;flex:1 1 200px}
+.fiestabtn{font-weight:700;letter-spacing:.06em;color:#1b1206;border:0;background:linear-gradient(100deg,#f2c230,#e2725b 45%,#b07fd6 75%,#4f8fd6)}
+.fiestabtn:hover:not(:disabled){filter:brightness(1.08)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .btn.sm{padding:4px 10px;font-size:13px}
 .seg{display:inline-flex}
