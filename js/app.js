@@ -1373,6 +1373,54 @@ $("#aiOut").addEventListener("click", e => {
 });
 $("#aiOut").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "budgetMax") budgetNoAI(); });
 
+/* ---------- mejorar con tu colección ---------- */
+// Sin IA: cambia las cartas que peor encajan con tu comandante por cartas de tu colección que cumplen la misma función
+// y encajan mejor (EDHREC, temas del comandante y popularidad). No toca las piezas de tus combos. Nada se aplica sin pulsar.
+let colSwaps = [];
+$("#btnColImprove").onclick = async () => {
+  const out = $("#aiOut");
+  if (!deck.cards.size) { out.innerHTML = '<p class="lo">Primero analiza un mazo.</p>'; return; }
+  if (!Owned.hasCollection()) { out.innerHTML = '<p class="lo" style="margin:0">Para mejorar el mazo con tus cartas hace falta tu colección: añádela en <a href="#coleccion">Colección</a> (puedes importar la lista de ManaBox).</p>'; return; }
+  const btn = $("#btnColImprove"); btn.disabled = true;
+  out.innerHTML = thinking("Mirando tu colección y qué juega la gente con tu comandante…");
+  try {
+    const ci = A.ciUnion(deck.cmds);
+    const [owned, edh] = await Promise.all([Owned.ownedCards(ci), edhFor(deck.cmds)]);
+    const em = edhMap(edh), keep = new Set();
+    if (comboKey === A.deckToText(deck) && comboData) for (const v of comboData.included || []) for (const c of v.cards || []) keep.add(A.key(c));
+    colSwaps = A.collectionSwaps(deck, owned, { edh: em, keep });
+    const inDeck = c => deck.cards.has(A.key(c)) || deck.cmds.some(x => x.name === c.name);
+    const fits = owned.filter(c => !inDeck(c)).length;
+    const why = c => { const e = em && A.edhOf(em, c); return e ? `en el ${pctTxt(e.inclusion)} de los mazos de tu comandante${e.synergy >= 0.05 ? `, sinergia +${pctTxt(e.synergy)}` : e.synergy < 0 ? ", sinergia negativa" : ""}` : em ? "casi nadie la juega con tu comandante" : (c.rank < 99999 ? `#${c.rank} en EDHREC` : "sin ranking en EDHREC"); };
+    if (!colSwaps.length) {
+      out.innerHTML = `<p style="margin:0">No tienes en tu colección ninguna carta que mejore este mazo.</p><p class="muted small" style="margin:6px 0 0">${fits ? `He mirado ${fits.toLocaleString("es-ES")} ${fits === 1 ? "carta tuya" : "cartas tuyas"} de los colores de tu comandante que no están en el mazo: ninguna cumple la misma función que una del mazo y encaja claramente mejor${edh ? " con él según EDHREC" : ""}.` : 'Ninguna carta de tu colección es de los colores de tu comandante sin estar ya en el mazo. Añade más cartas en <a href="#coleccion">Colección</a>.'}</p>`;
+      return;
+    }
+    out.innerHTML = `<p style="margin:0">Con cartas que ya tienes, ${colSwaps.length === 1 ? "este cambio mejora" : `estos ${colSwaps.length} cambios mejoran`} el mazo: cada carta tuya cumple la misma función (ramp, robo, removal, tierra…) que la que sale y encaja mejor con tu comandante${edh ? " según lo que juega la gente con él en EDHREC" : ""}. No toco las piezas de tus combos.</p>
+      <div class="swaps">${colSwaps.map((x, i) => `<div class="swap">
+        <div class="sw">${thumb(x.out)}<span class="sn">${nameBtn(x.out)}<span class="muted small">${esc(why(x.out))}</span></span></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="sw">${thumb(x.in)}<span class="sn">${nameBtn(x.in)}${x.in.gc && !x.out.gc ? ' <span class="tag no" title="Puede subir el bracket del mazo">Game Changer</span>' : ""}<span class="muted small">${esc(why(x.in))}</span></span></div>
+        <button class="btn sm" data-colswap="${i}">Cambiar</button></div>`).join("")}</div>
+      <div class="row"><button class="btn primary" id="colSwapAll">Aplicar todos</button></div>
+      <p class="muted small" style="margin:0">Mira ${fits.toLocaleString("es-ES")} ${fits === 1 ? "carta tuya" : "cartas tuyas"} de tus colores que no están en el mazo. Nada cambia hasta que lo pulses.</p>`;
+  } catch (e) { out.innerHTML = `<p class="no">No se pudo mirar tu colección: ${esc(e.message || e)}</p>`; }
+  finally { btn.disabled = false; }
+};
+$("#aiOut").addEventListener("click", e => {
+  const all = e.target.closest("#colSwapAll"), one = e.target.closest("[data-colswap]");
+  if (!all && !one) return;
+  const btns = all ? [...$("#aiOut").querySelectorAll("[data-colswap]:not(:disabled)")] : [one];
+  let n = 0;
+  for (const b of btns) {
+    const x = colSwaps[+b.dataset.colswap];
+    if (x && deck.cards.has(A.key(x.out))) { removeFromDeck(x.out); addToDeck(x.in); n++; }
+    b.disabled = true; b.textContent = "Hecho"; b.closest(".swap").classList.add("done");
+  }
+  if (all) all.disabled = true;
+  syncText(); render(); if (n) toast(n === 1 ? "Cambio aplicado" : `${n} cambios aplicados`);
+});
+
 function mdHTML(t) {
   const lines = esc(t).split(/\n/); let h = "", inUl = false;
   const inline = x => x.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");

@@ -193,6 +193,33 @@ export function fillDeck(cmds, cards, pool, basics, { bracket = 3, budget = 0, t
 // cumplan la misma función (ramp, robo, removal… o el mismo tipo si no tiene etiqueta), hasta bajar de `target`.
 // `pool`: cartas candidatas (ordenadas o no); `basics`: { W: carta, U: carta, … } para sustituir tierras caras.
 // Devuelve { swaps: [{ out, in, save }], from, to }.
+// Mejorar con tu colección: cambia las cartas que peor encajan por cartas tuyas que cumplen la misma función y encajan
+// claramente mejor con el comandante (EDHREC, temas de su texto y popularidad). `owned`: tus cartas, ya en Scryfall.
+// No toca las piezas de los combos (`keep`: claves de carta) ni las tierras básicas. Devuelve [{ out, in, gain }].
+export function collectionSwaps(d, owned, { edh = null, keep = new Set(), max = 15, margin = 0.4 } = {}) {
+  const ci = ciUnion(d.cmds), words = synergyWords(d.cmds);
+  const taken = new Set([...d.cards.keys(), ...d.cmds.map(key)]), seen = new Set();
+  const syn = c => hasSynergy(c, { edh, words });
+  const score = c => fitScore(c, { edh, words });
+  const cands = owned.filter(c => { const k = key(c); if (seen.has(k)) return false; seen.add(k);
+    return c.legal && !isBasic(c) && subsetCI(c.ci, ci) && !taken.has(k); }).map(c => ({ c, s: score(c) })).sort((a, b) => a.s - b.s);
+  const same = (c, r) => {
+    if (isLand(c)) return isLand(r);
+    if (isLand(r) || r.cmc > c.cmc + 1) return false;
+    return c.flags ? !!(r.flags & c.flags) : groupOf(r) === groupOf(c) && (!syn(c) || syn(r));
+  };
+  const weak = [...d.cards.values()].map(e => e.c).filter(c => !isBasic(c) && !keep.has(key(c)))
+    .map(c => ({ c, s: score(c) })).sort((a, b) => b.s - a.s);
+  const swaps = [];
+  for (const w of weak) {
+    if (swaps.length >= max) break;
+    const r = cands.find(x => !taken.has(key(x.c)) && x.s < w.s - margin && same(w.c, x.c));
+    if (!r) continue;
+    taken.add(key(r.c));
+    swaps.push({ out: w.c, in: r.c, gain: w.s - r.s });
+  }
+  return swaps;
+}
 export function budgetSwaps(d, pool, target, basics = {}, { edh = null } = {}) {
   const s = analyze(d), ci = ciUnion(d.cmds);
   const from = s.price; let total = from;
