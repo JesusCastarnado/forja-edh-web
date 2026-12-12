@@ -1493,7 +1493,7 @@ async function autoFill(o, cards, st) {
     st.innerHTML = '<span class="spin"></span><span>Leyendo tu colección…</span>';
     pool.push(...await Owned.ownedCards(ci));
   }
-  return A.fillDeck(o.cmds, cards, pool, await getBasics(), { ...o, boosted, edh: edhMap(edh), owns: o.ownedMode ? Owned.owns : null, ownedOnly: o.ownedMode === "only" });
+  return A.fillDeck(o.cmds, cards, o.fiesta ? pool.filter(Owned.owns) : pool, await getBasics(), { ...o, boosted, edh: edhMap(edh), owns: o.ownedMode ? Owned.owns : null, ownedOnly: o.ownedMode === "only" });
 }
 // Si el mazo se pasa del presupuesto total, cambia las cartas más caras por otras baratas con la misma
 // función (lo mismo que «A presupuesto» de Analizar, sin IA). Devuelve { swaps, from, to } o null.
@@ -1549,7 +1549,13 @@ $("#btnGenAI").onclick = async () => {
   const st = $("#genStatus"), o = await readBuilder();
   if (!o.cmds.length) { st.innerHTML = '<span class="no">Elige un comandante de la lista.</span>'; return; }
   if (!(await aiReady(st))) return;
-  const ci = A.ciUnion(o.cmds), ctl = new AbortController(), btn = $("#btnGenAI");
+  await genAI(o, st, $("#btnGenAI"));
+};
+// Bulk: carta barata (las básicas siempre; sin precio conocido, también).
+// Genera el mazo con Claude. `o.fiesta` (FIESTA): solo cartas de tu colección, sin proponer novedades ni de EDHREC.
+// `fiesta`: { name, why } para el título del resultado.
+async function genAI(o, st, btn, fiesta = null) {
+  const ci = A.ciUnion(o.cmds), ctl = new AbortController();
   st.innerHTML = '<span class="spin"></span><span class="msg">Claude está pensando el mazo… suele tardar entre 30 y 90 segundos.</span><button class="btn sm" id="stopGen">Detener</button>';
   $("#stopGen").onclick = () => ctl.abort(); btn.disabled = true;
   const cmdTxt = o.cmds.map(c => `${c.name} (${c.type}${c.sub ? " — " + c.sub : ""}): ${c.text}`).join("\n");
@@ -1558,7 +1564,9 @@ $("#btnGenAI").onclick = async () => {
   if (o.ownedMode) {
     const edhO = await edhFor(o.cmds), words = A.synergyWords(o.cmds, o.theme), sc = c => A.fitScore(c, { edh: edhMap(edhO), words });
     const mine = (await Owned.ownedCards(ci)).sort((a, b) => sc(a) - sc(b)).slice(0, 250);
-    ownedBrief = mine.length ? (o.ownedMode === "only"
+    ownedBrief = mine.length ? (o.fiesta
+      ? `COLECCIÓN: usa SOLO cartas de esta lista (más tierras básicas). Son las cartas que tiene el jugador en estos colores (las que mejor encajan primero); no hay más: ${mine.map(c => c.name).join(", ")}.`
+      : o.ownedMode === "only"
       ? `COLECCIÓN: usa SOLO cartas de esta lista (más tierras básicas), que son las que tiene el jugador en estos colores: ${mine.map(c => c.name).join(", ")}.`
       : `COLECCIÓN: el jugador tiene estas cartas en estos colores; úsalas siempre que encajen y añade otras solo cuando aporten claramente más: ${mine.map(c => c.name).join(", ")}.`) : "";
   }
@@ -1569,9 +1577,9 @@ Identidad de color: ${ci || "incolora"}.
 Tema: ${o.theme || "la estrategia más fuerte y divertida para este comandante"}.
 Nivel: ${brDesc}.
 ${o.budgetTotal ? `Presupuesto: el mazo COMPLETO (comandante incluido) debe costar como máximo ${o.budgetTotal} ${currencyName()} en total; el comandante cuesta ${o.cmds.reduce((a, c) => a + (c.price || 0), 0).toFixed(2)}. Reparte el dinero: casi todo cartas baratas y, como mucho, unas pocas piezas clave más caras.` : ""}
-${await newsBrief(ci)}
+${o.fiesta ? "" : await newsBrief(ci)}
 ${ownedBrief}
-${synergyBrief(await edhFor(o.cmds), o.cmds, new Map(), { max: 50, maxPrice: o.budget || 0 })}
+${o.fiesta ? "" : synergyBrief(await edhFor(o.cmds), o.cmds, new Map(), { max: 50, maxPrice: o.budget || 0 })}
 Esqueleto: 36-37 tierras en total, unas 10 piezas de ramp, 10 de robo, 8-10 de interacción y 2-3 barridos, más sinergia y formas de ganar. ${SYN_RULE}
 Responde SOLO con JSON con esta forma exacta:
 {"nombre":"nombre corto del mazo","estrategia":"2-3 frases","cartas":["Sol Ring","Command Tower","..."],"basicas":{"Forest":10}}
@@ -1595,8 +1603,42 @@ Responde SOLO con JSON con esta forma exacta:
     st.innerHTML = o.budgetTotal ? '<span class="spin"></span><span>Ajustando al presupuesto…</span>' : "";
     const fb = await fitBudget(o, cards);
     st.innerHTML = "";
-    loadBuilt(o.cmds, cards, `<p style="margin:0"><strong class="grade" style="font-family:var(--f-display);font-weight:400;font-size:18px">${esc(r.nombre || "Mazo generado")}</strong></p><p style="margin:4px 0 0">${esc(r.estrategia)}</p>${rejected.length || after !== before ? `<p class="muted small" style="margin:6px 0 0">${rejected.length ? `Descartadas ${rejected.length} cartas no válidas (${rejected.slice(0, 6).map(esc).join(", ")}${rejected.length > 6 ? "…" : ""}). ` : ""}${after > before ? `Completado con ${after - before} cartas automáticas para llegar a ${100 - o.cmds.length}.` : ""}</p>` : ""}${fb ? `<p class="small" style="margin:6px 0 0">${budgetNote(o, fb).trim()}</p>` : ""}${o.ownedMode ? `<p class="small" style="margin:6px 0 0">${ownedNote(o, cards).trim()}</p>` : ""}`);
+    loadBuilt(o.cmds, cards, `${fiesta ? `<p class="small" style="margin:0 0 4px"><span class="tag new">🎉 Fiesta</span> La IA ha elegido a <b>${esc(fiesta.name)}</b> de tu colección${fiesta.why ? `: ${esc(fiesta.why)}` : "."} Solo lleva cartas de tu colección.</p>` : ""}<p style="margin:0"><strong class="grade" style="font-family:var(--f-display);font-weight:400;font-size:18px">${esc(r.nombre || "Mazo generado")}</strong></p><p style="margin:4px 0 0">${esc(r.estrategia)}</p>${rejected.length || after !== before ? `<p class="muted small" style="margin:6px 0 0">${rejected.length ? `Descartadas ${rejected.length} cartas no válidas (${rejected.slice(0, 6).map(esc).join(", ")}${rejected.length > 6 ? "…" : ""}). ` : ""}${after > before ? `Completado con ${after - before} cartas automáticas para llegar a ${100 - o.cmds.length}.` : ""}</p>` : ""}${fb ? `<p class="small" style="margin:6px 0 0">${budgetNote(o, fb).trim()}</p>` : ""}${o.ownedMode ? `<p class="small" style="margin:6px 0 0">${ownedNote(o, cards).trim()}</p>` : ""}`);
   } catch (e) { st.innerHTML = e && e.code === "cancelled" ? '<span class="muted">Generación detenida.</span>' : `<span class="no">${esc(AI.errMsg(e))}</span>`; }
+  finally { btn.disabled = false; }
+}
+// 🎉 FIESTA: la IA elige un comandante de tu colección (de los que tienen bastantes cartas baratas tuyas en sus
+// colores) y le monta el mazo solo con cartas de tu colección (tu bulk), más tierras básicas.
+const FIESTA_KEY = "forja-fiesta-elegidos";
+$("#btnFiesta").onclick = async () => {
+  const st = $("#genStatus"), btn = $("#btnFiesta");
+  if (!Owned.hasCollection()) { st.innerHTML = '<span class="no">Para la fiesta hace falta tu colección: añade tus cartas en <a href="#coleccion">Colección</a>.</span>'; return; }
+  if (!(await aiReady(st))) return;
+  btn.disabled = true;
+  try {
+    st.innerHTML = '<span class="spin"></span><span>Mirando tu colección…</span>';
+    const all = await Owned.ownedCards("WUBRG");
+    // Comandantes tuyos con al menos 40 cartas tuyas en sus colores (con las básicas, llega para 99).
+    const cands = all.filter(c => c.isCmd).map(c => ({ c, n: all.filter(x => x.name !== c.name && A.subsetCI(x.ci, c.ci)).length }))
+      .filter(x => x.n >= 40).sort((a, b) => b.n - a.n).slice(0, 40);
+    if (!cands.length) { st.innerHTML = `<span class="lo">Ninguno de tus comandantes tiene al menos 40 cartas tuyas en sus colores. Añade más cartas en <a href="#coleccion">Colección</a>.</span>`; return; }
+    // Para que no salga siempre el mismo: los 5 últimos que eligió quedan fuera mientras haya al menos 3 más.
+    const seen = (() => { try { const v = JSON.parse(store.get(FIESTA_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } })();
+    const fresh = cands.filter(x => !seen.includes(x.c.name));
+    if (fresh.length >= 3) cands.splice(0, cands.length, ...fresh);
+    for (let i = cands.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [cands[i], cands[k]] = [cands[k], cands[i]]; } // en otro orden cada vez
+    st.innerHTML = '<span class="spin"></span><span>🎉 La IA está eligiendo comandante…</span>';
+    const r = await AI.askJSON(`Modo FIESTA: un jugador quiere que le sorprendas con un mazo de Commander hecho solo con las cartas de su colección (su bulk).
+Elige UNO de estos comandantes de su colección: el que dé el mazo más divertido y con más personalidad (no hace falta que sea el más fuerte) con las cartas que tiene en sus colores. Entre paréntesis, cuántas cartas tiene en sus colores.
+${cands.map(x => `- ${x.c.name} [${x.c.ci || "incoloro"}] (${x.n} cartas): ${String(x.c.text || "").replace(/\s+/g, " ").slice(0, 160)}`).join("\n")}
+Responde SOLO con JSON: {"comandante":"nombre exacto de la lista","tema":"tema o estrategia en pocas palabras","porque":"una frase divertida en español de por qué"}`, { effort: "low", action: "fiesta" });
+    const pick = cands.find(x => x.c.name === String(r.comandante || "").trim()) || cands[0];
+    store.set(FIESTA_KEY, JSON.stringify([pick.c.name, ...seen.filter(n => n !== pick.c.name)].slice(0, 5)));
+    $("#bCmd").value = pick.c.name; $("#bCmd2").value = ""; $("#bTheme").value = String(r.tema || "").slice(0, 120);
+    const o = await readBuilder();
+    Object.assign(o, { ownedMode: "only", fiesta: true, budget: 0, budgetTotal: 0 });
+    await genAI(o, st, btn, { name: pick.c.name, why: String(r.porque || "").slice(0, 200) });
+  } catch (e) { st.innerHTML = e && e.code === "cancelled" ? '<span class="muted">Fiesta cancelada.</span>' : `<span class="no">${esc(AI.errMsg(e))}</span>`; }
   finally { btn.disabled = false; }
 };
 async function renderNewCommanders() {

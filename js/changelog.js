@@ -2,8 +2,16 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
-  { id: 78, fecha: "2026-12-08", titulo: "El simulador conoce tus combos", ir: "#mano",
+  { id: 82, fecha: "2026-12-12", titulo: "El simulador conoce tus combos", ir: "#mano",
     texto: "El simulador de partidas busca en Commander Spellbook los combos que ganan la partida de tu mazo y de cada rival. Cuando un mazo junta todas las piezas (y tiene maná para bajarlas), gana; los tutores van a por la pieza que falta. En los resultados verás cuántas victorias son por combo y con qué combos ganas." },
+  { id: 81, fecha: "2026-12-10", titulo: "🎉 FIESTA: un mazo sorpresa con tu colección", ir: "#construir", ia: true,
+    texto: "En Construir → Automático, el botón FIESTA hace que la IA elija un comandante de tu colección y le monte un mazo solo con las cartas que tienes (tu bulk), más tierras básicas. Cada vez puede salir uno distinto, y te dice por qué lo ha elegido." },
+  { id: 80, fecha: "2026-12-10", titulo: "Cartas de dos caras y de aventura, sin errores al importar", ir: "#coleccion",
+    texto: "Al importar una lista de ManaBox, las cartas escritas con sus dos caras («Velvetwing Butterflies // Gaze in Wonder», «Emeritus of Conflict // Lightning Bolt»…) salían como no encontradas. Ahora se encuentran, también en Analizar y en Mis mazos." },
+  { id: 79, fecha: "2026-12-09", titulo: "La dirección antigua lleva a forjaedh.com", ir: "#mazos",
+    texto: "Si entras por forja-edh-web.vercel.app, te lleva a la misma página en forjaedh.com y se trae tus mazos, tu colección y tu contador de vidas guardados en el navegador, aunque no tengas cuenta. Solo hay que volver a iniciar sesión." },
+  { id: 78, fecha: "2026-12-09", titulo: "Contador de vidas: el botón del menú no tapa nombres en Safari", ir: "vidas.html",
+    texto: "Si abres el contador desde Safari en el iPhone (no desde el icono), la pantalla es más baja y, con 4 a 6 jugadores, el botón del centro tapaba el nombre de alguien. Ahora busca el hueco libre más cercano por las rayas entre paneles." },
   { id: 77, fecha: "2026-12-08", titulo: "Simula tu mazo contra otros", ir: "#mano",
     texto: "El simulador de «Probar mano» ya juega contra rivales: añade de 1 a 3 (de «Mis mazos», el mazo medio de EDHREC de un comandante o uno aleatorio) y simula hasta 10.000 partidas todos contra todos. Te dice qué porcentaje gana cada mazo, en qué ronda, su puesto medio, cómo gana y quién elimina a quién. Hay combate con bloqueos y habilidades (vuela, arrollar, toque mortal…), eliminación y barridos. Sigue siendo una aproximación para comparar mazos." },
   { id: 76, fecha: "2026-12-08", titulo: "Simula 10.000 partidas de tu mazo", ir: "#mano",

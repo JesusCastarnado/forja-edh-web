@@ -213,16 +213,25 @@ function fit() {
 }
 // El botón del menú va en el centro de la pantalla; si ahí tapa un número, un nombre, el mapa o el veneno de alguien
 // (pasa con dos paneles uno al lado del otro), se sube o se baja por la raya entre paneles hasta un sitio libre.
+// Se prueban puntos de todas las rayas entre paneles, del más cercano al centro al más lejano; si en ninguna raya hay
+// hueco (pasa en el iPhone con la barra de Safari, que deja la pantalla más baja), cualquier punto libre de la mesa.
 function placeHub() {
-  const hub = $("#hub"), t = $("#table").getBoundingClientRect();
+  const hub = $("#hub"), t = $("#table").getBoundingClientRect(), m = 4, half = hub.offsetWidth / 2;
   const parts = [...document.querySelectorAll(".flife, .fname, .fmap, .fcount")].map(el => el.getBoundingClientRect());
-  for (const [x, y] of [[50, 50], [50, 8], [50, 92], [8, 50], [92, 50]]) {
-    hub.style.left = x + "%"; hub.style.top = y + "%";
-    const r = hub.getBoundingClientRect(), m = 4;
-    if (r.left < t.left || r.top < t.top || r.right > t.right || r.bottom > t.bottom) continue;
-    if (!parts.some(p => p.right > r.left - m && p.left < r.right + m && p.bottom > r.top - m && p.top < r.bottom + m)) return;
+  const free = (x, y) => x - half >= t.left && y - half >= t.top && x + half <= t.right && y + half <= t.bottom
+    && !parts.some(p => p.right > x - half - m && p.left < x + half + m && p.bottom > y - half - m && p.top < y + half + m);
+  const cells = [...document.querySelectorAll(".lccell")].map(c => c.getBoundingClientRect()), seams = [], step = 8;
+  for (const a of cells) for (const b of cells) {
+    // b justo a la derecha de a (raya vertical) o justo debajo (raya horizontal), en el tramo que comparten
+    if (Math.abs(b.left - a.right) < 12) for (let y = Math.max(a.top, b.top); y <= Math.min(a.bottom, b.bottom); y += step) seams.push([(a.right + b.left) / 2, y]);
+    if (Math.abs(b.top - a.bottom) < 12) for (let x = Math.max(a.left, b.left); x <= Math.min(a.right, b.right); x += step) seams.push([x, (a.bottom + b.top) / 2]);
   }
-  hub.style.left = hub.style.top = "50%"; // si no hay sitio libre, en el centro
+  const cx = t.left + t.width / 2, cy = t.top + t.height / 2, near = (p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy);
+  const grid = [];
+  for (let y = t.top + half; y <= t.bottom - half; y += step) for (let x = t.left + half; x <= t.right - half; x += step) grid.push([x, y]);
+  const spot = [[cx, cy], ...seams.sort(near), ...grid.sort(near)].find(([x, y]) => free(x, y));
+  const [x, y] = spot || [cx, cy]; // si no hay sitio libre, en el centro
+  hub.style.left = ((x - t.left) / t.width * 100).toFixed(2) + "%"; hub.style.top = ((y - t.top) / t.height * 100).toFixed(2) + "%";
 }
 // El asa ⠿ va arriba a la izquierda de cada panel; si ahí la tapa el botón central del menú, pasa a la derecha.
 function gripsClear() {
