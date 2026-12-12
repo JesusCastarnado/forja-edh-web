@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 82, fecha: "2026-12-12", titulo: "El simulador conoce tus combos", ir: "#mano",
+    texto: "El simulador de partidas busca en Commander Spellbook los combos que ganan la partida de tu mazo y de cada rival. Cuando un mazo junta todas las piezas (y tiene maná para bajarlas), gana; los tutores van a por la pieza que falta. En los resultados verás cuántas victorias son por combo y con qué combos ganas." },
   { id: 81, fecha: "2026-12-10", titulo: "🎉 FIESTA: un mazo sorpresa con tu colección", ir: "#construir", ia: true,
     texto: "En Construir → Automático, el botón FIESTA hace que la IA elija un comandante de tu colección y le monte un mazo solo con las cartas que tienes (tu bulk), más tierras básicas. Cada vez puede salir uno distinto, y te dice por qué lo ha elegido." },
   { id: 80, fecha: "2026-12-10", titulo: "Cartas de dos caras y de aventura, sin errores al importar", ir: "#coleccion",
