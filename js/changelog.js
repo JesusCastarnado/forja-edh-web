@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 84, fecha: "2026-12-13", titulo: "Copia las cartas que te faltan", ir: "#analizar",
+    texto: "Al analizar un mazo, el panel «Tu colección» te dice cuántas cartas te faltan. Con «Copiar las que faltan» te las llevas en texto plano, una por línea, como «1 Sol Ring», «1x Sol Ring» o solo los nombres, para pegarlas en una tienda o en otra web." },
   { id: 83, fecha: "2026-12-12", titulo: "Mejora tu mazo con las cartas que ya tienes", ir: "#analizar",
     texto: "En Analizar → Optimizar, el botón «Mejorar con mi colección» mira las cartas de tu colección y propone cambios: quita las que peor encajan con tu comandante y pone cartas tuyas que hacen lo mismo (ramp, robo, removal, tierras…) pero encajan mejor. Si ninguna carta tuya mejora el mazo, te lo dice. Nada cambia hasta que lo pulsas." },
   { id: 82, fecha: "2026-12-12", titulo: "El simulador conoce tus combos", ir: "#mano",

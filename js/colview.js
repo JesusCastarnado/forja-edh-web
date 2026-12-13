@@ -109,6 +109,15 @@ export async function showCollection() {
 }
 
 /* ---------- panel «Tu colección» en Analizar ---------- */
+// Formatos para copiar las cartas que faltan, en texto plano (una por línea).
+const MISS_FMT = {
+  qty: ["como «1 Sol Ring»", m => m.map(([n, name]) => `${n} ${name}`)],
+  x: ["como «1x Sol Ring»", m => m.map(([n, name]) => `${n}x ${name}`)],
+  name: ["solo los nombres", m => m.flatMap(([n, name]) => Array(n).fill(name))],
+};
+const missFmt = () => { try { const v = localStorage.getItem("forja-faltan-fmt"); return MISS_FMT[v] ? v : "qty"; } catch { return "qty"; } };
+// Las de dos caras, solo con la de delante (así las entienden las tiendas y los importadores).
+const missText = miss => MISS_FMT[missFmt()][1](miss.map(([n, name]) => [n, name.split(" // ")[0]]).sort((a, b) => a[1].localeCompare(b[1]))).join("\n");
 export function renderColDeck(d) {
   const el = $("#colDeck"), e = H.esc;
   if (!d.cards.size && !d.cmds.length) { el.innerHTML = '<p class="muted small" style="margin:0">Analiza un mazo para ver qué cartas te faltan.</p>'; return; }
@@ -122,7 +131,10 @@ export function renderColDeck(d) {
   el.innerHTML = `<div class="kv"><div><span>Tienes</span><b>${have} / ${need}</b></div><div><span>Te faltan</span><b class="${miss.length ? "lo" : "ok"}">${need - have}</b></div><div><span>Cuestan</span><b>${money(cost)}</b></div></div>
     <div class="gtrack" style="margin:10px 0"><span style="width:${pct}%"></span></div>
     ${miss.length ? `<div class="chips">${miss.slice(0, 14).map(x => `<button class="chip" data-name="${e(x.c.name)}">${x.n > 1 ? x.n + " " : ""}${e(x.c.name)} <span class="muted mono">${cardMoney(x.c)}</span>${Coll.wished(x.c.name) ? " ★" : ""}</button>`).join("")}${miss.length > 14 ? `<span class="muted small">y ${miss.length - 14} más</span>` : ""}</div>
-      <div class="row" style="margin-top:10px"><button class="btn sm" data-colact="copy">Copiar lista de la compra</button><button class="btn sm" data-colact="wish">Añadir a la lista de deseos</button></div>`
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-colact="copy">Copiar las que faltan</button>
+        <select id="missFmt" class="missfmt" aria-label="Formato del texto que se copia">${Object.entries(MISS_FMT).map(([k, [lab]]) => `<option value="${k}"${k === missFmt() ? " selected" : ""}>${lab}</option>`).join("")}</select>
+        <button class="btn sm" data-colact="wish">Añadir a la lista de deseos</button></div>
+      <textarea id="missText" class="misstext" readonly rows="6" hidden aria-label="Cartas que te faltan, en texto"></textarea>`
       : '<p class="ok small" style="margin:0">Tienes todas las cartas de este mazo.</p>'}
     <p class="muted small" style="margin:8px 0 0">Las tierras básicas no cuentan.</p>`;
   el.dataset.miss = JSON.stringify(miss.map(x => [x.n, x.c.name]));
@@ -169,8 +181,19 @@ export function initCollection(helpers) {
     const b = e.target.closest("[data-colact]"); if (!b) return;
     let miss = []; try { miss = JSON.parse($("#colDeck").dataset.miss || "[]"); } catch {}
     if (!miss.length) return;
-    if (b.dataset.colact === "copy") copy(miss.map(([n, name]) => `${n} ${name}`).join("\n"));
+    if (b.dataset.colact === "copy") {
+      const t = missText(miss), ta = $("#missText");
+      ta.value = t; ta.hidden = false;
+      // Si el navegador no deja copiar, el texto queda a la vista y seleccionado para copiarlo a mano.
+      navigator.clipboard.writeText(t).then(() => H.toast(`${miss.length} ${miss.length === 1 ? "carta copiada" : "cartas copiadas"}`), () => { ta.focus(); ta.select(); H.toast("Selecciona el texto y cópialo"); });
+    }
     else { Coll.addWishes(miss.map(x => x[1])); H.toast(`${miss.length} ${miss.length === 1 ? "carta añadida" : "cartas añadidas"} a la lista de deseos`); }
+  });
+  $("#colDeck").addEventListener("change", e => {
+    if (e.target.id !== "missFmt") return;
+    try { localStorage.setItem("forja-faltan-fmt", e.target.value); } catch {}
+    const ta = $("#missText"); let miss = []; try { miss = JSON.parse($("#colDeck").dataset.miss || "[]"); } catch {}
+    if (ta && !ta.hidden) ta.value = missText(miss);
   });
   Coll.onChange(() => { if (!$("#view-coleccion").hidden) renderAll(); H.onChange(); });
   Cloud.onState(() => { if (!$("#view-coleccion").hidden) renderStats(); });

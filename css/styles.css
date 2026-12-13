@@ -852,3 +852,5 @@ dialog .md.guide{max-height:60vh;overflow:auto;padding-right:6px}
 .bzpp .mono{font-size:16px;letter-spacing:.02em}
 #bizumBox,#paypalBox{display:grid;gap:2px;margin-top:8px}
 #bizumBox[hidden],#paypalBox[hidden]{display:none}
+.misstext{width:100%;margin-top:8px;font-family:var(--f-mono, monospace);font-size:12px;resize:vertical}
+.missfmt{width:auto;min-width:0;flex:0 1 auto}
