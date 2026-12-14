@@ -31,7 +31,19 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ## Qué puedes hacer
 
-La cabecera va en una sola fila: **Analizar**, **Construir** (con dos modos: *Paso a paso* y *Automático*; recuerda el último que usaste), **Buscador**, **Mis mazos**, **Colección** y **Más** (Comparar y Probar mano). A la derecha: **Jugar**, la **campana** de novedades (con las que no has visto) y el **menú de tu cuenta** («Invitado» o tu nombre), donde están iniciar sesión, la moneda de los precios (**$ USD** de TCGplayer o **€ EUR** de Cardmarket; se recuerda), Sugerencias, Apoyar y Admin. En el móvil y la tablet, las pestañas se deslizan en una segunda fila (con Comparar y Probar mano a la vista). Los enlaces de siempre (`#guiado`, `#comparar`…) siguen funcionando.
+La cabecera va en una sola fila: el logo (lleva a **Inicio**), **Analizar**, **Construir** (con dos modos: *Paso a paso* y *Automático*; recuerda el último que usaste), **Buscador**, **Mis mazos**, **Colección** y **Más** (Comparar, Probar mano y Contador de vidas). A la derecha: **Jugar**, la **campana** de novedades (con las que no has visto) y el **menú de tu cuenta** («Invitado» o tu nombre), donde están iniciar sesión, la moneda de los precios (**$ USD** de TCGplayer o **€ EUR** de Cardmarket; se recuerda), Sugerencias, Apoyar y Admin. En la tablet (hasta 980 px), las pestañas se deslizan en una segunda fila. En el **móvil** (hasta 760 px), la cabecera se queda en una fila (logo, Jugar, campana y cuenta) y la navegación va en una **barra abajo**: Inicio, Analizar, Construir, Mis mazos y **Más**, que abre una hoja con el resto de herramientas (Buscador, Colección, Comparar, Probar mano, Jugar online, Contador de vidas, Novedades y Sugerencias). Los enlaces de siempre (`#analizar`, `#guiado`, `#comparar`…) siguen funcionando; la dirección sin `#` abre Inicio.
+
+La interfaz comparte una capa visual común (al final de `css/styles.css`): los mismos radios, sombras y tamaños de toque (44 px en pantallas táctiles), botones que nunca se subrayan (también los enlaces con forma de botón, como «Jugar» o «Volver a la web»), foco visible con el teclado, «Saltar al contenido» como primer elemento al tabular, y estados vacíos que explican qué pasa y qué puedes hacer. Cada mazo lleva una **franja con sus colores** (su identidad de color) en Inicio, Mis mazos, la Comunidad y el resumen de Analizar. Funciona en tema oscuro y claro, según el sistema.
+
+### Inicio
+
+Lo primero que ves al entrar (`#inicio`):
+
+- Las dos acciones principales: **Analizar una lista** («Pegar una lista» te lleva a Analizar con el cursor en el cuadro de la lista) y **Construir un mazo** (Paso a paso o Automático).
+- **Tu mazo en Analizar**: el mazo con el que estabas, con el arte de su comandante, sus cifras (cartas, bracket, nota y precio) y botones para seguir analizándolo o probar la mano. Si aún no has cargado ninguno, dice que es el mazo de ejemplo.
+- **Mis mazos**: los cuatro últimos que has guardado, para abrirlos en Analizar o en Paso a paso. Si no tienes ninguno, botones para crear uno o pegar una lista.
+- **Herramientas**: Buscador, Colección, Comparar mazos, Probar mano, Jugar online y Contador de vidas, cada una con qué hace.
+- **Lo último en Forja EDH**: las tres últimas novedades (verlas aquí no las marca como vistas).
 
 ### Sinergia con el comandante (en toda la web)
 
@@ -57,10 +69,10 @@ Pegas la lista de tu mazo (de Moxfield, Archidekt, ManaBox o cualquier texto «1
 - Vista de **lista** o **visual** con las imágenes. Al pasar el ratón ves la carta y al pulsarla, su ficha. En las dos se pueden quitar cartas: con la «×» de la fila en la lista, o con la «×» que sale en la esquina de cada carta en la visual (en el móvil se ve siempre).
 - **Ficha de una carta** (en toda la web): la carta en grande con su texto, precio, legalidad, favorita y «Añadir a un mazo». Si es de **dos caras**, se ve una sola carta que **se gira** al tocarla o con «↻ Girar carta». En los mazos compartidos y de la comunidad, también la imagen del comandante abre su ficha.
 
-Además:
+Además, en el panel **Optimizar** las opciones van en dos grupos: **Con IA** (Optimizar con IA, Guía del mazo y el bracket objetivo) y **Sin IA, al momento** (Sugerencias rápidas, Ajustar a 100, A presupuesto y Mejorar con mi colección). Arriba, junto a la lista, «Analizar mazo» es el botón principal, seguido de «Guardar en Mis mazos» y de «Copiar lista» con su formato al lado. Si el mazo tiene menos de 8 cartas, «Mano inicial» explica que faltan cartas en vez de mostrar porcentajes vacíos.
 
 - **Optimizar con IA**: lee cómo está montado el mazo y qué pide el comandante, te deja elegir el estilo (reforzar el actual, otro arquetipo o «a mi manera») y el **presupuesto de la mejora** (lo máximo que quieres gastar sumando las cartas nuevas), y propone cortes y añadidos. Cada añadido muestra su precio y su sinergia; los que se pasan del presupuesto se descartan. Cada añadido se comprueba en Scryfall: que exista, que sea legal y que esté en tu identidad de color.
-- **Guía del mazo** (IA): cómo se juega el mazo, para ti o para compartir (sustituye a la antigua «Radiografía», que hacía casi lo mismo): el mazo en una frase, cómo gana, mulligan, primeros turnos, medio juego, cómo cerrar, cartas clave, combos, qué le cuesta y consejos. Puedes **copiarla** o, si el mazo está en Mis mazos, **guardarla con él**: entonces se ve en Mis mazos (botón «Guía»), en Analizar («Ver su guía») y en el **enlace compartido**, para que tus amigos sepan jugarlo. Si cambias el mazo, la guía avisa de que es de una versión anterior.
+- **Guía del mazo** (IA): cómo se juega el mazo, para ti o para compartir (sustituye a la antigua «Radiografía», que hacía casi lo mismo): el mazo en una frase, cómo gana, mulligan, primeros turnos, medio juego, cómo cerrar, cartas clave, combos, qué le cuesta y consejos. Puedes **copiarla** o, si el mazo está en Mis mazos, **guardarla con él**: entonces se ve en Mis mazos («Más» → «Ver la guía»), en Analizar («Ver su guía») y en el **enlace compartido**, para que tus amigos sepan jugarlo. Si cambias el mazo, la guía avisa de que es de una versión anterior.
 - **Importar por enlace**: pega en el cuadro de la lista el enlace de un mazo público de **Archidekt** y pulsa «Analizar mazo»: se trae solo, con su comandante (sin sideboard ni maybeboard). **Moxfield** no deja leer sus mazos desde otras webs, así que al pegar un enlace suyo te explica cómo copiarlo: en Moxfield, «Export» → «Copy for MTGA», y pegar la lista.
 - **Copiar lista** en el formato que quieras: *para Moxfield / Arena* (secciones Commander y Deck), *para Archidekt* (`1x Carta` con la etiqueta `[Commander]`) o *texto simple* (`*CMDR*` en el comandante).
 - **Sugerencias rápidas** (sin IA): rellena lo que le falta al esqueleto con las cartas más jugadas en tus colores.
@@ -133,17 +145,17 @@ Un buscador de cartas aparte, que no mira ningún mazo (`#buscar`). Pides las ca
 
 ### Mis mazos
 
-Tus mazos guardados, cada uno con el arte del comandante, sus colores, cartas, precio, bracket, nota y fecha.
+Tus mazos guardados, cada uno con el arte del comandante, una franja con sus colores y sus cifras con nombre y siempre en el mismo orden (**Cartas**, **Bracket**, **Nota** y **Precio**), para compararlos de un vistazo; en las tarjetas estrechas, en dos filas de dos. Debajo, la fecha, cuántas cartas te faltan (si tienes colección) y si está en la comunidad.
 
-- **Añadir**: «+ Crear mazo» (te lleva a Paso a paso para elegir comandante), «Pegar lista» (también admite el enlace de un mazo de Archidekt), «Importar archivo» (.txt de Moxfield, Archidekt o ManaBox, varios a la vez, o una copia .json) o guardando desde Analizar / Paso a paso.
-- **En cada mazo**: Abrir, Editar paso a paso, Copiar lista, Renombrar, Duplicar y Borrar.
-- **Historial de versiones**: cada vez que guardas un mazo con cambios en la lista, la versión anterior se guarda en su historial (las últimas 20, también en la nube). El botón **Historial** de cada mazo muestra las versiones con su fecha, qué cartas entraron y salieron en cada una y, si las hay, notas como «Sugerencias de Pablo». Desde cada versión puedes **Comparar con la actual** (abre la pestaña Comparar) o **Restaurarla**; la versión que había pasa al historial, así que también se puede deshacer.
+- **Añadir**: «+ Crear mazo» (te lleva a Paso a paso para elegir comandante), «Pegar lista» (también admite el enlace de un mazo de Archidekt), «Importar archivo» (.txt de Moxfield, Archidekt o ManaBox, varios a la vez, o una copia .json) o guardando desde Analizar / Paso a paso. Si aún no tienes mazos, el aviso trae los botones «Crear mazo» y «Pegar lista».
+- **En cada mazo**: **Abrir** y **Editar paso a paso** a la vista; el resto, en el menú **Más**: Compartir enlace, Publicar en la comunidad (o Quitar de la comunidad), Copiar lista, Renombrar, Duplicar, Ver la guía (si la tiene), Historial y Borrar. El menú se cierra al elegir, al pulsar fuera o con Esc.
+- **Historial de versiones**: cada vez que guardas un mazo con cambios en la lista, la versión anterior se guarda en su historial (las últimas 20, también en la nube). **Historial**, en el menú «Más» de cada mazo, muestra las versiones con su fecha, qué cartas entraron y salieron en cada una y, si las hay, notas como «Sugerencias de Pablo». Desde cada versión puedes **Comparar con la actual** (abre la pestaña Comparar) o **Restaurarla**; la versión que había pasa al historial, así que también se puede deshacer.
 - **Buscar** por nombre o comandante.
 - **Exportar copia**: descarga todos tus mazos en un .json.
 - **Nube**: entra con GitHub o con tu email y se sincronizan entre dispositivos (ver [Mis mazos y la nube](#mis-mazos-y-la-nube)).
-- **Compartir y recibir sugerencias**: «Compartir» te da un enlace; tus amigos marcan qué quitarían y qué añadirían, y tú decides qué aplicar (ver [Compartir un mazo](#compartir-un-mazo-y-recibir-sugerencias)).
+- **Compartir y recibir sugerencias**: «Más» → «Compartir enlace» te da un enlace; tus amigos marcan qué quitarían y qué añadirían, y tú decides qué aplicar (ver [Compartir un mazo](#compartir-un-mazo-y-recibir-sugerencias)).
 - Si tienes la colección rellena, cada mazo dice **cuántas cartas te faltan**.
-- **Publicar**: lo pone en la **Comunidad** con el nombre de autor que elijas (por defecto, tu usuario de GitHub). «✓ En la comunidad» lo quita.
+- **Publicar**: lo pone en la **Comunidad** con el nombre de autor que elijas (por defecto, tu usuario de GitHub). Se publica desde «Más» → «Publicar en la comunidad», y «Quitar de la comunidad» lo quita.
 
 #### Comunidad
 
@@ -450,7 +462,7 @@ Cada navegador recuerda la sesión, así que solo hay que entrar una vez por dis
 
 ### Compartir un mazo y recibir sugerencias
 
-1. En **Mis mazos**, con la sesión iniciada, pulsa **Compartir** en un mazo. Se copia un enlace del tipo `https://forjaedh.com/#compartido/…`.
+1. En **Mis mazos**, con la sesión iniciada, abre el menú **Más** de un mazo y pulsa **Compartir enlace**. Se copia un enlace del tipo `https://forjaedh.com/#compartido/…`.
 2. Tu amigo lo abre (no necesita cuenta) y ve el mazo con las imágenes:
    - pulsa las cartas que **quitaría** (se marcan en rojo),
    - busca las que **añadiría** (solo salen cartas legales en tus colores),

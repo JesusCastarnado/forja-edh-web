@@ -854,3 +854,190 @@ dialog .md.guide{max-height:60vh;overflow:auto;padding-right:6px}
 #bizumBox[hidden],#paypalBox[hidden]{display:none}
 .misstext{width:100%;margin-top:8px;font-family:var(--f-mono, monospace);font-size:12px;resize:vertical}
 .missfmt{width:auto;min-width:0;flex:0 1 auto}
+
+/* =====================================================================================================
+   Rediseño (diciembre 2026): capa visual común
+   Un mismo lenguaje para toda la web: radios, sombras y tamaños de toque compartidos, botones que
+   nunca se subrayan, foco visible, estados vacíos con una acción, y la franja de identidad de color
+   como seña de cada mazo. En el móvil, la navegación va abajo (Inicio, Analizar, Construir, Mis mazos
+   y «Más»). Va al final para ganar a las reglas antiguas sin tocarlas.
+   ===================================================================================================== */
+:root{
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --sh-1:0 1px 2px rgb(0 0 0 / .22);
+  --sh-2:0 14px 36px rgb(0 0 0 / .38);
+  --line-strong:color-mix(in srgb,var(--fg) 16%,var(--line));
+}
+
+/* Iconos de línea (sprite de index.html) */
+.ico{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Saltar al contenido (teclado) */
+.skip{position:absolute;left:12px;top:-80px;z-index:100;background:var(--accent);color:var(--accent-ink);padding:8px 14px;border-radius:var(--r-md);font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+main:focus{outline:none}
+
+/* Botones: también los enlaces con aspecto de botón (Jugar, Paso a paso, Volver a la web…) */
+.btn{text-decoration:none;line-height:1.25;color:var(--fg)}
+.btn.primary{color:var(--accent-ink)}
+a.btn{display:inline-flex;align-items:center;justify-content:center}
+body.forja .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;transition:border-color .12s,background-color .12s,color .12s,filter .12s}
+body.forja .btn.sm{min-height:32px}
+.btn.primary:hover:not(:disabled){filter:brightness(1.07)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.ghost{background:none;border-color:transparent;color:var(--accent);font-weight:600}
+.btn.ghost:hover{border-color:var(--line)}
+@media (pointer:coarse){ body.forja .btn{min-height:44px} body.forja .btn.sm{min-height:38px} }
+@media (prefers-reduced-motion:reduce){ body.forja .btn{transition:none} .btn:active:not(:disabled){transform:none} }
+/* Botón con su formato al lado (Copiar lista + formato) */
+.btngroup{display:inline-flex;align-items:stretch;max-width:100%}
+.btngroup>.btn{border-radius:8px 0 0 8px}
+.btngroup>select.cursel{border-radius:0 8px 8px 0;margin-left:-1px;width:auto;min-width:0;background:var(--raise);border:1px solid var(--line);font-size:13px;padding-inline:8px}
+
+/* Campos: el foco se ve siempre */
+input[type=text],input[type=search],input[type=email],input[type=number],select,textarea{transition:border-color .12s,box-shadow .12s}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent)}
+.sfbar input:focus-visible{box-shadow:none}
+
+/* Paneles y cabeceras de sección */
+.panel{box-shadow:var(--sh-1)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.sec-head h3{font-family:var(--f-display);font-weight:400;font-size:22px;margin:0;letter-spacing:.01em}
+
+/* Cabecera: fondo translúcido y pestañas con respuesta al pasar el ratón */
+header.top{background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+nav.tabs a{transition:color .12s,background-color .12s}
+nav.tabs a:not([aria-current="page"]):hover{color:var(--fg);background:var(--raise)}
+
+/* Estados vacíos: qué pasa y qué puedes hacer */
+.empty{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center;padding:20px;border:1px dashed var(--line-strong);border-radius:var(--r-lg);background:color-mix(in srgb,var(--surface) 65%,transparent)}
+.empty>.ico{width:38px;height:38px;color:var(--accent)}
+.empty b{font-size:16px}
+.empty p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:62ch}
+.empty>.row{grid-column:2}
+.empty:not(:has(>.ico))>*{grid-column:1/-1}
+.decks>.empty,.home-decks>.empty{grid-column:1/-1}
+@media (max-width:560px){ .empty{grid-template-columns:1fr} .empty>.row{grid-column:1} }
+
+/* Franja de identidad de color (mazos) */
+.cistrip{display:block;height:4px;box-shadow:inset 0 -1px 0 rgb(0 0 0 / .25)}
+
+/* ---------- Tarjetas de mazo: cifras con nombre, mismas columnas en todas ---------- */
+.deckcard{overflow:visible;border-radius:var(--r-lg);box-shadow:var(--sh-1);transition:border-color .15s}
+.dhead{border-radius:var(--r-lg) var(--r-lg) 0 0;overflow:hidden;min-height:124px;gap:12px;justify-content:space-between}
+.dhead>.cistrip{position:absolute;left:0;right:0;top:0;z-index:1}
+.dhead>.pips{flex:none}
+.dcmd{color:color-mix(in srgb,var(--fg) 72%,var(--muted))}
+/* Cuatro columnas; en tarjetas estrechas, dos filas de dos (container query), para que ninguna cifra se corte */
+.deckcard,.curdeck{container-type:inline-size}
+.dstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0;border:1px solid var(--line);border-radius:var(--r-md);background:var(--line);overflow:hidden}
+.dstat{padding:6px 10px;min-width:0;background:var(--bg)}
+@container (max-width:340px){ .dstats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.dstat dt{font-size:11px;color:var(--muted);margin:0;line-height:1.3}
+.dstat dd{margin:0;font-family:var(--f-mono);font-size:15px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dstat dd small{color:var(--muted);font-size:11px}
+.dstat.grade dd{font-family:var(--f-display);font-size:18px;line-height:1.2;color:var(--accent)}
+.dstat.lo dd{color:var(--warn)}
+.dmeta{display:flex;flex-wrap:wrap;gap:2px 12px}
+.dmain{gap:6px}
+.dmore{position:relative}
+.dmore>summary{list-style:none;cursor:pointer}
+.dmore>summary::-webkit-details-marker{display:none}
+.dmore[open]>summary{border-color:var(--accent);color:var(--accent)}
+.dmenu{top:calc(100% + 6px);right:0;left:auto;min-width:230px}
+.amitem.danger{color:var(--bad)}
+.amitem.danger:hover{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.deckcard.mini .dhead{min-height:96px}
+.deckcard.mini .dname{font-size:19px}
+
+/* ---------- Inicio ---------- */
+.home-hero{padding-block:28px 18px}
+.home-hero h2{font-size:clamp(30px,4.4vw,46px)}
+.home-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-content:start;padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
+.act-ico{width:44px;height:44px;padding:9px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,var(--raise));color:var(--accent)}
+.act h3{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;margin:2px 0 4px}
+.act p{margin:0;color:var(--muted);max-width:52ch}
+.act-cta{grid-column:2;margin-top:8px}
+.home-sec{margin-top:30px}
+.home-decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+/* El mazo que tienes en Analizar: el arte del comandante a la derecha, sus cifras y para seguir */
+.curdeck{position:relative;overflow:hidden;margin-top:16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto;gap:14px 24px;align-items:center;padding:22px 24px 20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1)}
+.curdeck::before{content:"";position:absolute;inset:0;background:var(--art,none) right 24%/cover no-repeat;opacity:.5;-webkit-mask-image:linear-gradient(90deg,transparent 22%,#000 88%);mask-image:linear-gradient(90deg,transparent 22%,#000 88%);pointer-events:none}
+.curdeck>:not(.cistrip){position:relative}
+.curdeck>.cistrip{position:absolute;left:0;right:0;top:0}
+.curlab{font-size:13px;color:var(--muted)}
+.curdeck .dname{font-size:26px;margin-top:2px}
+.curdeck-cta{flex-wrap:nowrap}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:980px){ .tools{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:620px){ .tools{grid-template-columns:1fr} }
+.tool{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);text-decoration:none;color:var(--fg);transition:border-color .12s,background-color .12s}
+.tool:hover{border-color:var(--accent);background:var(--raise)}
+.tool[aria-current="page"]{border-color:var(--accent)}
+.tool .ico{width:38px;height:38px;padding:8px;border-radius:10px;background:var(--raise);color:var(--accent)}
+.tool b{display:block;font-weight:600}
+.tool small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.home-news{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.hnews{display:grid;gap:4px;align-content:start;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);text-decoration:none;color:var(--fg)}
+.hnews span{font-size:12px;color:var(--muted)}
+.hnews.nuevo{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.hnews.nuevo span{color:var(--accent)}
+.hnews:hover{border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){ .tool{transition:none} }
+@media (max-width:980px){
+  .curdeck{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .curdeck-cta{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .home-acts{grid-template-columns:1fr}
+  .act{padding:16px}
+  .act-ico{width:38px;height:38px;padding:8px}
+  .act h3{font-size:21px}
+  .curdeck{grid-template-columns:1fr;padding:18px 16px 16px}
+  .curdeck::before{background-position:center 22%;-webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%);opacity:.35}
+  .curdeck-cta{flex-wrap:wrap}
+  .home-sec{margin-top:24px}
+}
+@media (max-width:420px){ .act{grid-template-columns:1fr} .act-cta{grid-column:1} .act-cta .btn{flex:1 1 auto} }
+
+/* ---------- Analizar ---------- */
+.summary .cmdcell>.cistrip{position:absolute;left:0;right:0;top:0;z-index:1}
+.optgroups{display:grid;gap:12px}
+.optgroup{display:grid;gap:6px}
+.optlab{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+@media (max-width:560px){
+  .imp-acts>.btn.primary{flex:1 1 100%}
+  #deckText{min-height:120px}
+}
+
+/* ---------- Móvil: barra de navegación abajo y hoja «Más» ---------- */
+.bnav{display:none}
+@media (max-width:760px){
+  header.top nav.tabs{display:none}
+  header.top{flex-wrap:nowrap}
+  .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:color-mix(in srgb,var(--surface) 94%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+    padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+  .bnav a,.bnav button{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:54px;padding:2px;border:0;border-radius:12px;background:none;color:var(--muted);text-decoration:none;font:inherit;font-size:11px;font-weight:500;cursor:pointer}
+  .bnav span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bnav .ico{width:24px;height:24px;padding:3px 14px;box-sizing:content-box;border-radius:999px;transition:background-color .15s,color .15s}
+  .bnav [aria-current="page"],.bnav .cur{color:var(--fg);font-weight:600}
+  .bnav [aria-current="page"] .ico,.bnav .cur .ico{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+  body.forja{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  body.forja .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body.forja footer{margin-top:28px}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){ .bnav .ico{transition:none} }
+dialog.sheet{padding:0;width:min(560px,100vw);max-width:100vw;max-height:86vh;margin:auto auto 0;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:var(--sh-2)}
+dialog.sheet[open]{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheetup{from{transform:translateY(28px);opacity:0}}
+@media (prefers-reduced-motion:reduce){ dialog.sheet[open]{animation:none} }
+@media (min-width:761px){ dialog.sheet{margin:auto;border-radius:16px;border-bottom:1px solid var(--line)} }
+.sheet-in{display:grid;gap:12px;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sheet-head h3{margin:0;font-family:var(--f-display);font-weight:400;font-size:22px}
+.sheet .tools{grid-template-columns:1fr}
+@media (min-width:500px){ .sheet .tools{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* La lista ocupa todo el alto del panel, sin hueco entre su etiqueta y el cuadro */
+.import>label.f{grid-template-rows:auto 1fr}
