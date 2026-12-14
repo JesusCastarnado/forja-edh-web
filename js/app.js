@@ -187,8 +187,10 @@ let viewMode = store.get("forja-view") === "visual" ? "visual" : "list";
 
 // Si el usuario carga un mazo mientras la página aún está cargando el guardado, el suyo gana.
 let userDeck = false;
+let exampleDeck = false; // el mazo de Analizar es el de ejemplo (Inicio lo dice)
+let lastStats = null;    // el último análisis, para la tarjeta «Tu mazo» de Inicio
 async function loadFromText(text, overrideNames = [], { boot = false } = {}) {
-  if (!boot) userDeck = true;
+  if (!boot) { userDeck = true; exampleDeck = false; }
   const n = new Set(A.parseList(text).main.map(e => e.name)).size;
   const st = $("#loadStatus");
   st.innerHTML = `<span class="spin"></span><span>Buscando ${n} cartas en Scryfall…</span>`;
@@ -239,7 +241,7 @@ function render() {
   const cmd0 = deck.cmds[0];
   const cmdNames = deck.cmds.map(c => c.name).join(" + ") || "Sin comandante";
   $("#summary").innerHTML = `
-    <div class="cmdcell" ${cmd0 && cmd0.art ? `style="background-image:url('${esc(cmd0.art)}')"` : ""}><div><div class="eyebrow">Comandante</div><div class="cmdname">${deck.cmds.length ? deck.cmds.map(nameBtn).join(" + ") : esc(cmdNames)}</div><div style="margin-top:4px">${deck.cmds.length ? pipsHTML(s.ci) : '<span class="muted small">Elige uno arriba para comprobar la identidad de color.</span>'}</div></div></div>
+    <div class="cmdcell" ${cmd0 && cmd0.art ? `style="background-image:url('${esc(cmd0.art)}')"` : ""}>${deck.cmds.length ? ciStrip(s.ci) : ""}<div><div class="eyebrow">Comandante</div><div class="cmdname">${deck.cmds.length ? deck.cmds.map(nameBtn).join(" + ") : esc(cmdNames)}</div><div style="margin-top:4px">${deck.cmds.length ? pipsHTML(s.ci) : '<span class="muted small">Elige uno arriba para comprobar la identidad de color.</span>'}</div></div></div>
     <div><div class="eyebrow">Nota</div><div class="big grade">${s.grade}</div><div class="muted small">${s.level} · ${s.score}/100</div></div>
     <div><div class="eyebrow">Bracket estimado</div><div class="big">B${s.bracket}</div><div class="muted small">${A.BRK[s.bracket]} · ${s.gc.length} Game Changers${s.twoCard ? ` · ${s.twoCard} ${s.twoCard === 1 ? "combo" : "combos"} de 2 cartas` : ""}</div></div>
     <div><div class="eyebrow">Cartas</div><div class="big mono ${s.total === 100 ? "" : "no"}">${s.total}</div><div class="muted small">${s.total === 100 ? "Mazo completo" : s.total < 100 ? `Faltan ${100 - s.total}` : `Sobran ${s.total - 100} · <a href="#" data-trimgo>ajustar</a>`}</div></div>
@@ -283,7 +285,9 @@ function render() {
 
   const N = Math.max(1, s.total - deck.cmds.length), K = s.lands;
   const p2 = A.hyperAtLeast(N, K, 7, 2) - A.hyperAtLeast(N, K, 7, 5), p3 = A.hyperAtLeast(N, K, 7, 3);
-  $("#handOdds").innerHTML = `<div class="kv"><div><span>Tierras esperadas</span><b>${(K / N * 7).toFixed(1)}</b></div><div><span>2 a 4 tierras</span><b>${Math.round(p2 * 100)} %</b></div><div><span>3 o más</span><b>${Math.round(p3 * 100)} %</b></div><div><span>Ramp en mano</span><b>${Math.round(A.hyperAtLeast(N, s.ramp, 7, 1) * 100)} %</b></div></div>`;
+  // Con menos de 8 cartas no se puede robar una mano de 7: en vez de «NaN %», se explica qué falta.
+  if (N < 8) $("#handOdds").innerHTML = '<p class="muted small" style="margin:0">Añade cartas al mazo para ver las probabilidades de la mano inicial.</p>';
+  else $("#handOdds").innerHTML = `<div class="kv"><div><span>Tierras esperadas</span><b>${(K / N * 7).toFixed(1)}</b></div><div><span>2 a 4 tierras</span><b>${Math.round(p2 * 100)} %</b></div><div><span>3 o más</span><b>${Math.round(p3 * 100)} %</b></div><div><span>Ramp en mano</span><b>${Math.round(A.hyperAtLeast(N, s.ramp, 7, 1) * 100)} %</b></div></div>`;
 
   const iss = [];
   if (!deck.cmds.length) iss.push("Sin comandante: no se puede comprobar la identidad de color.");
@@ -298,6 +302,7 @@ function render() {
   $("#issues").innerHTML = iss.length ? iss.map(x => `<li>${x}</li>`).join("") : '<li class="ok">Sin problemas de legalidad ni de esqueleto.</li>';
   store.set("forja-deck", k);
   renderSavedNote();
+  lastStats = s; renderHome();
   renderNews(s.ci);
   renderCombos(k);
   renderTokens(k);
@@ -535,34 +540,77 @@ const ago = t => {
   const dd = h / 24; if (dd < 7) return `hace ${Math.round(dd)} ${Math.round(dd) === 1 ? "día" : "días"}`;
   return "el " + new Date(t).toLocaleDateString("es-ES");
 };
+/* Piezas comunes de las tarjetas de mazo (Mis mazos, Comunidad e Inicio) */
+// Franja con la identidad de color del mazo: lo primero que se reconoce de un mazo de Commander.
+const CI_VAR = { W: "var(--mW)", U: "var(--mU)", B: "var(--mB)", R: "var(--mR)", G: "var(--mG)" };
+function ciStrip(ci) {
+  const cs = [...(ci || "")].filter(c => CI_VAR[c]);
+  const stops = cs.length ? cs.map((c, i) => `${CI_VAR[c]} ${(i / cs.length * 100).toFixed(1)}% ${((i + 1) / cs.length * 100).toFixed(1)}%`).join(",") : "var(--mC) 0 100%";
+  return `<span class="cistrip" style="background:linear-gradient(90deg,${stops})" aria-hidden="true"></span>`;
+}
+// Las cifras de un mazo, siempre en el mismo orden y con su nombre, para comparar tarjetas de un vistazo.
+const dstat = (label, value, cls = "") => `<div class="dstat${cls ? " " + cls : ""}"><dt>${label}</dt><dd>${value}</dd></div>`;
+function deckStatsHTML(s, price = deckPrice(s)) {
+  return `<dl class="dstats">${dstat("Cartas", `${s.total ?? "?"}<small>/100</small>`, s.total === 100 ? "" : "lo")}${dstat("Bracket", `B${s.bracket ?? "?"}`)}${dstat("Nota", s.grade ? esc(s.grade) : "–", "grade")}${dstat("Precio", price)}</dl>`;
+}
+const deckHead = (name, cmds, s) => `<div class="dhead"${s.art ? ` style="background-image:url('${esc(s.art)}')"` : ""}>${ciStrip(s.ci)}<div><div class="dname">${esc(name)}</div><div class="small dcmd">${esc(cmds.join(" + ")) || "Sin comandante"}</div></div>${pipsHTML(s.ci || "")}</div>`;
+const decksEmpty = () => `<div class="empty"><svg class="ico" aria-hidden="true"><use href="#i-decks"/></svg><div><b>Aún no tienes mazos guardados</b><p>Crea uno desde un comandante o guarda una lista que ya tengas. Desde Analizar también puedes pulsar «Guardar en Mis mazos».</p></div><div class="row"><button class="btn primary" data-dempty="new">Crear mazo</button><button class="btn" data-dempty="paste">Pegar lista</button></div></div>`;
+function emptyAction(b) {
+  if (b.dataset.dempty === "new") $("#decksNew").click();
+  else { if (location.hash !== "#mazos") location.hash = "mazos"; $("#decksPasteBtn").click(); }
+}
+
 function renderDecks() {
   const el = $("#decksList"), all = Decks.list(), f = SF.norm($("#decksFilter").value || "");
-  if (!all.length) { el.innerHTML = '<div class="panel"><p class="muted" style="margin:0">Aún no tienes mazos guardados. Analiza o construye uno y pulsa «Guardar en Mis mazos».</p></div>'; return; }
+  if (!all.length) { el.innerHTML = decksEmpty(); return; }
   const list = f ? all.filter(d => SF.norm(d.name + " " + d.cmds.join(" ")).includes(f)) : all;
   const sugg = Cloud.state().suggestions || [], pub = Cloud.state().published || new Set();
   el.innerHTML = list.map(d => {
     const s = d.stats || {}, miss = deckMissingCount(d.text), nNew = sugg.filter(x => x.deck_id === d.id && x.status === "new").length, nAll = sugg.filter(x => x.deck_id === d.id).length;
     return `<article class="deckcard" data-deck="${esc(d.id)}">
-      <div class="dhead"${s.art ? ` style="background-image:url('${esc(s.art)}')"` : ""}><div><div class="dname">${esc(d.name)}</div><div class="small muted">${esc(d.cmds.join(" + ")) || "Sin comandante"}</div></div></div>
+      ${deckHead(d.name, d.cmds, s)}
       <div class="dbody">
-        <div class="dstats">${pipsHTML(s.ci || "")}<span class="mono${s.total === 100 ? "" : " lo"}">${s.total ?? "?"}/100</span><span class="mono">${deckPrice(s)}</span><span class="mono">B${s.bracket ?? "?"}</span>${s.grade ? `<span class="grade">${esc(s.grade)}</span>` : ""}${miss === null ? "" : `<span class="small ${miss ? "lo" : "ok"}">${miss ? `Te faltan ${miss}` : "Lo tienes todo"}</span>`}</div>
-        <div class="small muted">Actualizado ${ago(d.updated)}</div>
+        ${deckStatsHTML(s)}
+        <div class="dmeta small muted"><span>Actualizado ${ago(d.updated)}</span>${miss === null ? "" : `<span class="${miss ? "lo" : "ok"}">${miss ? `Te faltan ${miss}` : "Lo tienes todo"}</span>`}${pub.has(d.id) ? '<span class="ok">✓ En la comunidad</span>' : ""}</div>
         ${nAll ? `<button class="btn sm dsugg${nNew ? " new" : ""}" data-dact="sugg">${nNew ? `${nNew} ${nNew === 1 ? "sugerencia nueva" : "sugerencias nuevas"}` : `${nAll} ${nAll === 1 ? "sugerencia" : "sugerencias"}`}</button>` : ""}
-        <div class="row"><button class="btn sm primary" data-dact="open">Abrir</button><button class="btn sm" data-dact="guided">Editar paso a paso</button><button class="btn sm" data-dact="share">Compartir</button>${pub.has(d.id) ? '<button class="btn sm pub" data-dact="pub" title="Está en la comunidad. Pulsa para quitarlo">✓ En la comunidad</button>' : '<button class="btn sm" data-dact="pub" title="Publícalo para que otros jugadores lo vean y te sugieran cambios">Publicar</button>'}</div>
-        <div class="row dminor"><button class="btn sm" data-dact="copy">Copiar lista</button><button class="btn sm" data-dact="rename">Renombrar</button><button class="btn sm" data-dact="dup">Duplicar</button>${d.guide ? '<button class="btn sm" data-dact="guide">Guía</button>' : ""}${(d.history || []).length ? `<button class="btn sm" data-dact="hist">Historial (${d.history.length})</button>` : ""}<button class="btn sm danger" data-dact="del">Borrar</button></div>
+        <div class="row dmain"><button class="btn sm primary" data-dact="open">Abrir</button><button class="btn sm" data-dact="guided">Editar paso a paso</button>
+          <details class="dmore"><summary class="btn sm" aria-label="Más acciones para ${esc(d.name)}">Más <span aria-hidden="true">▾</span></summary>
+            <div class="hmenu dmenu">
+              <button type="button" class="amitem" data-dact="share">Compartir enlace</button>
+              ${pub.has(d.id) ? '<button type="button" class="amitem" data-dact="pub" title="Está en la comunidad. Pulsa para quitarlo">Quitar de la comunidad</button>' : '<button type="button" class="amitem" data-dact="pub" title="Publícalo para que otros jugadores lo vean y te sugieran cambios">Publicar en la comunidad</button>'}
+              <hr>
+              <button type="button" class="amitem" data-dact="copy">Copiar lista</button>
+              <button type="button" class="amitem" data-dact="rename">Renombrar</button>
+              <button type="button" class="amitem" data-dact="dup">Duplicar</button>
+              ${d.guide ? '<button type="button" class="amitem" data-dact="guide">Ver la guía</button>' : ""}
+              ${(d.history || []).length ? `<button type="button" class="amitem" data-dact="hist">Historial (${d.history.length})</button>` : ""}
+              <hr>
+              <button type="button" class="amitem danger" data-dact="del">Borrar</button>
+            </div></details></div>
       </div></article>`;
-  }).join("") || '<p class="muted">Ningún mazo coincide con la búsqueda.</p>';
+  }).join("") || '<div class="empty"><div><b>Ningún mazo coincide con la búsqueda</b><p>Prueba con otro nombre o con el de su comandante.</p></div></div>';
+}
+// Los menús «Más» de las tarjetas: uno abierto a la vez, y se cierran al elegir, al pulsar fuera o con Esc.
+document.addEventListener("click", e => {
+  document.querySelectorAll("details.dmore[open]").forEach(dt => { if (!dt.contains(e.target) || e.target.closest(".dmenu [data-dact]")) dt.open = false; });
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.dmore[open]").forEach(dt => { dt.open = false; dt.querySelector("summary").focus(); }); });
+// Abrir un mazo guardado en Analizar o en Paso a paso (desde Mis mazos o desde Inicio).
+async function openSavedDeck(id, act) {
+  const d = Decks.get(id); if (!d) return;
+  $("#deckText").value = d.text; $("#cmd1").value = ""; $("#cmd2").value = "";
+  if (act === "open") location.hash = "analizar";
+  await loadFromText(d.text); setDeckId(id); setCmdInputs(); render(); $("#aiOut").innerHTML = "";
+  if (act === "guided") { if (deck.cmds.length) editInGuided(deck.cmds, deck.cards, id); else { location.hash = "analizar"; toast("No se encontró el comandante de este mazo"); } }
 }
 $("#decksFilter").addEventListener("input", renderDecks);
 $("#decksList").addEventListener("click", async e => {
+  const eb = e.target.closest("[data-dempty]"); if (eb) { emptyAction(eb); return; }
   const b = e.target.closest("[data-dact]"); if (!b) return;
   const id = b.closest("[data-deck]").dataset.deck, d = Decks.get(id); if (!d) return;
   const act = b.dataset.dact;
   if (act === "open" || act === "guided") {
-    $("#deckText").value = d.text; $("#cmd1").value = ""; $("#cmd2").value = "";
-    if (act === "open") location.hash = "analizar";
-    await loadFromText(d.text); setDeckId(id); setCmdInputs(); render(); $("#aiOut").innerHTML = "";
-    if (act === "guided") { if (deck.cmds.length) editInGuided(deck.cmds, deck.cards, id); else { location.hash = "analizar"; toast("No se encontró el comandante de este mazo"); } }
+    await openSavedDeck(id, act);
   } else if (act === "copy") {
     navigator.clipboard.writeText(d.text).then(() => toast("Lista copiada"), () => toast("No se pudo copiar"));
   } else if (act === "share") {
@@ -625,14 +673,14 @@ function renderCommunity() {
   $("#commList").innerHTML = comm.items.map(d => {
     const s = d.stats || {}, n = +d.suggestions || 0, when = d.published_at ? ago(Date.parse(d.published_at)) : ago(+d.updated);
     return `<article class="deckcard">
-      <div class="dhead"${s.art ? ` style="background-image:url('${esc(s.art)}')"` : ""}><div><div class="dname">${esc(d.name)}</div><div class="small muted">${esc((d.cmds || []).join(" + ")) || "Sin comandante"}</div></div></div>
+      ${deckHead(d.name, d.cmds || [], s)}
       <div class="dbody">
-        <div class="dstats">${pipsHTML(s.ci || "")}<span class="mono${s.total === 100 ? "" : " lo"}">${s.total ?? "?"}/100</span><span class="mono">${deckPrice(s)}</span><span class="mono">B${s.bracket ?? "?"}</span>${s.grade ? `<span class="grade">${esc(s.grade)}</span>` : ""}</div>
+        ${deckStatsHTML(s)}
         <div class="small muted">Por <b>${esc(d.author || "Anónimo")}</b>${d.mine ? ' <span class="tag gc">Tuyo</span>' : ""} · publicado ${when}${n ? ` · ${n} ${n === 1 ? "sugerencia" : "sugerencias"}` : ""}</div>
         <div class="row"><a class="btn sm primary" href="#compartido/${esc(d.share_id)}" style="text-decoration:none">${d.mine ? "Ver" : "Ver y sugerir"}</a><button class="btn sm" data-cact="copy" data-share="${esc(d.share_id)}">Guardar una copia</button></div>
       </div></article>`;
-  }).join("") || (comm.q ? '<p class="muted">Ningún mazo coincide con la búsqueda.</p>'
-    : '<div class="panel"><p class="muted" style="margin:0">Todavía no hay mazos publicados. Publica uno de los tuyos desde «Mis mazos» con el botón «Publicar».</p></div>');
+  }).join("") || (comm.q ? '<div class="empty"><div><b>Ningún mazo coincide con la búsqueda</b><p>Prueba con otro nombre, comandante o autor.</p></div></div>'
+    : '<div class="empty"><svg class="ico" aria-hidden="true"><use href="#i-decks"/></svg><div><b>Todavía no hay mazos publicados</b><p>Publica uno de los tuyos desde «Mis mazos»: en su tarjeta, «Más» → «Publicar en la comunidad».</p></div></div>');
   $("#commMore").hidden = comm.done;
 }
 $("#commFilter").addEventListener("input", () => {
@@ -1578,7 +1626,7 @@ function ownedNote(o, cards) {
     + (o.ownedMode === "only" && lands > 42 ? ` <span class="lo">Tu colección no da para más cartas de juego en estos colores, así que el resto son tierras básicas (${lands} tierras): añade cartas a mano o usa «Primero las que tengo».</span>` : "");
 }
 function loadBuilt(cmds, cards, note, id = null) {
-  userDeck = true;
+  userDeck = true; exampleDeck = false;
   deck = { cmds, cards, unknown: [], illegal: [] }; setDeckId(id); syncText(); render();
   $("#aiOut").innerHTML = note ? `<div>${note}</div>` : "";
   location.hash = "analizar";
@@ -1740,26 +1788,32 @@ function askName(title, value, label = "Nombre del mazo") {
 /* ---------- navegación ---------- */
 let cmdsLoaded = false;
 function route() {
-  const views = ["analizar", "construir", "guiado", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias"];
+  const views = ["inicio", "analizar", "construir", "guiado", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias"];
   const h = location.hash.slice(1);
   // Enlace de un mazo compartido: #compartido/<id>
   const shared = /^compartido\/([0-9a-f-]{36})$/i.exec(h);
   $("#view-compartido").hidden = !shared;
   if (shared) {
     views.forEach(x => { $("#view-" + x).hidden = true; });
-    document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", "false"));
+    document.querySelectorAll("nav.tabs a, .bnav [data-bview]").forEach(a => a.setAttribute("aria-current", "false"));
     showShared(shared[1]); return;
   }
-  // #comunidad es la segunda pestaña de «Mis mazos».
-  const v = h === "comunidad" ? "mazos" : views.includes(h) ? h : "analizar";
+  // #comunidad es la segunda pestaña de «Mis mazos». Sin pestaña (o una que no existe), Inicio.
+  const v = h === "comunidad" ? "mazos" : views.includes(h) ? h : "inicio";
   views.forEach(x => { $("#view-" + x).hidden = x !== v; });
   // «Construir» cubre sus dos modos (Paso a paso y Automático) y recuerda el último que usaste.
   const tab = v === "guiado" ? "construir" : v;
   if (v === "guiado" || v === "construir") { store.set("forja-construir-modo", v); $("#tabBuild").href = "#" + v; }
+  $("#bnavBuild").href = $("#tabBuild").getAttribute("href");
   document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === tab ? "page" : "false"));
   document.querySelectorAll("[data-buildmode]").forEach(a => a.setAttribute("aria-current", a.dataset.buildmode === v ? "page" : "false"));
   $("#tabMore").classList.toggle("cur", v === "comparar" || v === "mano");
+  // Barra de abajo (móvil): la sección actual, o «Más» si estás en una de sus herramientas.
+  document.querySelectorAll(".bnav [data-bview]").forEach(a => a.setAttribute("aria-current", a.dataset.bview === tab ? "page" : "false"));
+  $("#bnavMore").classList.toggle("cur", !["inicio", "analizar", "construir", "mazos"].includes(tab));
+  document.querySelectorAll("#homeTools a, #sheetTools a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
   closeMenus();
+  if (v === "inicio") renderHome();
   // En el móvil las pestañas se deslizan: deja la actual a la vista.
   const curTab = document.querySelector(`nav.tabs a[data-view="${tab}"]`); if (curTab && curTab.offsetParent) curTab.scrollIntoView({ block: "nearest", inline: "center" });
   $("#btnNews").setAttribute("aria-current", v === "novedades" ? "page" : "false");
@@ -1780,6 +1834,72 @@ function route() {
 window.addEventListener("hashchange", route);
 // «Construir» abre el último modo que usaste (Paso a paso o Automático).
 $("#tabBuild").href = "#" + (store.get("forja-construir-modo") === "construir" ? "construir" : "guiado");
+
+/* ---------- Inicio y herramientas ---------- */
+// Las herramientas que no son las cuatro principales: se ven en Inicio y en «Más» (la barra de abajo del móvil).
+const TOOLS = [
+  { href: "#buscar", ico: "search", t: "Buscador", d: "Pide cartas en español: colores, qué hacen, tipo o coste." },
+  { href: "#coleccion", ico: "collection", t: "Colección", d: "Lo que tienes y tu lista de deseos." },
+  { href: "#comparar", ico: "compare", t: "Comparar mazos", d: "Dos mazos frente a frente." },
+  { href: "#mano", ico: "hand", t: "Probar mano", d: "Mano inicial y hasta 10.000 partidas simuladas." },
+  { href: "jugar.html", ico: "play", t: "Jugar online", d: "Partidas con tus mazos contra tus amigos." },
+  { href: "vidas.html", ico: "life", t: "Contador de vidas", d: "Para jugar en persona, con el móvil en la mesa." },
+];
+const SHEET_EXTRA = [
+  { href: "#novedades", ico: "news", t: "Novedades", d: "Lo último que se ha añadido." },
+  { href: "#sugerencias", ico: "chat", t: "Sugerencias y fallos", d: "Cuéntanos qué falta o qué no va." },
+];
+const toolHTML = x => `<a class="tool" href="${x.href}"><svg class="ico" aria-hidden="true"><use href="#i-${x.ico}"/></svg><span><b>${x.t}</b><small>${x.d}</small></span></a>`;
+$("#homeTools").innerHTML = TOOLS.map(toolHTML).join("");
+$("#sheetTools").innerHTML = TOOLS.concat(SHEET_EXTRA).map(toolHTML).join("");
+
+const sheet = $("#moreSheet");
+function closeSheet() { if (sheet.open) sheet.close(); }
+// Se cierra al cambiar de sección (no en cada route(): el arranque lo vuelve a llamar al cargar el mazo).
+window.addEventListener("hashchange", closeSheet);
+$("#bnavMore").addEventListener("click", () => { sheet.showModal(); $("#bnavMore").setAttribute("aria-expanded", "true"); });
+sheet.addEventListener("close", () => $("#bnavMore").setAttribute("aria-expanded", "false"));
+$("#moreClose").addEventListener("click", closeSheet);
+sheet.addEventListener("click", e => { if (e.target === sheet || e.target.closest("a")) closeSheet(); }); // fuera de la hoja, o al elegir
+
+// «Pegar una lista» de Inicio lleva a Analizar con el cursor en la lista.
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-homefocus]"); if (!a) return;
+  setTimeout(() => { const el = $("#" + a.dataset.homefocus); if (el) { el.focus(); el.select && el.select(); } }, 60);
+});
+
+function renderHome() {
+  if ($("#view-inicio").hidden) return;
+  // El mazo que está en Analizar, para seguir donde lo dejaste.
+  const c0 = deck.cmds[0], s = lastStats, cur = $("#homeCurrent");
+  if (c0 && s && s.total) {
+    const sd = savedDeck(), cmds = deck.cmds.map(c => c.name).join(" + ");
+    cur.innerHTML = `<article class="curdeck"${c0.art ? ` style="--art:url('${esc(c0.art)}')"` : ""}>
+      ${ciStrip(s.ci)}
+      <div class="curdeck-txt"><span class="curlab">${exampleDeck && !sd ? "Mazo de ejemplo en Analizar" : "Tu mazo en Analizar"}</span>
+        <div class="dname">${esc(sd ? sd.name : cmds)}</div>${sd ? `<div class="small dcmd">${esc(cmds)}</div>` : ""}</div>
+      ${deckStatsHTML(s, money(s.price))}
+      <div class="row curdeck-cta"><a class="btn primary" href="#analizar">Seguir analizando</a><a class="btn" href="#mano">Probar mano</a></div>
+    </article>`;
+  } else cur.innerHTML = "";
+  // Tus últimos mazos guardados.
+  const list = Decks.list().slice(0, 4);
+  $("#homeDecks").innerHTML = list.length ? list.map(d => `<article class="deckcard mini" data-deck="${esc(d.id)}">
+      ${deckHead(d.name, d.cmds, d.stats || {})}
+      <div class="dbody">${deckStatsHTML(d.stats || {})}
+        <div class="row dmain"><button class="btn sm primary" data-dact="open" aria-label="Abrir ${esc(d.name)} en Analizar">Abrir</button><button class="btn sm" data-dact="guided">Paso a paso</button></div></div>
+    </article>`).join("") : decksEmpty();
+  $("#homeDecks").classList.toggle("is-empty", !list.length);
+  // Las tres últimas novedades (verlas aquí no las marca como vistas).
+  const seen = newsSeen();
+  $("#homeNews").innerHTML = CHANGELOG.slice(0, 3).map(x => `<a class="hnews${x.id > seen ? " nuevo" : ""}" href="${esc(x.ir || "#novedades")}"><b>${esc(x.titulo)}</b><span>${esc(new Date(x.fecha + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long" }))}${x.id > seen ? " · Nuevo" : ""}</span></a>`).join("");
+}
+$("#homeDecks").addEventListener("click", e => {
+  const eb = e.target.closest("[data-dempty]"); if (eb) { emptyAction(eb); return; }
+  const b = e.target.closest("[data-dact]"); if (!b) return;
+  openSavedDeck(b.closest("[data-deck]").dataset.deck, b.dataset.dact);
+});
+Decks.onChange(() => renderHome());
 
 /* ---------- menús de la cabecera: «Más» y tu cuenta ---------- */
 const MENUS = [["#tabMore", "#tabMoreMenu"], ["#btnAccount", "#acctMenu"]];
@@ -1803,7 +1923,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus()
 // El aviso del botón «Novedades» cuenta las que esta persona aún no ha visto (se recuerda en su navegador).
 const NEWS_SEEN = "forja-novedades-visto";
 const newsSeen = () => { try { return +localStorage.getItem(NEWS_SEEN) || 0; } catch { return 0; } };
-const NEWS_TAB = { "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias" };
+const NEWS_TAB = { "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias" };
 function updateNewsBadge() {
   const n = CHANGELOG.filter(x => x.id > newsSeen()).length, b = $("#newsBadge");
   b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
@@ -1905,7 +2025,7 @@ initGuided({
       const ex = SF.cached("Edgar Markov");
       if (ex) {
         const cards = await autoFill({ cmds: [ex], bracket: 3, budget: 0, theme: "" }, new Map(), $("#loadStatus"));
-        if (!userDeck) { deck = { cmds: [ex], cards, unknown: [], illegal: [] }; syncText(); }
+        if (!userDeck) { deck = { cmds: [ex], cards, unknown: [], illegal: [] }; exampleDeck = true; syncText(); }
         if (!userDeck) $("#aiOut").innerHTML = '<p class="muted" style="margin:0">Lista de ejemplo: un mazo automático de Edgar Markov. Pega la tuya arriba y pulsa «Analizar mazo».</p>';
       }
       $("#loadStatus").innerHTML = "";
