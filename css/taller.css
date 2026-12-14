@@ -9,6 +9,8 @@ html{scroll-padding-top:var(--hdr,0px)}
 .forja :is(.cmdname,.dname,.gbar-cmd,.summary>div){overflow-wrap:anywhere}
 .forja .summary .big{font-size:clamp(22px,2.1vw,32px)}
 .forja .summary .cmdcell{min-height:135px}
+.summary .cmdcell>div{min-width:0}
+.summary .cmdname .cn{white-space:normal;overflow-wrap:anywhere;text-align:left}
 .forja .import{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
 .forja .import textarea{min-height:200px}
 .forja :is(.side,.import>label,.work>*,.gfcols>*){min-width:0}
@@ -27,16 +29,18 @@ html{scroll-padding-top:var(--hdr,0px)}
     border-right:4px double #c2a15b;padding:18px 12px;color:#fff3d4;overflow-y:auto;
     backdrop-filter:none
   }
-  .top .brand{display:grid;justify-items:center;gap:0;color:#f2dfb6;margin:0 12px 14px;padding-bottom:14px;border-bottom:1px solid var(--gold)}
+  .top .brand{display:grid;justify-items:center;gap:0;color:#f2dfb6;margin:0 12px 18px;padding-bottom:14px;border-bottom:1px solid var(--gold)}
   .top .brand h1{font:bold clamp(28px,2.3vw,38px)/1.15 var(--editorial);letter-spacing:-.025em}
   .top .brand h1 span{color:inherit}
   .forja .anvil{display:block;color:#cca95f;width:56px}
   .top .ico{display:block;width:23px;height:23px;stroke-width:1.55}
-  .forja header.top nav.tabs{display:grid;gap:4px;background:none;border:0;padding:0;flex:none}
-  .top .tmore,.top .acct{position:static}
+  .forja header.top nav.tabs{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;background:none;border:0;padding:0;flex:none}
+  .top .tmore,.top .acct{position:static;min-width:0}
+  .top .tmorebtn span{margin-left:auto;font-size:12px}
+  .forja .top :is(.playbtn,#btnAccount,#btnNews){min-height:0}
   .forja .top :is(nav.tabs>a:not(.tx),.tmorebtn,.playbtn,#btnAccount,#btnNews){
-    display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;
-    font:500 17px/1.2 var(--f-body);padding:11px 8px 11px 13px;
+    display:flex;align-items:center;justify-content:flex-start;gap:clamp(7px,calc(4vw - 37px),14px);width:100%;min-width:0;
+    font:500 clamp(15px,1.25vw,17px)/1.2 var(--f-body);padding:var(--nav-y,11px) 6px var(--nav-y,11px) 10px;
     background:none;color:#fff4da;border:0;border-left:4px solid transparent;border-radius:6px
   }
   .forja .top :is(nav.tabs>a,.tmorebtn,.playbtn,#btnAccount,#btnNews):is([aria-current="page"],.cur,:hover,[aria-expanded=true]){
@@ -122,12 +126,90 @@ html{scroll-padding-top:var(--hdr,0px)}
 
 @media(min-width:981px){
   .forja:has(#view-inicio:not([hidden])) header.top :is(#btnNews,[data-view=analizar],#tabBuild){display:none}
-  .forja header.top nav.tabs{gap:7px}
-  .top .brand{margin-bottom:18px}
   .forja:not(:has(#view-inicio:not([hidden]))) header.top{background-size:0,auto,auto}
 }
+/* Altura útil del navegador, incluida la reducción al ampliar la página. */
 @media(min-width:981px) and (max-height:730px){
-  .forja header.top{background-size:0,auto,auto}
+  .forja header.top{
+    --nav-y:clamp(4px,calc(5vh - 22px),10px);
+    background-size:0,auto,auto;padding-block:10px;gap:4px
+  }
+  .forja header.top nav.tabs{gap:3px}
+  .top .brand{margin-bottom:6px;padding-bottom:9px}
+  .top .brand h1{font-size:27px}
+  .forja .anvil{width:42px}
+  .top .acct{padding-top:5px}
+  .forja .hero{padding-block:12px 9px;gap:3px;margin-bottom:12px}
+  .forja .hero h2{font-size:32px}
+  .forja .import{padding:12px}
+  .forja .import .side{gap:7px}
+  .forja .summary{margin-block:12px}
+  .forja .summary .cmdcell{min-height:108px}
+  .workshop-title h2{font-size:clamp(34px,6vh,42px);padding-block:4px}
+  .resume{min-height:34vh;gap:6px;padding-block:10px}
+  #homeCurrent em{font-size:19px}
+  #homeCurrent h3{font-size:clamp(32px,6vh,44px)}
+  #homeCurrent h3.long{font-size:clamp(26px,4.6vh,32px)}
+  #homeCurrent p{margin-block:2px 6px}
+  #homeCurrent .btn{font-size:16px;padding:8px 24px}
+  #recent h3{font-size:25px;margin-block:6px}
+  .recent-deck{min-height:clamp(52px,9.5vh,70px)}
+  .recent-deck [data-dact=open]{font-size:24px;padding-block:6px}
+  #homeTools{margin-block:10px;padding-top:7px}
+}
+@media(min-width:981px) and (max-height:570px){
+  .forja .anvil{display:none}
+  .top .brand{margin-bottom:2px}
+  .top .ico{width:20px;height:20px}
+  .forja .top .tmenu{bottom:8vh}
+}
+@media(min-width:981px) and (max-width:1300px){
+  .forja{--rail:196px;--gutter:clamp(16px,1.8vw,24px)}
+  .forja header.top{padding-inline:8px}
+  .forja .top :is(.tmorebtn,#btnAccount,nav.tabs>a:not(.tx),.playbtn,#btnNews){gap:8px;padding-inline:8px 5px}
+  .top .brand{margin-inline:4px}
+  .forja .summary>div{padding:12px 10px}
+  .summary .cmdname{font-size:19px}
+  .forja .paths{gap:12px}
+  .paths a{font-size:15px}
+  .resume{padding-left:2%}
+  .cover{left:38%}
+}
+@media(min-width:981px) and (max-width:1100px){
+  .workshop.active .paths a{font-size:14px;gap:5px}
+  .workshop:not(.active) .paths a{padding:10px}
+  .forja .work{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .forja .work .panel{padding:12px}
+}
+
+@media(min-width:981px) and (max-height:610px){
+  #homeTools{grid-template-columns:1.35fr 1fr;margin:8px 0;padding-top:5px}
+  #homeTools>div{display:flex;flex-wrap:wrap;column-gap:14px;padding-left:4%}
+  #homeTools h3{width:100%;font-size:18px;margin-bottom:2px}
+  #homeTools a{font-size:14px}
+  .resume{padding-block:7px;gap:4px}
+}
+
+/* El editor comparte el ancho con la barra lateral. Reservar al menos
+   tres columnas de cartas antes de poner el mazo a la derecha. */
+#gBuild{container-type:inline-size}
+@container (min-width:729px) and (max-width:1015px){
+  .gcols{grid-template-columns:220px minmax(0,1fr);gap:12px}
+  .gright{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:981px){
+  .forja .gbar{grid-template-columns:minmax(0,1fr) minmax(110px,16%) auto;gap:8px 14px;padding:12px}
+  .gbar .gname{white-space:normal;overflow-wrap:anywhere;font-size:18px}
+  .gbar .gstats{gap:8px 14px}
+
+}
+@container (min-width:729px) and (max-width:900px){
+  .gbar .gthumb{width:44px;height:44px}
+  .gbar .gstats{gap:8px 10px}
+  .gbar .gstats b{font-size:17px}
+}
+@media(min-width:981px) and (max-height:700px){
+  .forja .gbar{position:static;margin-block:10px}
 }
 @media(max-width:700px){
   .workshop-title h2,#homeCurrent em{text-shadow:0 0 6px var(--bg),0 0 12px var(--bg)}
