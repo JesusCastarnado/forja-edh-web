@@ -43,7 +43,7 @@ Al abrir la web sin dirección de sección o con `#inicio`, puedes **Analizar un
 
 En ventanas de portátil la barra lateral y Mi taller ajustan sus espacios a la altura disponible. En Paso a paso, si no caben tres columnas de cartas junto al mazo, la lista pasa debajo. Con poca altura el resumen se desplaza junto con las cartas.
 
-Los títulos usan Lora y los textos y controles usan Source Sans 3, con fuentes del sistema si Google Fonts no está disponible. El estilo común está en `css/styles.css`. La navegación y la portada se definen en `css/taller.css`. La mesa y el contador mantienen pantallas de juego independientes, controles táctiles y menús compactos. En el contador, Escape vuelve a la partida.
+Los títulos y nombres de mazo usan Alegreya, las descripciones de cabecera usan Crimson Text y los controles conservan Source Sans 3. Si Google Fonts no está disponible, se usan fuentes del sistema. El estilo común está en `css/styles.css`. La navegación y la portada se definen en `css/taller.css`. La mesa y el contador mantienen pantallas de juego independientes, controles táctiles y menús compactos. En el contador, Escape vuelve a la partida.
 
 ### Sinergia con el comandante (en toda la web)
 
