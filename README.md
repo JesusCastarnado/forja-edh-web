@@ -38,12 +38,12 @@ Al abrir la web sin dirección de sección o con `#inicio`, puedes **Analizar un
 - **Continuar edición** recupera el último mazo de Analizar o el borrador de Paso a paso. La portada muestra el nombre, las cartas y, cuando están disponibles, los colores y el arte del comandante. Si falla Scryfall puedes volver a abrir el texto guardado y reintentar el análisis.
 - **Mazos recientes** muestra los tres últimos guardados. Pulsa el nombre para abrir la lista o elige **Paso a paso** para editarla por categorías.
 - **Preparar la partida** reúne Comparar mazos, Probar mano y el acceso directo al simulador (`#simulador`). **En la mesa** abre Jugar online o el contador de vidas.
-- En escritorio (desde 981 px) la barra lateral reúne Mis mazos, Colección, Comunidad, Herramientas y Jugar. **Cuenta y ajustes** queda al pie. Fuera de Inicio también tienes accesos directos a Analizar, Construir y Novedades. En tablet las pestañas se deslizan y en móvil (hasta 760 px) la barra inferior incluye **Más**.
+- En escritorio (desde 981 px), la barra lateral mantiene los accesos en el mismo sitio. El botón junto a **Forja EDH** permite plegarla y dejar solo los iconos. El navegador recuerda tu elección. **Cuenta y ajustes** queda al pie. En tablet las pestañas se deslizan y en móvil (hasta 760 px) la barra inferior incluye **Más**.
 - Con teclado, **Saltar al contenido** lleva al área de trabajo. Las flechas recorren los menús de herramientas y cuenta. Escape los cierra y devuelve el foco. Se conservan las rutas anteriores, el tema del sistema y la elección del modo de construcción.
 
 En ventanas de portátil la barra lateral y Mi taller ajustan sus espacios a la altura disponible. En Paso a paso, si no caben tres columnas de cartas junto al mazo, la lista pasa debajo. Con poca altura el resumen se desplaza junto con las cartas.
 
-El estilo común está en `css/styles.css`. La navegación y la portada se definen en `css/taller.css`. La mesa y el contador mantienen pantallas de juego independientes, controles táctiles y menús compactos. En el contador, Escape vuelve a la partida.
+Los títulos usan Space Grotesk y los textos y controles usan DM Sans, con fuentes del sistema si Google Fonts no está disponible. El estilo común está en `css/styles.css`. La navegación y la portada se definen en `css/taller.css`. La mesa y el contador mantienen pantallas de juego independientes, controles táctiles y menús compactos. En el contador, Escape vuelve a la partida.
 
 ### Sinergia con el comandante (en toda la web)
 
