@@ -43,6 +43,21 @@ try {
     assert.equal(await active(), trigger.slice(1));
     assert.equal(await page.isVisible(menu), false);
   }
+  await page.focus("#railToggle");
+  await key("Enter");
+  await page.reload();
+  await visible("body.compact-rail");
+  assert.equal(await page.getAttribute("#railToggle", "aria-expanded"), "false");
+  assert.ok((await page.locator("header.top").boundingBox()).width < 90);
+  await click("#tabMore");
+  await visible("#tabMoreMenu");
+  await key("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visible(".bnav");
+  assert.equal(await page.isVisible("#railToggle"), false);
+  await page.setViewportSize({ width: 1024, height: 540 });
+  await click("#railToggle");
+  assert.equal(await page.getAttribute("#railToggle", "aria-expanded"), "true");
   await click(".paths a");
   await page.waitForFunction(() => document.activeElement.id === "deckText");
   await page.fill("#deckText", "Commander\n1 Krenko, Mob Boss\nDeck\n35 Mountain");

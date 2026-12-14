@@ -1957,6 +1957,26 @@ $("#homeDecks").addEventListener("click", e => {
 Decks.onChange(() => renderHome());
 
 /* ---------- menús de la cabecera: «Más» y tu cuenta ---------- */
+// En pantallas táctiles se mantiene la navegación propia de móvil y tablet.
+const railToggle = $("#railToggle");
+function setRail(compact) {
+  document.body.classList.toggle("compact-rail", compact);
+  railToggle.setAttribute("aria-expanded", String(!compact));
+  railToggle.title = compact ? "Ampliar barra lateral" : "Contraer barra lateral";
+  railToggle.setAttribute("aria-label", railToggle.title);
+}
+document.querySelectorAll(".top .rail-label").forEach(label => {
+  const link = label.parentElement;
+  link.setAttribute("aria-label", label.textContent);
+  if (!link.title) link.title = label.textContent;
+});
+setRail(store.get("forja-barra") === "compacta");
+railToggle.onclick = () => {
+  const compact = !document.body.classList.contains("compact-rail");
+  setRail(compact);
+  store.set("forja-barra", compact ? "compacta" : "abierta");
+};
+
 const MENUS = [["#tabMore", "#tabMoreMenu"], ["#btnAccount", "#acctMenu"]];
 function closeMenus(except) {
   for (const [b, m] of MENUS) if (m !== except) { $(m).hidden = true; $(b).setAttribute("aria-expanded", "false"); }
