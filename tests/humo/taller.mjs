@@ -139,6 +139,11 @@ try {
     for (const colorScheme of ["light", "dark"]) {
       await page.emulateMedia({ colorScheme });
       await page.goto(base.href + "#inicio");
+      if (width <= 980) {
+        const header = await page.locator("header.top").boundingBox();
+        assert.equal(header.x, 0);
+        assert.equal(header.width, width);
+      }
       if (width === 390) {
         await click("#bnavMore");
         await click('#sheetTools a[href="#buscar"]');

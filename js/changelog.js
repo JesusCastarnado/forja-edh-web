@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 91, fecha: "2026-12-14", titulo: "Bordes más suaves en Mi taller", ir: "#inicio",
+    texto: "La ilustración del comandante se funde con el fondo por ambos lados. En móvil y tablet la cabecera llega hasta los bordes de la pantalla." },
   { id: 90, fecha: "2026-12-14", titulo: "Alegreya para los títulos y los mazos", ir: "#inicio",
     texto: "Los títulos, comandantes y nombres de mazo usan Alegreya. Las descripciones de cabecera usan Crimson Text y los botones y menús mantienen su letra habitual." },
   { id: 89, fecha: "2026-12-14", titulo: "Más ilustración en tus mazos recientes", ir: "#inicio",

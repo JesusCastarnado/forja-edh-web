@@ -41,6 +41,8 @@ Al abrir la web sin dirección de sección o con `#inicio`, puedes **Analizar un
 - En escritorio (desde 981 px), la barra lateral mantiene los accesos en el mismo sitio. El botón junto a **Forja EDH** permite plegarla y dejar solo los iconos. El navegador recuerda tu elección. Con la barra plegada, la instalación se identifica con un icono de descarga. **Herramientas** abre el menú junto al botón. **Comunidad** se abre desde **Mis mazos**. **Cuenta y ajustes** queda al pie. En tablet las pestañas se deslizan y en móvil (hasta 760 px) la barra inferior incluye **Más**.
 - Con teclado, **Saltar al contenido** lleva al área de trabajo. Las flechas recorren los menús de herramientas y cuenta. Escape los cierra y devuelve el foco. Se conservan las rutas anteriores, el tema del sistema y la elección del modo de construcción.
 
+La ilustración del comandante se funde con el fondo a ambos lados. En móvil y tablet la cabecera ocupa todo el ancho y los botones respetan los márgenes de seguridad del dispositivo.
+
 En ventanas de portátil la barra lateral y Mi taller ajustan sus espacios a la altura disponible. En Paso a paso, si no caben tres columnas de cartas junto al mazo, la lista pasa debajo. Con poca altura el resumen se desplaza junto con las cartas.
 
 Los títulos y nombres de mazo usan Alegreya, las descripciones de cabecera usan Crimson Text y los controles conservan Source Sans 3. Si Google Fonts no está disponible, se usan fuentes del sistema. El estilo común está en `css/styles.css`. La navegación y la portada se definen en `css/taller.css`. La mesa y el contador mantienen pantallas de juego independientes, controles táctiles y menús compactos. En el contador, Escape vuelve a la partida.
