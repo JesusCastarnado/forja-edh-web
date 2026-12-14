@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 87, fecha: "2026-12-14", titulo: "Más espacio en el portátil", ir: "#inicio",
+    texto: "Mi taller y la barra lateral se ajustan a la altura de la ventana. Los nombres largos de comandante se leen en varias líneas y, si falta ancho en Paso a paso, la lista del mazo se coloca debajo para dejar sitio a las cartas." },
   { id: 86, fecha: "2026-12-14", titulo: "Mi taller, tu punto de partida", ir: "#inicio",
     texto: "Retoma el mazo que estabas analizando o construyendo paso a paso. En Inicio tienes los tres últimos mazos guardados, el simulador y las herramientas de partida. En escritorio, la cuenta está al pie de la barra lateral. Desde el resumen de cada análisis puedes optimizar, probar la mano o comparar. Hemos mejorado también la lectura del contador y los controles de la mesa." },
   { id: 85, fecha: "2026-12-14", titulo: "Nueva portada y navegación más clara", ir: "#inicio",

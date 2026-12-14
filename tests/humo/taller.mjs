@@ -69,6 +69,30 @@ try {
   await click("#homeCurrent a");
   await visible("#gBar");
   assert.match(await page.innerText("#gBar"), /Krenko/);
+  // Altura útil tras descontar la barra del navegador o ampliar la página.
+  for (const [width, height] of [[981, 540], [1024, 540], [1093, 560], [1152, 600], [1280, 620], [1366, 680]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(base.href + "#guiado");
+    await visible("#gBar");
+    const rail = await page.locator("header.top").evaluate(el => ({
+      extra: el.scrollWidth - el.clientWidth,
+      bottom: el.querySelector("#btnAccount").getBoundingClientRect().bottom
+    }));
+    assert.equal(rail.extra, 0, "Ancho de la barra a " + width);
+    assert.ok(rail.bottom <= height, "Cuenta visible a " + width);
+    assert.ok((await page.locator("#gStepHead").boundingBox()).width >= 450, "Espacio para cartas a " + width);
+    await checkWidth("Constructor " + width);
+    await click("#tabMore");
+    await visible("#tabMoreMenu");
+    await key("Escape");
+    await page.goto(base.href + "#analizar");
+    await visible("#summary");
+    await page.locator(".cmdname .cn").first().evaluate(el => {
+      el.textContent = "Comandante con un nombre especialmente largo";
+    });
+    assert.ok(await page.locator(".cmdcell").evaluate(el => el.scrollWidth <= el.clientWidth), "Nombre a " + width);
+    await checkWidth("Análisis " + width);
+  }
   await page.goto(base.href + "#mazos");
   await click("#decksList summary");
   await visible("#decksList .dmenu");
