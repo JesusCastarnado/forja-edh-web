@@ -448,8 +448,11 @@ $("#grid").addEventListener("click", e => {
 });
 
 /* ---------- menú central ---------- */
-function openMenu() { $("#menu").hidden = false; $("#roll").textContent = ""; renderLog(); }
-function closeMenu() { $("#menu").hidden = true; }
+function openMenu() { $("#menu").hidden = false; $("#roll").textContent = ""; renderLog(); $('#menu [data-m="close"]').focus({ preventScroll: true }); }
+function closeMenu() { $("#menu").hidden = true; $("#hub").focus({ preventScroll: true }); }
+document.addEventListener("keydown", e => {
+  if (!$("#menu").hidden && e.key === "Escape") closeMenu();
+});
 $("#hub").addEventListener("click", openMenu);
 $("#menu").addEventListener("click", e => {
   if (e.target === $("#menu")) { closeMenu(); return; }

@@ -673,3 +673,21 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border
   .ptrow{padding:6px 10px}
   .pcrow{padding:7px 10px}
 }
+
+/* Sala y mesa. Dejar libre el campo incluso con el menú desplegado. */
+.pwrap header.top{border-color:var(--gold)}
+.pwrap .brand h1,.tbrand{font-family:var(--editorial);font-weight:bold}
+.pwrap .ph{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.tbar .tturn,.tbar .tbrand{color:#fff3d4}
+.tbar .tbrand b{color:#e2bf75}
+.tdrawer{overscroll-behavior:contain}
+.tdrawer :is(.tdi,.tdq){min-height:44px;flex-shrink:0}
+.tdrawer .tdi:focus-visible{outline-offset:-3px}
+@media(min-width:981px){.tbar{background:#0b291d;border-bottom-color:#96783d}}
+@media(max-width:650px){
+  .pwrap header.top{display:grid;gap:12px}
+  .pwrap .brand{align-items:baseline}
+  .pwrap .pname{width:100%}
+  .pwrap .pname input{flex:1}
+  .pwrap .btn{min-height:42px}
+}
