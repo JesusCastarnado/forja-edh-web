@@ -197,7 +197,7 @@ function render() {
   $("#btnNextTurn").hidden = g.phase !== "play";
   $("#gfBoard").hidden = g.phase !== "play";
   if (g.phase === "empty") {
-    bar.innerHTML = d.cards.size ? '<span class="muted">Pulsa «Nueva mano» para robar siete.</span>' : '<span class="muted">Analiza o genera un mazo primero.</span>';
+    bar.innerHTML = d.cards.size ? '<span class="muted">Pulsa «Nueva mano» para robar siete.</span>' : '<span class="muted"><a href="#analizar">Analiza una lista</a> o <a href="#guiado">construye un mazo</a> para empezar.</span>';
     $("#handInfo").textContent = ""; $("#hand").innerHTML = ""; paintLog(); return;
   }
   if (g.phase === "mull") bar.innerHTML = `<span><b>Mano inicial</b> · ${lands} ${lands === 1 ? "tierra" : "tierras"}</span>${g.mulls ? `<span class="lo">Mulligan ${g.mulls}${g.mulls > 1 ? ` · al quedarte pondrás ${g.mulls - 1} al fondo` : " (gratis)"}</span>` : ""}<span class="muted">${g.library.length} en la biblioteca</span>`;
@@ -417,7 +417,7 @@ export function initGoldfish(helpers) {
   });
   $("#gfSim").onclick = () => {
     const d = H.getDeck();
-    if (!d.cards.size) { $("#gfSimOut").innerHTML = '<p class="lo">Analiza o genera un mazo primero.</p>'; return; }
+    if (!d.cards.size) { $("#gfSimOut").innerHTML = '<p class="lo"><a href="#analizar">Analiza una lista</a> o <a href="#guiado">construye un mazo</a> para empezar.</p>'; return; }
     if (running) return;
     runSim(d, { games: +$("#gfGames").value || 1000, life: +$("#gfLife").value || 40, maxTurns: 20, maxRounds: 25, drawFirst: $("#gfDrawFirst").checked });
   };

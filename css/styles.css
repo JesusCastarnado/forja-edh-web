@@ -8,11 +8,11 @@
   color-scheme:dark;
 }
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){
-  --bg:#f2eee3; --surface:#fbf9f2; --raise:#ffffff; --line:#d9d2c1; --fg:#1c2320; --muted:#5c6a62;
-  --accent:#8c6a1c; --accent-ink:#fffaf0; --good:#2f8a45; --warn:#a86e0c; --bad:#b84630; --mB:#4a4046; color-scheme:light; } }
+  --bg:#f7ecd9; --surface:#fffaf0; --raise:#fffdf7; --line:#d7c6a8; --fg:#211e18; --muted:#585647;
+  --accent:#795816; --accent-ink:#fffaf0; --good:#216e38; --warn:#8b5706; --bad:#b84630; --mB:#4a4046; color-scheme:light; } }
 :root[data-theme="light"]{
-  --bg:#f2eee3; --surface:#fbf9f2; --raise:#ffffff; --line:#d9d2c1; --fg:#1c2320; --muted:#5c6a62;
-  --accent:#8c6a1c; --accent-ink:#fffaf0; --good:#2f8a45; --warn:#a86e0c; --bad:#b84630; --mB:#4a4046; color-scheme:light; }
+  --bg:#f7ecd9; --surface:#fffaf0; --raise:#fffdf7; --line:#d7c6a8; --fg:#211e18; --muted:#585647;
+  --accent:#795816; --accent-ink:#fffaf0; --good:#216e38; --warn:#8b5706; --bad:#b84630; --mB:#4a4046; color-scheme:light; }
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -950,25 +950,6 @@ nav.tabs a:not([aria-current="page"]):hover{color:var(--fg);background:var(--rai
 .deckcard.mini .dhead{min-height:96px}
 .deckcard.mini .dname{font-size:19px}
 
-/* ---------- Inicio ---------- */
-.home-hero{padding-block:28px 18px}
-.home-hero h2{font-size:clamp(30px,4.4vw,46px)}
-.home-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-content:start;padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--r-lg);box-shadow:var(--sh-1)}
-.act-ico{width:44px;height:44px;padding:9px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,var(--raise));color:var(--accent)}
-.act h3{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15;margin:2px 0 4px}
-.act p{margin:0;color:var(--muted);max-width:52ch}
-.act-cta{grid-column:2;margin-top:8px}
-.home-sec{margin-top:30px}
-.home-decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-/* El mazo que tienes en Analizar: el arte del comandante a la derecha, sus cifras y para seguir */
-.curdeck{position:relative;overflow:hidden;margin-top:16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto;gap:14px 24px;align-items:center;padding:22px 24px 20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--sh-1)}
-.curdeck::before{content:"";position:absolute;inset:0;background:var(--art,none) right 24%/cover no-repeat;opacity:.5;-webkit-mask-image:linear-gradient(90deg,transparent 22%,#000 88%);mask-image:linear-gradient(90deg,transparent 22%,#000 88%);pointer-events:none}
-.curdeck>:not(.cistrip){position:relative}
-.curdeck>.cistrip{position:absolute;left:0;right:0;top:0}
-.curlab{font-size:13px;color:var(--muted)}
-.curdeck .dname{font-size:26px;margin-top:2px}
-.curdeck-cta{flex-wrap:nowrap}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media (max-width:980px){ .tools{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:620px){ .tools{grid-template-columns:1fr} }
@@ -978,28 +959,7 @@ nav.tabs a:not([aria-current="page"]):hover{color:var(--fg);background:var(--rai
 .tool .ico{width:38px;height:38px;padding:8px;border-radius:10px;background:var(--raise);color:var(--accent)}
 .tool b{display:block;font-weight:600}
 .tool small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
-.home-news{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
-.hnews{display:grid;gap:4px;align-content:start;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);text-decoration:none;color:var(--fg)}
-.hnews span{font-size:12px;color:var(--muted)}
-.hnews.nuevo{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
-.hnews.nuevo span{color:var(--accent)}
-.hnews:hover{border-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){ .tool{transition:none} }
-@media (max-width:980px){
-  .curdeck{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
-  .curdeck-cta{grid-column:1/-1}
-}
-@media (max-width:760px){
-  .home-acts{grid-template-columns:1fr}
-  .act{padding:16px}
-  .act-ico{width:38px;height:38px;padding:8px}
-  .act h3{font-size:21px}
-  .curdeck{grid-template-columns:1fr;padding:18px 16px 16px}
-  .curdeck::before{background-position:center 22%;-webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%);opacity:.35}
-  .curdeck-cta{flex-wrap:wrap}
-  .home-sec{margin-top:24px}
-}
-@media (max-width:420px){ .act{grid-template-columns:1fr} .act-cta{grid-column:1} .act-cta .btn{flex:1 1 auto} }
 
 /* ---------- Analizar ---------- */
 .summary .cmdcell>.cistrip{position:absolute;left:0;right:0;top:0;z-index:1}
@@ -1041,3 +1001,20 @@ dialog.sheet[open]{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
 @media (min-width:500px){ .sheet .tools{grid-template-columns:repeat(2,minmax(0,1fr))} }
 /* La lista ocupa todo el alto del panel, sin hueco entre su etiqueta y el cuadro */
 .import>label.f{grid-template-rows:auto 1fr}
+
+@media (min-width:981px){
+  header.top .playbtn{background:transparent;color:var(--fg);border-color:var(--line)}
+}
+
+/* Tipografía y acciones comunes. La partida conserva sus propios controles. */
+:root{--editorial:Georgia,"Times New Roman",serif;--gold:#b39353;--pine:#113d27}
+:is(.forja,.lcsetup,.pwrap) :is(.hero h2,.panel h3,.ph,.gtitle,.dname,.sec-head h3){
+  font-family:var(--editorial);font-weight:bold;letter-spacing:-.02em
+}
+:is(.forja,.lcsetup,.pwrap) .hero{border-bottom:1px solid var(--gold);margin-bottom:18px}
+:is(.forja,.lcsetup,.pwrap) .hero p{max-width:85ch}
+:is(.forja,.lcsetup,.pwrap) .btn.primary:not(.ai){
+  background:light-dark(var(--pine),#e3bf74);color:light-dark(#fff9e9,#151e17);border-color:transparent
+}
+:is(.forja,.lcsetup,.pwrap) .panel{box-shadow:0 3px 10px #38260709}
+:is(.forja,.lcsetup,.pwrap) .panel>h3:first-child{font-size:21px}

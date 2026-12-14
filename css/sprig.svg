@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 260" stroke="#bd9952" fill="none" opacity=".6">
+<defs>
+<path id="leaf" d="M0 0Q-7-13 3-24Q8-10 0 0L2-17"/>
+<g id="twig"><path d="M0 0Q1-35 22-89"/>
+<use href="#leaf" transform="translate(2 -16) rotate(-53)"/><use href="#leaf" transform="translate(4 -27) rotate(60)"/>
+<use href="#leaf" transform="translate(7 -38) rotate(-38)"/><use href="#leaf" transform="translate(10 -49) rotate(58)"/>
+<use href="#leaf" transform="translate(13 -60) rotate(-22)"/><use href="#leaf" transform="translate(17 -70) rotate(58)"/>
+<use href="#leaf" transform="translate(21 -85) rotate(19)"/></g></defs>
+<path d="M4 260Q49 71 142 21M7 260Q51 72 142 21" stroke-width="1.5"/>
+<use href="#twig" transform="translate(37 162) rotate(42)"/><use href="#twig" transform="translate(52 129) rotate(-25)"/>
+<use href="#twig" transform="translate(76 85) rotate(49) scale(.8)"/><use href="#twig" transform="translate(91 67) rotate(-8) scale(.65)"/>
+<use href="#twig" transform="translate(105 50) rotate(45) scale(.65)"/><use href="#twig" transform="translate(23 202) rotate(66) scale(.8)"/></svg>

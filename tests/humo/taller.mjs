@@ -1,0 +1,125 @@
+// Con la web servida en local: node taller.mjs http://127.0.0.1:8123/
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const base = new URL(process.argv[2] || "http://127.0.0.1:8123/");
+const browser = await chromium.launch();
+const errors = [];
+try {
+  const page = await browser.newPage({ serviceWorkers: "block" });
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(5000);
+  // Sin cuenta ni API externa. Lista corta y sin arte para reproducir el caso degradado.
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin === base.origin && !url.pathname.startsWith("/api/")) return route.continue();
+    if (url.hostname === "api.scryfall.com" && url.pathname === "/cards/collection") {
+      return route.fulfill({ json: { data: [
+        { name: "Krenko, Mob Boss", type_line: "Legendary Creature", color_identity: ["R"] },
+        { name: "Mountain", type_line: "Basic Land", color_identity: ["R"] }
+      ] } });
+    }
+    return route.abort();
+  });
+  const click = selector => page.click(selector);
+  const key = name => page.keyboard.press(name);
+  const active = () => page.evaluate(() => document.activeElement.id);
+  const visible = selector => page.waitForSelector(selector);
+  const checkWidth = async label => assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, label
+  );
+
+  await page.goto(base.href);
+  await visible(".paths");
+  assert.equal(await page.locator("#homeCurrent a").count(), 0);
+  await key("Tab");
+  await key("Enter");
+  assert.equal(await active(), "main");
+  for (const [trigger, menu] of [["#tabMore", "#tabMoreMenu"], ["#btnAccount", "#acctMenu"]]) {
+    await page.focus(trigger);
+    await key("ArrowDown");
+    await visible(menu);
+    await key("Escape");
+    assert.equal(await active(), trigger.slice(1));
+    assert.equal(await page.isVisible(menu), false);
+  }
+  await click(".paths a");
+  await page.waitForFunction(() => document.activeElement.id === "deckText");
+  await page.fill("#deckText", "Commander\n1 Krenko, Mob Boss\nDeck\n35 Mountain");
+  await click("#btnAnalyze");
+  await visible("#summary");
+  await click("#btnSaveDeck");
+  await page.fill("#nameInput", "Goblins");
+  await click('#nameDlg [value="ok"]');
+  await visible("#deckSaved");
+  await click(".brand");
+  await visible("#homeCurrent a");
+  await page.reload();
+  await visible("#homeCurrent a");
+  assert.match(await page.innerText("#homeCurrent"), /Goblins[\s\S]*36 de 100/);
+  await click("#homeCurrent a");
+  await visible("#summary");
+  assert.match(await page.inputValue("#deckText"), /35 Mountain/);
+  await click("#jumpOptimize");
+  assert.equal(await active(), "aiPanel");
+  await click("#btnEditGuided");
+  await visible("#gBar");
+  await click(".brand");
+  await page.reload();
+  await click("#homeCurrent a");
+  await visible("#gBar");
+  assert.match(await page.innerText("#gBar"), /Krenko/);
+  await page.goto(base.href + "#mazos");
+  await click("#decksList summary");
+  await visible("#decksList .dmenu");
+  await key("Escape");
+  assert.equal(await page.isVisible("#decksList .dmenu"), false);
+  for (const width of [390, 820, 1366]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(base.href + "#inicio");
+      if (width === 390) {
+        await click("#bnavMore");
+        await click('#sheetTools a[href="#buscar"]');
+      } else if (width === 820) {
+        await click('nav.tabs > a[href="#buscar"]');
+      } else {
+        await click("#tabMore");
+        await click('#tabMoreMenu a[href="#buscar"]');
+      }
+      await visible("#view-buscar");
+      for (const h of ["inicio","analizar","guiado","construir","buscar","mazos","comunidad","coleccion",
+        "comparar","mano","simulador","novedades","sugerencias","admin"]) {
+        await page.goto(base.href + "#" + h);
+        await visible("#view-" + ({ comunidad: "mazos", simulador: "mano" }[h] || h));
+        await checkWidth([width, colorScheme, h].join(" "));
+      }
+      for (const name of ["jugar", "vidas"]) {
+        await page.goto(new URL(name + ".html", base).href);
+        await visible(name === "jugar" ? "#deckPick" : "#sStart");
+        await checkWidth(name);
+      }
+      await click("#sStart");
+      await visible(".flife");
+      await click("#hub");
+      await visible("#menu");
+      await key("Escape");
+      assert.equal(await active(), "hub");
+      await checkWidth("mesa de vidas");
+      await page.evaluate(() => localStorage.removeItem("forja-vidas"));
+      console.log("OK", width, colorScheme);
+    }
+  }
+  // Una interrupción al arrancar no debe borrar el texto del mazo activo.
+  await page.evaluate(() => localStorage.setItem("forja-editor", "analizar"));
+  await page.route("**/cards/collection", r => r.abort());
+  await page.goto(base.href);
+  await click("#homeCurrent a");
+  await visible("#loadStatus .no");
+  assert.match(await page.inputValue("#deckText"), /35 Mountain/);
+  assert.match(await page.evaluate(() => localStorage.getItem("forja-deck")), /35 Mountain/);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

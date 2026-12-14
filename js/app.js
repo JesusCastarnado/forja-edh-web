@@ -2,7 +2,7 @@ import("./analytics.js").catch(() => {}); // aparte: si un bloqueador lo corta (
 import * as SF from "./scryfall.js";
 import * as A from "./analysis.js";
 import * as AI from "./ai.js";
-import { initGuided, showGuided, editInGuided, newDeck } from "./guided.js";
+import { initGuided, guidedPreview, showGuided, editInGuided, newDeck } from "./guided.js";
 import { CHANGELOG } from "./changelog.js";
 import { initAdmin, showAdmin } from "./admin.js";
 import { initFeedback, showFeedback } from "./feedback.js";
@@ -187,10 +187,23 @@ let viewMode = store.get("forja-view") === "visual" ? "visual" : "list";
 
 // Si el usuario carga un mazo mientras la página aún está cargando el guardado, el suyo gana.
 let userDeck = false;
-let exampleDeck = false; // el mazo de Analizar es el de ejemplo (Inicio lo dice)
+// Ilustración de bienvenida de Edgar Markov, sin cargar un mazo ni consultar la API.
+const welcomeArt = "https://cards.scryfall.io/art_crop/front/a/5/a577ba08-0aa8-45be-aa83-d5078770127c.jpg";
+const initialList = store.get("forja-deck") || "";
+let restoring = !!initialList.trim();
+function localPreview() {
+  const { cmd, main } = A.parseList(initialList);
+  const saved = Decks.get(deckId);
+  const match = saved && saved.cmds.join("|") === cmd.map(c => c.name).join("|");
+  return {
+    name: (match && saved.name) || cmd.map(c => c.name).join(" + ") || "Lista sin comandante",
+    total: [...cmd, ...main].reduce((n, c) => n + c.qty, 0),
+    art: match ? saved.stats?.art : "", ci: match ? saved.stats?.ci : undefined
+  };
+}
 let lastStats = null;    // el último análisis, para la tarjeta «Tu mazo» de Inicio
 async function loadFromText(text, overrideNames = [], { boot = false } = {}) {
-  if (!boot) { userDeck = true; exampleDeck = false; }
+  if (!boot) userDeck = true;
   const n = new Set(A.parseList(text).main.map(e => e.name)).size;
   const st = $("#loadStatus");
   st.innerHTML = `<span class="spin"></span><span>Buscando ${n} cartas en Scryfall…</span>`;
@@ -198,7 +211,10 @@ async function loadFromText(text, overrideNames = [], { boot = false } = {}) {
     const d = await buildDeck(text, overrideNames);
     if (boot && userDeck) return; // mientras tanto el usuario ya ha cargado otro mazo
     deck = d;
+    restoring = false;
+    if (!boot) store.set("forja-editor", "analizar");
     st.innerHTML = "";
+    return true;
   } catch (e) {
     st.innerHTML = `<span class="no">No se pudo consultar Scryfall: ${esc(e.message || e)}. Comprueba la conexión y vuelve a intentarlo.</span>`;
   }
@@ -229,7 +245,7 @@ async function buildDeck(text, overrideNames = []) {
     return { cmds: cmds.slice(0, 2), cards, unknown, illegal };
   }
 }
-function syncText() { $("#deckText").value = A.deckToText(deck); setCmdInputs(); }
+function syncText() { store.set("forja-editor", "analizar"); $("#deckText").value = A.deckToText(deck); setCmdInputs(); }
 function setCmdInputs() { $("#cmd1").value = deck.cmds[0] ? deck.cmds[0].name : ""; $("#cmd2").value = deck.cmds[1] ? deck.cmds[1].name : ""; }
 function addToDeck(c, q = 1) { if (deck.cmds.some(x => x.name === c.name)) return; const k = A.key(c), e = deck.cards.get(k); deck.cards.set(k, { c, q: (e ? e.q : 0) + q }); }
 function removeFromDeck(c) { const k = A.key(c), e = deck.cards.get(k); if (!e) return; if (e.q > 1 && A.isBasic(c)) e.q--; else deck.cards.delete(k); }
@@ -300,7 +316,10 @@ function render() {
   if (s.avgCmc > 3.6) iss.push(`Curva alta (CMC medio ${s.avgCmc.toFixed(2)}); el mazo puede quedarse lento.`);
   if (s.twoCard) iss.push(`${s.twoCard === 1 ? "Hay un combo infinito" : `Hay ${s.twoCard} combos infinitos`} de dos cartas: el bracket sube a B${s.bracket} como mínimo (mira «Combos»).`);
   $("#issues").innerHTML = iss.length ? iss.map(x => `<li>${x}</li>`).join("") : '<li class="ok">Sin problemas de legalidad ni de esqueleto.</li>';
-  store.set("forja-deck", k);
+  // El primer render aún no ha recuperado la lista del navegador.
+  if (!restoring && (userDeck || s.total)) store.set("forja-deck", k);
+  $("#example").hidden = !!s.total || !!$("#deckText").value.trim();
+  $("#summary").hidden = $(".work").hidden = !s.total && !deck.unknown.length;
   renderSavedNote();
   lastStats = s; renderHome();
   renderNews(s.ci);
@@ -479,12 +498,16 @@ async function resolveLink(text, st) {
   try { return await Ex.fromArchidekt(link.id); }
   catch (e) { st.innerHTML = `<span class="no">${esc(e.message || e)}</span>`; return null; }
 }
+$("#jumpOptimize").onclick = () => {
+  $("#aiPanel").focus({ preventScroll: true });
+  $("#aiPanel").scrollIntoView();
+};
 $("#btnAnalyze").onclick = async () => {
   const got = await resolveLink($("#deckText").value, $("#loadStatus"));
   if (!got) return;
   if (got.name) { $("#deckText").value = got.text; $("#cmd1").value = ""; $("#cmd2").value = ""; toast(`Importado de Archidekt: ${got.name}`); }
   const ov = [$("#cmd1").value, $("#cmd2").value].map(v => v.trim()).filter(Boolean);
-  await loadFromText(got.text || $("#deckText").value, ov);
+  if (!await loadFromText(got.text || $("#deckText").value, ov)) return;
   if (got.name) syncText(); // el cuadro muestra el mazo importado
   setCmdInputs(); render(); $("#aiOut").innerHTML = "";
 };
@@ -600,7 +623,8 @@ async function openSavedDeck(id, act) {
   const d = Decks.get(id); if (!d) return;
   $("#deckText").value = d.text; $("#cmd1").value = ""; $("#cmd2").value = "";
   if (act === "open") location.hash = "analizar";
-  await loadFromText(d.text); setDeckId(id); setCmdInputs(); render(); $("#aiOut").innerHTML = "";
+  if (!await loadFromText(d.text)) { location.hash = "analizar"; return; }
+  setDeckId(id); setCmdInputs(); render(); $("#aiOut").innerHTML = "";
   if (act === "guided") { if (deck.cmds.length) editInGuided(deck.cmds, deck.cards, id); else { location.hash = "analizar"; toast("No se encontró el comandante de este mazo"); } }
 }
 $("#decksFilter").addEventListener("input", renderDecks);
@@ -856,8 +880,7 @@ $("#cloudBox").addEventListener("click", async e => {
   else if (b.dataset.cloud === "out" && confirm("¿Cerrar sesión? Los mazos se quedan en este navegador, pero dejarán de sincronizarse.")) Cloud.signOut();
 });
 /* ---------- cuenta: iniciar sesión o seguir como invitado ---------- */
-// Un botón arriba («Entrar» o tu nombre) abre la ventana de cuenta. La primera vez que alguien entra en la web
-// sin sesión se le enseña sola, con «Continuar como invitado» (se recuerda en el navegador).
+// El diálogo se abre desde Cuenta y ajustes o Mis mazos.
 const GUEST = "forja-invitado";
 const GH_ICON = '<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 const userName = u => { const m = (u && u.user_metadata) || {}; return String(m.user_name || m.preferred_username || m.name || m.full_name || (u && u.email ? u.email.split("@")[0] : "") || "Tu cuenta"); };
@@ -919,7 +942,7 @@ function renderLogin(s = Cloud.state()) {
     <p class="muted small" style="margin:0">Sin contraseña: te llega un código por email y lo escribes aquí. Si ya tenías cuenta con ese email, entras en la misma, con todos tus mazos.</p>
     <div class="status" id="lgStatus">${note || (s.error ? `<span class="no">${esc(s.error)}</span>` : "")}</div>
     <div class="lgguest"><button type="button" class="btn" data-lg="guest">Continuar como invitado</button>
-      <p class="muted small">Como invitado puedes usarlo todo; tus mazos y favoritas se guardan solo en este navegador. Puedes entrar cuando quieras con «Entrar», arriba.</p></div>`;
+      <p class="muted small">Como invitado puedes usarlo todo; tus mazos y favoritas se guardan solo en este navegador. Puedes entrar cuando quieras con «Cuenta y ajustes».</p></div>`;
   $("#lgEmail").value = typed;
 }
 function openLogin() { renderLogin(); if (!$("#loginDlg").open) $("#loginDlg").showModal(); }
@@ -984,11 +1007,6 @@ $("#loginDlg").addEventListener("click", async e => {
   else if (a === "sync") Cloud.sync();
   else if (a === "out") { if (confirm("¿Cerrar sesión? Tus mazos y favoritas se quedan en este navegador, pero dejarán de sincronizarse.")) { await Cloud.signOut(); $("#loginDlg").close(); } }
   else if (a === "close") $("#loginDlg").close();
-});
-// La primera vez (sin sesión y sin haber elegido «invitado»), la ventana sale sola. No en un enlace de mazo compartido.
-Cloud.whenReady().then(ok => {
-  if (!ok || Cloud.state().user || store.get(GUEST) || /^#compartido\//.test(location.hash)) return;
-  setTimeout(() => { if (!Cloud.state().user && !document.querySelector("dialog[open]")) openLogin(); }, 600);
 });
 // Se marca al pulsar «Entrar con GitHub» o al pedir el enlace: así el aviso «Sesión iniciada» sale al volver
 // del inicio de sesión, y no cada vez que se abre la web con la sesión ya guardada.
@@ -1626,7 +1644,7 @@ function ownedNote(o, cards) {
     + (o.ownedMode === "only" && lands > 42 ? ` <span class="lo">Tu colección no da para más cartas de juego en estos colores, así que el resto son tierras básicas (${lands} tierras): añade cartas a mano o usa «Primero las que tengo».</span>` : "");
 }
 function loadBuilt(cmds, cards, note, id = null) {
-  userDeck = true; exampleDeck = false;
+  restoring = false; userDeck = true;
   deck = { cmds, cards, unknown: [], illegal: [] }; setDeckId(id); syncText(); render();
   $("#aiOut").innerHTML = note ? `<div>${note}</div>` : "";
   location.hash = "analizar";
@@ -1794,28 +1812,34 @@ function route() {
   const shared = /^compartido\/([0-9a-f-]{36})$/i.exec(h);
   $("#view-compartido").hidden = !shared;
   if (shared) {
+    closeMenus();
     views.forEach(x => { $("#view-" + x).hidden = true; });
     document.querySelectorAll("nav.tabs a, .bnav [data-bview]").forEach(a => a.setAttribute("aria-current", "false"));
     showShared(shared[1]); return;
   }
   // #comunidad es la segunda pestaña de «Mis mazos». Sin pestaña (o una que no existe), Inicio.
-  const v = h === "comunidad" ? "mazos" : views.includes(h) ? h : "inicio";
+  const v = h === "simulador" ? "mano" : h === "comunidad" ? "mazos" : views.includes(h) ? h : "inicio";
   views.forEach(x => { $("#view-" + x).hidden = x !== v; });
   // «Construir» cubre sus dos modos (Paso a paso y Automático) y recuerda el último que usaste.
   const tab = v === "guiado" ? "construir" : v;
   if (v === "guiado" || v === "construir") { store.set("forja-construir-modo", v); $("#tabBuild").href = "#" + v; }
+  $("#homeBuild").href = $("#tabBuild").getAttribute("href");
   $("#bnavBuild").href = $("#tabBuild").getAttribute("href");
-  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === tab ? "page" : "false"));
+  const current = h === "comunidad" && matchMedia("(min-width:981px)").matches ? h : tab;
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === current ? "page" : "false"));
   document.querySelectorAll("[data-buildmode]").forEach(a => a.setAttribute("aria-current", a.dataset.buildmode === v ? "page" : "false"));
-  $("#tabMore").classList.toggle("cur", v === "comparar" || v === "mano");
+  $("#tabMore").classList.toggle("cur", ["buscar", "comparar", "mano"].includes(v));
   // Barra de abajo (móvil): la sección actual, o «Más» si estás en una de sus herramientas.
   document.querySelectorAll(".bnav [data-bview]").forEach(a => a.setAttribute("aria-current", a.dataset.bview === tab ? "page" : "false"));
   $("#bnavMore").classList.toggle("cur", !["inicio", "analizar", "construir", "mazos"].includes(tab));
-  document.querySelectorAll("#homeTools a, #sheetTools a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
+  document.querySelectorAll("#homeTools a, #sheetTools a, #tabMoreMenu a").forEach(a => {
+    a.setAttribute("aria-current", a.getAttribute("href") === "#" + h ? "page" : "false");
+  });
   closeMenus();
   if (v === "inicio") renderHome();
-  // En el móvil las pestañas se deslizan: deja la actual a la vista.
-  const curTab = document.querySelector(`nav.tabs a[data-view="${tab}"]`); if (curTab && curTab.offsetParent) curTab.scrollIntoView({ block: "nearest", inline: "center" });
+  // En tablet, deja la pestaña actual a la vista.
+  const curTab = document.querySelector(`nav.tabs a[data-view="${tab}"]`);
+  if (curTab?.offsetParent && matchMedia("(max-width:980px)").matches) curTab.scrollIntoView({ block: "nearest", inline: "center" });
   $("#btnNews").setAttribute("aria-current", v === "novedades" ? "page" : "false");
   if (v === "novedades") renderNewsPage();
   $("#btnAdmin").setAttribute("aria-current", v === "admin" ? "page" : "false");
@@ -1823,15 +1847,27 @@ function route() {
   $("#btnFeedback").setAttribute("aria-current", v === "sugerencias" ? "page" : "false");
   if (v === "sugerencias") showFeedback();
   if (v === "mano") showGoldfish();
+  if (h === "simulador" && deck.cards.size) {
+    $("#simulation").focus({ preventScroll: true });
+    $("#simulation").scrollIntoView();
+  }
   if (v === "comparar") showCompare();
   if (v === "coleccion") showCollection();
   if (v === "construir" && !cmdsLoaded) { cmdsLoaded = true; renderNewCommanders(); }
   if (v === "construir") { const has = Owned.hasCollection(); $("#bOwned").value = has ? Owned.getMode() : ""; $("#bOwned").disabled = !has; $("#bOwnedNote").hidden = has; }
-  if (v === "guiado") showGuided();
+  if (v === "guiado") {
+    if (guidedPreview()) store.set("forja-editor", "guiado");
+    showGuided();
+  }
+  if (v === "analizar" && (restoring || lastStats?.total)) store.set("forja-editor", "analizar");
   if (v === "buscar") showFinder();
   if (v === "mazos") { setMazosTab(h === "comunidad" ? "comm" : "mine"); renderCloud(); }
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => {
+  window.scrollTo(0, 0);
+  route();
+});
+$(".skip").onclick = e => { e.preventDefault(); $("#main").focus(); };
 // «Construir» abre el último modo que usaste (Paso a paso o Automático).
 $("#tabBuild").href = "#" + (store.get("forja-construir-modo") === "construir" ? "construir" : "guiado");
 
@@ -1846,11 +1882,13 @@ const TOOLS = [
   { href: "vidas.html", ico: "life", t: "Contador de vidas", d: "Para jugar en persona, con el móvil en la mesa." },
 ];
 const SHEET_EXTRA = [
+  { href: "#comunidad", ico: "people", t: "Comunidad", d: "Explora los mazos de otros jugadores." },
+  { href: "#simulador", ico: "analyze", t: "Simulador", d: "Prueba el mazo solo o contra rivales." },
   { href: "#novedades", ico: "news", t: "Novedades", d: "Lo último que se ha añadido." },
   { href: "#sugerencias", ico: "chat", t: "Sugerencias y fallos", d: "Cuéntanos qué falta o qué no va." },
 ];
 const toolHTML = x => `<a class="tool" href="${x.href}"><svg class="ico" aria-hidden="true"><use href="#i-${x.ico}"/></svg><span><b>${x.t}</b><small>${x.d}</small></span></a>`;
-$("#homeTools").innerHTML = TOOLS.map(toolHTML).join("");
+
 $("#sheetTools").innerHTML = TOOLS.concat(SHEET_EXTRA).map(toolHTML).join("");
 
 const sheet = $("#moreSheet");
@@ -1870,30 +1908,47 @@ document.addEventListener("click", e => {
 
 function renderHome() {
   if ($("#view-inicio").hidden) return;
-  // El mazo que está en Analizar, para seguir donde lo dejaste.
-  const c0 = deck.cmds[0], s = lastStats, cur = $("#homeCurrent");
-  if (c0 && s && s.total) {
-    const sd = savedDeck(), cmds = deck.cmds.map(c => c.name).join(" + ");
-    cur.innerHTML = `<article class="curdeck"${c0.art ? ` style="--art:url('${esc(c0.art)}')"` : ""}>
-      ${ciStrip(s.ci)}
-      <div class="curdeck-txt"><span class="curlab">${exampleDeck && !sd ? "Mazo de ejemplo en Analizar" : "Tu mazo en Analizar"}</span>
-        <div class="dname">${esc(sd ? sd.name : cmds)}</div>${sd ? `<div class="small dcmd">${esc(cmds)}</div>` : ""}</div>
-      ${deckStatsHTML(s, money(s.price))}
-      <div class="row curdeck-cta"><a class="btn primary" href="#analizar">Seguir analizando</a><a class="btn" href="#mano">Probar mano</a></div>
-    </article>`;
-  } else cur.innerHTML = "";
-  // Tus últimos mazos guardados.
-  const list = Decks.list().slice(0, 4);
-  $("#homeDecks").innerHTML = list.length ? list.map(d => `<article class="deckcard mini" data-deck="${esc(d.id)}">
-      ${deckHead(d.name, d.cmds, d.stats || {})}
-      <div class="dbody">${deckStatsHTML(d.stats || {})}
-        <div class="row dmain"><button class="btn sm primary" data-dact="open" aria-label="Abrir ${esc(d.name)} en Analizar">Abrir</button><button class="btn sm" data-dact="guided">Paso a paso</button></div></div>
-    </article>`).join("") : decksEmpty();
-  $("#homeDecks").classList.toggle("is-empty", !list.length);
-  // Las tres últimas novedades (verlas aquí no las marca como vistas).
-  const seen = newsSeen();
-  $("#homeNews").innerHTML = CHANGELOG.slice(0, 3).map(x => `<a class="hnews${x.id > seen ? " nuevo" : ""}" href="${esc(x.ir || "#novedades")}"><b>${esc(x.titulo)}</b><span>${esc(new Date(x.fecha + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long" }))}${x.id > seen ? " · Nuevo" : ""}</span></a>`).join("");
+  const draft = (store.get("forja-editor") === "guiado" || (!restoring && !lastStats?.total)) && guidedPreview();
+  const preview = draft || (restoring && localPreview());
+  const showColors = preview ? preview.ci != null : deck.cmds.length > 0;
+  const stats = preview || lastStats;
+  const active = stats?.total > 0;
+  const name = preview ? (Decks.get(preview.deckId)?.name || preview.name)
+    : savedDeck()?.name || deck.cmds.map(x => x.name).join(" + ") || "Lista sin comandante";
+  const art = preview ? preview.art : active ? deck.cmds[0]?.art : welcomeArt;
+  const cover = $(".cover");
+  if (cover.dataset.src !== (art || "")) {
+    cover.dataset.src = art || "";
+    cover.replaceChildren();
+    if (art) {
+      const img = new Image();
+      img.alt = "";
+      img.onerror = () => img.remove();
+      img.src = art;
+      cover.append(img);
+    }
+  }
+  $(".workshop").classList.toggle("active", active);
+  $("#homeCurrent").innerHTML = active ? `
+    <em>Retomar mi mazo</em>
+    <h3 class="${name.length > 18 ? "long" : ""}">${esc(name)}</h3>
+    ${showColors ? pipsHTML(stats.ci) : ""}
+    <p>${stats.total} de 100 cartas</p>
+    <a class="btn primary" href="${draft ? "#guiado" : "#analizar"}">Continuar edición</a>` : `
+    <em>Commander</em><h3>Tu primer mazo</h3>
+    <p>Pega una lista o elige un comandante para empezar.</p>`;
+
+  const list = Decks.list().slice(0, 3);
+  $("#homeDecks").innerHTML = list.map(d => `
+    <div class="recent-deck" data-deck="${esc(d.id)}">
+      ${d.stats?.art ? `<img alt="" src="${esc(d.stats.art)}">` : ""}
+      <button data-dact="open">${esc(d.name)}</button>
+      <button data-dact="guided" aria-label="Editar ${esc(d.name)} paso a paso">Paso a paso</button>
+    </div>`).join("") || '<p class="muted">Aquí aparecerán los mazos que guardes en Mis mazos.</p>';
 }
+$("#homeDecks").addEventListener("error", e => {
+  if (e.target.matches("img")) e.target.remove();
+}, true);
 $("#homeDecks").addEventListener("click", e => {
   const eb = e.target.closest("[data-dempty]"); if (eb) { emptyAction(eb); return; }
   const b = e.target.closest("[data-dact]"); if (!b) return;
@@ -1913,11 +1968,31 @@ for (const [b, m] of MENUS) {
     $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open));
     if (open && m === "#acctMenu") renderAccountBtn();
   });
+  $(b).addEventListener("keydown", e => {
+    if (e.key !== "ArrowDown") return;
+    e.preventDefault();
+    if ($(m).hidden) $(b).click();
+    $(m).querySelector('a, button:not([hidden]), select')?.focus();
+  });
+  $(m).addEventListener("keydown", e => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key) || e.target.matches("select")) return;
+    e.preventDefault();
+    const items = [...$(m).querySelectorAll('a, button, select')].filter(el => el.offsetWidth && !el.disabled);
+    const next = items.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1);
+    items[(next + items.length) % items.length]?.focus();
+  });
   // Elegir algo del menú lo cierra (salvo la moneda, que se cambia ahí mismo).
   $(m).addEventListener("click", e => { if (e.target.closest("a, button")) closeMenus(); });
 }
 document.addEventListener("click", e => { if (!e.target.closest(".hmenu")) closeMenus(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  for (const [b, m] of MENUS) if (!$(m).hidden) $(b).focus();
+  closeMenus();
+});
+document.addEventListener("focusin", e => {
+  if (!e.target.closest(".acct, .tmore")) closeMenus();
+});
 
 /* ---------- novedades ---------- */
 // El aviso del botón «Novedades» cuenta las que esta persona aún no ha visto (se recuerda en su navegador).
@@ -1927,6 +2002,7 @@ const NEWS_TAB = { "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "
 function updateNewsBadge() {
   const n = CHANGELOG.filter(x => x.id > newsSeen()).length, b = $("#newsBadge");
   b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
+  $("#homeBadge").textContent = n ? " · " + b.textContent : "";
   $("#btnNews").setAttribute("aria-label", n ? `Novedades (${n} sin ver)` : "Novedades");
 }
 function renderNewsPage() {
@@ -2014,24 +2090,41 @@ initGuided({
     else if (st.ok && st.configured && st.login) $("#aiNote").textContent = "La IA de esta web es privada: solo funciona con la cuenta del dueño, entrando en «Mis mazos».";
     else if (!st.ok || !st.configured) $("#aiNote").textContent = (st.mode === "local" && st.found ? AI.errMsg({ code: "not_logged_in" }) : AI.errMsg({ code: "not_configured" })) + " El análisis, las novedades y el generador automático funcionan igual.";
   });
-  const saved = store.get("forja-deck");
-  if (saved && saved.trim()) {
-    $("#deckText").value = saved;
-    await loadFromText(saved, [], { boot: true }); if (!userDeck) setCmdInputs();
-  } else {
-    $("#loadStatus").innerHTML = '<span class="spin"></span><span>Preparando un mazo de ejemplo…</span>';
-    try {
-      await SF.collection(["Edgar Markov"]);
-      const ex = SF.cached("Edgar Markov");
-      if (ex) {
-        const cards = await autoFill({ cmds: [ex], bracket: 3, budget: 0, theme: "" }, new Map(), $("#loadStatus"));
-        if (!userDeck) { deck = { cmds: [ex], cards, unknown: [], illegal: [] }; exampleDeck = true; syncText(); }
-        if (!userDeck) $("#aiOut").innerHTML = '<p class="muted" style="margin:0">Lista de ejemplo: un mazo automático de Edgar Markov. Pega la tuya arriba y pulsa «Analizar mazo».</p>';
-      }
-      $("#loadStatus").innerHTML = "";
-    } catch (e) { $("#loadStatus").innerHTML = `<span class="no">No se pudo conectar con Scryfall. Comprueba tu conexión.</span>`; }
+  if (restoring) {
+    $("#deckText").value = initialList;
+    $("#example").hidden = true;
+    if (!await loadFromText(initialList, [], { boot: true })) return;
+    if ($("#deckText").value === initialList) setCmdInputs();
+    render();
+    if (!$("#view-mano").hidden) {
+      showGoldfish();
+      if (location.hash === "#simulador") $("#simulation").scrollIntoView();
+    }
+    if (!$("#view-comparar").hidden) showCompare();
   }
-  const ed = SF.cached("Edgar Markov");
-  if (ed) { bCmds[0] = ed; $("#bCmd").value = ed.name; showCmdPreview(); }
-  render(); route();
 })();
+
+// Una lista pegada con su comandante no debe heredar el anterior.
+$("#deckText").addEventListener("paste", e => {
+  const text = e.clipboardData?.getData("text") || "";
+  if (A.parseList(text).cmd.length) $("#cmd1").value = $("#cmd2").value = "";
+});
+$("#deckText").addEventListener("input", () => {
+  $("#example").hidden = !!$("#deckText").value.trim() || !!lastStats?.total;
+  if (!$("#deckText").value.trim()) {
+    $("#cmd1").value = $("#cmd2").value = "";
+  }
+});
+$("#example").onclick = async e => {
+  const button = e.currentTarget, status = $("#loadStatus");
+  button.disabled = true;
+  try {
+    await SF.collection(["Edgar Markov"]);
+    const ex = SF.cached("Edgar Markov");
+    if (!ex) throw new Error("Comandante no disponible");
+    const cards = await autoFill({ cmds: [ex], bracket: 3, budget: 0, theme: "" }, new Map(), status);
+    if (!$("#deckText").value.trim() && !$("#cmd1").value.trim()) loadBuilt([ex], cards, "Mazo de ejemplo de Edgar Markov.");
+    status.textContent = "";
+  } catch { status.textContent = "No se pudo preparar el ejemplo. Vuelve a intentarlo."; }
+  finally { button.disabled = false; }
+};

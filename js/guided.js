@@ -140,7 +140,28 @@ function computeAdapt() {
   st.adapt = { t, decks: st.edhDecks };
 }
 const deckObj = () => ({ cmds: st.cmds, cards: st.cards });
-const save = () => { try { localStorage.setItem(SAVE, JSON.stringify({ cmds: st.cmds.map(c => c.name), cards: entries().map(e => [e.c.name, e.q]), step: st.step, deckId: st.deckId, dirty: st.dirty })); } catch {} };
+const save = () => {
+  try {
+    localStorage.setItem(SAVE, JSON.stringify({
+      cmds: st.cmds.map(c => c.name), cards: entries().map(e => [e.c.name, e.q]),
+      step: st.step, deckId: st.deckId, dirty: st.dirty,
+      art: st.cmds[0]?.art, ci: A.ciUnion(st.cmds)
+    }));
+    localStorage.setItem("forja-editor", "guiado");
+  } catch {}
+};
+
+// La portada puede mostrar el borrador sin arrancar el constructor ni descargar su lista.
+export function guidedPreview() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE));
+    if (!d?.cmds?.length) return null;
+    return {
+      name: d.cmds.join(" + "), deckId: d.deckId, art: d.art, ci: d.ci,
+      total: d.cmds.length + d.cards.reduce((n, [, q]) => n + Number(q), 0)
+    };
+  } catch { return null; }
+}
 const clearSave = () => { try { localStorage.removeItem(SAVE); } catch {} };
 
 /* ---------- sinergia con el comandante ---------- */
@@ -632,7 +653,7 @@ async function onAction(act) {
 /* ---------- arranque ---------- */
 export function initGuided(helpers) {
   H = helpers;
-  const setH = () => document.documentElement.style.setProperty("--hdr", $("header.top").offsetHeight + "px");
+  const setH = () => document.documentElement.style.setProperty("--hdr", (matchMedia("(min-width:981px)").matches ? 0 : $("header.top").offsetHeight) + "px");
   addEventListener("resize", setH); setH();
 
   H.attachAC($("#gCmdSearch"), { query: H.cmdQuery, onPick: (c, inp) => { inp.value = ""; chooseCmd(c); } });

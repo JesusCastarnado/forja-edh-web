@@ -31,19 +31,17 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ## Qué puedes hacer
 
-La cabecera va en una sola fila: el logo (lleva a **Inicio**), **Analizar**, **Construir** (con dos modos: *Paso a paso* y *Automático*; recuerda el último que usaste), **Buscador**, **Mis mazos**, **Colección** y **Más** (Comparar, Probar mano y Contador de vidas). A la derecha: **Jugar**, la **campana** de novedades (con las que no has visto) y el **menú de tu cuenta** («Invitado» o tu nombre), donde están iniciar sesión, la moneda de los precios (**$ USD** de TCGplayer o **€ EUR** de Cardmarket; se recuerda), Sugerencias, Apoyar y Admin. En la tablet (hasta 980 px), las pestañas se deslizan en una segunda fila. En el **móvil** (hasta 760 px), la cabecera se queda en una fila (logo, Jugar, campana y cuenta) y la navegación va en una **barra abajo**: Inicio, Analizar, Construir, Mis mazos y **Más**, que abre una hoja con el resto de herramientas (Buscador, Colección, Comparar, Probar mano, Jugar online, Contador de vidas, Novedades y Sugerencias). Los enlaces de siempre (`#analizar`, `#guiado`, `#comparar`…) siguen funcionando; la dirección sin `#` abre Inicio.
+### Mi taller
 
-La interfaz comparte una capa visual común (al final de `css/styles.css`): los mismos radios, sombras y tamaños de toque (44 px en pantallas táctiles), botones que nunca se subrayan (también los enlaces con forma de botón, como «Jugar» o «Volver a la web»), foco visible con el teclado, «Saltar al contenido» como primer elemento al tabular, y estados vacíos que explican qué pasa y qué puedes hacer. Cada mazo lleva una **franja con sus colores** (su identidad de color) en Inicio, Mis mazos, la Comunidad y el resumen de Analizar. Funciona en tema oscuro y claro, según el sistema.
+Al abrir la web sin dirección de sección o con `#inicio`, puedes **Analizar una lista** o **Construir un mazo**. En Analizar también puedes pedir un ejemplo de Edgar Markov. La web espera a que lo pidas para que el ejemplo no sustituya tu lista.
 
-### Inicio
+- **Continuar edición** recupera el último mazo de Analizar o el borrador de Paso a paso. La portada muestra el nombre, las cartas y, cuando están disponibles, los colores y el arte del comandante. Si falla Scryfall puedes volver a abrir el texto guardado y reintentar el análisis.
+- **Mazos recientes** muestra los tres últimos guardados. Pulsa el nombre para abrir la lista o elige **Paso a paso** para editarla por categorías.
+- **Preparar la partida** reúne Comparar mazos, Probar mano y el acceso directo al simulador (`#simulador`). **En la mesa** abre Jugar online o el contador de vidas.
+- En escritorio (desde 981 px) la barra lateral reúne Mis mazos, Colección, Comunidad, Herramientas y Jugar. **Cuenta y ajustes** queda al pie. Fuera de Inicio también tienes accesos directos a Analizar, Construir y Novedades. En tablet las pestañas se deslizan y en móvil (hasta 760 px) la barra inferior incluye **Más**.
+- Con teclado, **Saltar al contenido** lleva al área de trabajo. Las flechas recorren los menús de herramientas y cuenta. Escape los cierra y devuelve el foco. Se conservan las rutas anteriores, el tema del sistema y la elección del modo de construcción.
 
-Lo primero que ves al entrar (`#inicio`):
-
-- Las dos acciones principales: **Analizar una lista** («Pegar una lista» te lleva a Analizar con el cursor en el cuadro de la lista) y **Construir un mazo** (Paso a paso o Automático).
-- **Tu mazo en Analizar**: el mazo con el que estabas, con el arte de su comandante, sus cifras (cartas, bracket, nota y precio) y botones para seguir analizándolo o probar la mano. Si aún no has cargado ninguno, dice que es el mazo de ejemplo.
-- **Mis mazos**: los cuatro últimos que has guardado, para abrirlos en Analizar o en Paso a paso. Si no tienes ninguno, botones para crear uno o pegar una lista.
-- **Herramientas**: Buscador, Colección, Comparar mazos, Probar mano, Jugar online y Contador de vidas, cada una con qué hace.
-- **Lo último en Forja EDH**: las tres últimas novedades (verlas aquí no las marca como vistas).
+El estilo común está en `css/styles.css`. La navegación y la portada se definen en `css/taller.css`. La mesa y el contador mantienen pantallas de juego independientes, controles táctiles y menús compactos. En el contador, Escape vuelve a la partida.
 
 ### Sinergia con el comandante (en toda la web)
 
@@ -189,7 +187,7 @@ Las cartas que tienes físicamente y tu lista de deseos.
 
 Forja EDH se puede instalar como una app más, con su icono y a pantalla completa (sin la barra del navegador):
 
-- **Android (Chrome)** y **ordenador (Chrome o Edge)**: aparece el botón **Instalar app** arriba (o la opción «Instalar» / «Añadir a pantalla de inicio» del menú del navegador).
+- **Android (Chrome)** y **ordenador (Chrome o Edge)**: aparece el botón **Instalar app** (o la opción «Instalar» / «Añadir a pantalla de inicio» del menú del navegador).
 - **iPhone / iPad**: abre la web en **Safari**, pulsa **Compartir** (el cuadrado con la flecha) y elige **Añadir a pantalla de inicio**. El botón **Instalar app** de arriba lo explica.
 
 Al mantener pulsado el icono hay accesos directos a Paso a paso, Mis mazos y Probar mano. La app siempre carga la versión más reciente de la web; si no hay conexión, abre la última que se guardó (para buscar cartas sí hace falta internet). En pantallas pequeñas la cabecera es más compacta, las pestañas se deslizan y la mano de Probar mano y las sugerencias de Paso a paso caben mejor.
@@ -198,11 +196,11 @@ Por dentro: `manifest.json` (nombre, colores, iconos de `icons/`) y `sw.js` (ser
 
 ### Apoyar la web (Bizum y PayPal)
 
-El botón **☕ Apoyar** de la cabecera abre una ventana con dos formas de ayudar: el número de **Bizum** con un botón para copiarlo (se envía desde la app del banco) y un enlace a **PayPal.me**, donde quien quiera elige la cantidad y paga con su cuenta o con tarjeta. Los dos datos están en `js/config.js` (`BIZUM` y `PAYPAL`): si dejas uno vacío, desaparece esa opción, y si dejas los dos, desaparece el botón. Ojo: son públicos, los ve cualquiera que abra la web.
+El botón **☕ Apoyar** de Cuenta y ajustes abre una ventana con dos formas de ayudar: el número de **Bizum** con un botón para copiarlo (se envía desde la app del banco) y un enlace a **PayPal.me**, donde quien quiera elige la cantidad y paga con su cuenta o con tarjeta. Los dos datos están en `js/config.js` (`BIZUM` y `PAYPAL`): si dejas uno vacío, desaparece esa opción, y si dejas los dos, desaparece el botón. Ojo: son públicos, los ve cualquiera que abra la web.
 
 ### Sugerencias
 
-El botón **Sugerencias** (arriba) abre un formulario para mandar ideas o avisar de fallos: eliges si es una idea, algo que no funciona u otra cosa, lo escribes y, si quieres, pones tu nombre. No hace falta cuenta. Si has entrado con tu cuenta en «Mis mazos», debajo ves las que has enviado, si ya se han leído y la respuesta.
+El botón **Sugerencias y fallos** en Cuenta y ajustes abre un formulario para mandar ideas o avisar de fallos: eliges si es una idea, algo que no funciona u otra cosa, lo escribes y, si quieres, pones tu nombre. No hace falta cuenta. Si has entrado con tu cuenta en «Mis mazos», debajo ves las que has enviado, si ya se han leído y la respuesta.
 
 Los administradores las ven en la pantalla **Admin**, arriba del todo: nuevas, pendientes o todas; les cambian el estado (Enviada, Leída, ¡Hecha!, Descartada), las responden o las borran. Se guardan en la tabla `feedback` de Supabase: quien envía no puede leer las de los demás.
 
@@ -210,7 +208,7 @@ Para activarlo hay que ejecutar en Supabase la parte de `supabase/schema.sql` qu
 
 ### Novedades
 
-El botón **Novedades** de arriba abre la lista de lo último que se ha añadido a la web, agrupado por fecha y con un enlace para ir a probar cada cosa. El botón muestra cuántas novedades no has visto todavía (se recuerda en tu navegador). Se puede enlazar directamente: https://forjaedh.com/#novedades
+El botón **Novedades** abre la lista de lo último que se ha añadido a la web, agrupado por fecha y con un enlace para ir a probar cada cosa. El botón muestra cuántas novedades no has visto todavía (se recuerda en tu navegador). Se puede enlazar directamente: https://forjaedh.com/#novedades
 
 Para añadir una novedad, se pone **arriba** en `js/changelog.js` con el siguiente número de `id`, la fecha, un título, un texto corto pensado para quien visita la web y la pestaña donde está (`ir`).
 
@@ -374,6 +372,8 @@ npx playwright install chromium
 node humo.mjs
 ```
 
+Para probar Mi taller con un servidor local ya iniciado, ejecuta también `node taller.mjs http://127.0.0.1:8123/` desde esa carpeta. Ajusta el puerto al de tu servidor. Usa un navegador aislado, dos cartas de prueba sin ilustración y respuestas locales. Comprueba el regreso al mazo y al borrador, los menús, el teclado y el ancho de las vistas a 390, 820 y 1366 px en ambos temas.
+
 La carpeta `tests/` no se publica (`.vercelignore`).
 
 ---
@@ -407,7 +407,7 @@ Si no pones `ALLOWED_EMAILS` (ni `APP_PASSWORD`, la protección antigua por cont
 
 ### Pantalla Admin: quién tiene IA y cuánto se gasta
 
-Solo para el administrador (tú): con la sesión iniciada aparece el botón **Admin** arriba (o https://forjaedh.com/#admin).
+Solo para el administrador (tú): con la sesión iniciada aparece el botón **Admin** en Cuenta y ajustes (o https://forjaedh.com/#admin).
 
 - **Acceso a la IA**: escribe un email y pulsa **Dar acceso**, o pulsa **Dar IA** en alguien de la lista «Gente que ha entrado en la web». Puedes **pausar** o **quitar** el acceso. Los cambios son al momento, sin tocar Vercel. Tu amigo tiene que entrar en «Mis mazos» con una cuenta que tenga ese email.
 - **Consumo**: lo gastado este mes frente a tu límite (escríbelo una vez; se recuerda), respuestas y tokens, un gráfico de gasto por día de los últimos 30 días, el gasto por persona y por función (Optimizar, Autorrellenar, ¿Encaja?…) y las últimas respuestas. El coste se calcula con los precios de la API; el dato exacto siempre está en la consola de Anthropic. Solo cuenta la IA de la web publicada.
@@ -436,14 +436,14 @@ Si cancelas una respuesta con «Detener», la función corta la llamada para no 
 
 ### Entrar
 
-Con el botón **Entrar** de arriba (o «Iniciar sesión» en Mis mazos) se abre la ventana de cuenta. La primera vez que alguien abre la web sin sesión, sale sola (salvo en un enlace de mazo compartido):
+Abre **Cuenta y ajustes → Iniciar sesión** o entra desde **Mis mazos**. Puedes empezar directamente como invitado sin cerrar ningún diálogo.
 
 - **Entrar con GitHub** (recomendado): al momento. La primera vez GitHub te pide autorizar la app «Forja EDH», que solo lee tu email.
 - **Con tu email**: sin contraseña. Te llega un **código** y lo escribes en la ventana (si lo pegas, entra solo). Da igual dónde leas el correo: puedes mirarlo en el móvil y escribir el código en el ordenador. El mismo correo trae también un enlace, que sirve si lo abres en el mismo navegador. «Reenviar el código» (cada 60 s) y «Usar otro email» están debajo. Si la web se recarga mientras miras el correo, sigues en el paso del código durante una hora. El plan gratis de Supabase solo envía **2 correos por hora**.
 - **Tu cuenta no cambia**: entrar con código o con enlace es la misma cuenta del mismo email, con todos sus mazos. Y si entras con GitHub y el email de GitHub es el mismo, Supabase lo une a esa misma cuenta.
-- **Continuar como invitado**: se puede usar todo; mazos, colección y favoritas se guardan solo en ese navegador. La web lo recuerda y no vuelve a preguntar; se puede entrar más tarde con «Entrar».
+- **Continuar como invitado**: se puede usar todo; mazos, colección y favoritas se guardan solo en ese navegador. Puedes iniciar sesión más tarde desde Cuenta y ajustes.
 
-Con la sesión iniciada, el botón de arriba enseña tu foto (de GitHub) o tu inicial y tu nombre; al pulsarlo ves tu cuenta, cuándo se sincronizó por última vez, «Sincronizar ahora» y «Cerrar sesión».
+Con la sesión iniciada, abre **Cuenta y ajustes** para ver cuándo se sincronizó por última vez, sincronizar ahora o cerrar la sesión.
 
 Cada navegador recuerda la sesión, así que solo hay que entrar una vez por dispositivo.
 

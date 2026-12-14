@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 86, fecha: "2026-12-14", titulo: "Mi taller, tu punto de partida", ir: "#inicio",
+    texto: "Retoma el mazo que estabas analizando o construyendo paso a paso. En Inicio tienes los tres últimos mazos guardados, el simulador y las herramientas de partida. En escritorio, la cuenta está al pie de la barra lateral. Desde el resumen de cada análisis puedes optimizar, probar la mano o comparar. Hemos mejorado también la lectura del contador y los controles de la mesa." },
   { id: 85, fecha: "2026-12-14", titulo: "Nueva portada y navegación más clara", ir: "#inicio",
     texto: "La web abre en Inicio: arriba, Analizar una lista y Construir un mazo; debajo, el mazo que tienes en Analizar para seguir con él, tus últimos mazos y todas las herramientas. En el móvil, la navegación va abajo, al alcance del pulgar (Inicio, Analizar, Construir, Mis mazos y Más). Las tarjetas de Mis mazos llevan una franja con los colores del mazo y sus cifras con nombre (cartas, bracket, nota y precio), y el resto de acciones está en «Más». En Optimizar, las opciones con IA y sin IA van separadas." },
   { id: 84, fecha: "2026-12-13", titulo: "Copia las cartas que te faltan", ir: "#analizar",
