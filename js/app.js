@@ -1825,8 +1825,7 @@ function route() {
   if (v === "guiado" || v === "construir") { store.set("forja-construir-modo", v); $("#tabBuild").href = "#" + v; }
   $("#homeBuild").href = $("#tabBuild").getAttribute("href");
   $("#bnavBuild").href = $("#tabBuild").getAttribute("href");
-  const current = h === "comunidad" && matchMedia("(min-width:981px)").matches ? h : tab;
-  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === current ? "page" : "false"));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === tab ? "page" : "false"));
   document.querySelectorAll("[data-buildmode]").forEach(a => a.setAttribute("aria-current", a.dataset.buildmode === v ? "page" : "false"));
   $("#tabMore").classList.toggle("cur", ["buscar", "comparar", "mano"].includes(v));
   // Barra de abajo (móvil): la sección actual, o «Más» si estás en una de sus herramientas.
@@ -1882,7 +1881,6 @@ const TOOLS = [
   { href: "vidas.html", ico: "life", t: "Contador de vidas", d: "Para jugar en persona, con el móvil en la mesa." },
 ];
 const SHEET_EXTRA = [
-  { href: "#comunidad", ico: "people", t: "Comunidad", d: "Explora los mazos de otros jugadores." },
   { href: "#simulador", ico: "analyze", t: "Simulador", d: "Prueba el mazo solo o contra rivales." },
   { href: "#novedades", ico: "news", t: "Novedades", d: "Lo último que se ha añadido." },
   { href: "#sugerencias", ico: "chat", t: "Sugerencias y fallos", d: "Cuéntanos qué falta o qué no va." },
@@ -1941,9 +1939,16 @@ function renderHome() {
   const list = Decks.list().slice(0, 3);
   $("#homeDecks").innerHTML = list.map(d => `
     <div class="recent-deck" data-deck="${esc(d.id)}">
-      ${d.stats?.art ? `<img alt="" src="${esc(d.stats.art)}">` : ""}
-      <button data-dact="open">${esc(d.name)}</button>
-      <button data-dact="guided" aria-label="Editar ${esc(d.name)} paso a paso">Paso a paso</button>
+      <button data-dact="open">
+        <span class="recent-art" aria-hidden="true">
+          <svg class="ico"><use href="#i-decks"/></svg>
+          ${d.stats?.art ? `<img alt="" src="${esc(d.stats.art)}">` : ""}
+        </span>
+        <span class="recent-name">${esc(d.name)}</span>
+      </button>
+      <button data-dact="guided" title="Editar paso a paso" aria-label="Editar ${esc(d.name)} paso a paso">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1z"/></svg>
+      </button>
     </div>`).join("") || '<p class="muted">Aquí aparecerán los mazos que guardes en Mis mazos.</p>';
 }
 $("#homeDecks").addEventListener("error", e => {
@@ -1978,6 +1983,18 @@ railToggle.onclick = () => {
 };
 
 const MENUS = [["#tabMore", "#tabMoreMenu"], ["#btnAccount", "#acctMenu"]];
+// El menú sale a la altura de su botón, también si se desplaza la barra.
+function positionTools() {
+  const menu = $("#tabMoreMenu");
+  if (menu.hidden) return;
+  const trigger = $("#tabMore").getBoundingClientRect();
+  const limit = window.innerHeight - menu.offsetHeight - 10;
+  menu.style.top = Math.max(10, Math.min(trigger.top, limit)) + "px";
+}
+window.addEventListener("resize", positionTools);
+$("header.top").addEventListener("scroll", positionTools);
+new ResizeObserver(positionTools).observe($("#tabMoreMenu"));
+
 function closeMenus(except) {
   for (const [b, m] of MENUS) if (m !== except) { $(m).hidden = true; $(b).setAttribute("aria-expanded", "false"); }
 }
@@ -1987,6 +2004,7 @@ for (const [b, m] of MENUS) {
     const open = $(m).hidden; closeMenus(m);
     $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open));
     if (open && m === "#acctMenu") renderAccountBtn();
+    if (open && m === "#tabMoreMenu") positionTools();
   });
   $(b).addEventListener("keydown", e => {
     if (e.key !== "ArrowDown") return;

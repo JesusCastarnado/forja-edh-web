@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 89, fecha: "2026-12-14", titulo: "Más ilustración en tus mazos recientes", ir: "#inicio",
+    texto: "En Mi taller cada mazo tiene una tarjeta con la ilustración y el nombre debajo. El lápiz abre la edición paso a paso. Estrenamos tipografías, Herramientas se despliega junto al botón y la barra plegada muestra un icono para instalar la app. Encontrarás Comunidad en Mis mazos." },
   { id: 88, fecha: "2026-12-14", titulo: "Nueva letra y barra lateral plegable", ir: "#inicio",
     texto: "Los títulos y textos estrenan tipografía. En escritorio, Analizar y Construir están siempre a mano. Pulsa el botón junto a Forja EDH para dejar solo los iconos y ganar espacio. La barra se quedará como la dejes en este navegador." },
   { id: 87, fecha: "2026-12-14", titulo: "Más espacio en el portátil", ir: "#inicio",

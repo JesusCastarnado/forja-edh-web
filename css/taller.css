@@ -34,7 +34,7 @@ html{scroll-padding-top:var(--hdr,0px)}
   }
   .rail-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px 4px}
   .top .brand{align-items:center;flex-wrap:nowrap;gap:8px;color:#fff}
-  .top .brand h1{font:700 clamp(18px,1.52vw,24px)/1.2 var(--f-display);letter-spacing:-.05em}
+  .top .brand h1{font:700 clamp(17px,1.44vw,23px)/1.2 var(--f-display);letter-spacing:-.025em}
   .top .brand h1 span{color:#a5e3c3}
   .forja .anvil{display:block;width:32px;height:32px;padding:5px;border-radius:10px;background:#b9efcf;color:#103a2d}
   .top .ico{display:block;width:20px;height:20px;stroke-width:1.75}
@@ -63,7 +63,7 @@ html{scroll-padding-top:var(--hdr,0px)}
   .top #btnNews:after{content:"Novedades"}
   .top #btnNews .nbadge{right:7px;top:50%;transform:translateY(-50%);background:#ffd999;color:#282112}
   .top .hmenu{position:fixed;inset:auto auto 20px calc(var(--rail) + 6px);color:var(--fg);max-height:90dvh}
-  .top .tmenu{bottom:15vh;max-height:75dvh}
+  .top .tmenu{bottom:auto;max-height:calc(100dvh - 20px)}
   .forja .skip{position:fixed}
   .workshop-title a{display:none}
   body.forja.compact-rail{--rail:78px}
@@ -74,11 +74,18 @@ html{scroll-padding-top:var(--hdr,0px)}
   .compact-rail .top :is(#btnAccount,#btnNews):after{display:none}
   .forja.compact-rail .top :is(nav.tabs>a:not(.tx),.tmorebtn,.playbtn,#btnAccount,#btnNews){padding:0;justify-content:center}
   .compact-rail .top #btnNews .nbadge{top:6px;right:0}
-  .compact-rail #btnInstall{font-size:11px;padding:2px;white-space:normal}
+  .forja .top #btnInstall{
+    background:transparent;color:#e3f0e9;border:0;border-radius:11px;
+    justify-content:flex-start;gap:11px;padding:0 12px;height:var(--item);min-height:0;
+    font:500 15px var(--f-body)
+  }
+  .forja .top #btnInstall:hover{background:#ffffff16}
+  .forja.compact-rail .top #btnInstall{justify-content:center;padding:0}
+  .compact-rail #btnInstall span{display:none}
 }
 @media(min-width:981px) and (max-width:1300px){
   .forja header.top{padding-inline:8px}
-  .forja .top :is(.tmorebtn,#btnAccount,nav.tabs>a:not(.tx),.playbtn,#btnNews){gap:8px;padding-inline:9px}
+  .forja .top :is(.tmorebtn,#btnAccount,nav.tabs>a:not(.tx),.playbtn,#btnNews,#btnInstall){gap:8px;padding-inline:9px}
 }
 @media(min-width:981px) and (max-height:650px){
   .forja header.top{padding-block:8px;--space:6px}
@@ -87,20 +94,20 @@ html{scroll-padding-top:var(--hdr,0px)}
   .top .acct{padding-top:4px}
 }
 @media(min-width:981px) and (max-height:570px){
-  .forja header.top{--item:33px}
+  .forja header.top{--item:32px}
   .top .rail-group{display:none}
   .compact-rail .top .brand{display:none}
 }
 .workshop{position:relative;isolation:isolate;border-bottom:1px solid var(--gold)}
-.cover{position:absolute;z-index:-1;inset:0 calc(-1 * var(--gutter)) 0 32%;background:url("sprig.svg") 75% center / auto 94% no-repeat;pointer-events:none}
-.cover img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;mask-image:linear-gradient(100deg,transparent 12%,#000 46%)}
+.cover{position:absolute;z-index:-1;inset:0 0 0 32%;max-width:626px;margin-left:auto;background:url("sprig.svg") 75% center / auto 94% no-repeat;pointer-events:none}
+.cover img{width:100%;height:100%;object-fit:cover;object-position:50% 32%;border-radius:0 0 14px 0;mask-image:linear-gradient(90deg,transparent 2%,#000 42%)}
 .workshop-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.workshop-title h2{font:bold clamp(36px,3.7vw,64px)/1.2 var(--editorial);letter-spacing:-.045em;margin:0;padding:6px 0;border-bottom:1px solid var(--gold);width:45%}
+.workshop-title h2{font:600 clamp(34px,3.3vw,54px)/1.2 var(--editorial);letter-spacing:-.03em;margin:0;padding:6px 0;border-bottom:1px solid var(--gold);width:45%}
 .workshop-title a{background:var(--bg);padding:4px 12px;border-radius:20px;text-decoration:none}
 .resume{padding:16px 0 16px 4%;min-height:clamp(244px,20vw,370px);display:grid;align-content:center;gap:14px}
 #homeCurrent{max-width:46%;overflow-wrap:anywhere}
 #homeCurrent em{font:600 16px var(--f-body);color:var(--muted)}
-#homeCurrent h3{margin:2px 0 6px;font:bold clamp(32px,3.7vw,64px)/1.03 var(--editorial);letter-spacing:-.04em}
+#homeCurrent h3{margin:2px 0 6px;font:600 clamp(32px,3.5vw,56px)/1.12 var(--editorial);letter-spacing:-.025em}
 #homeCurrent h3.long{font-size:clamp(27px,2.45vw,44px)}
 #homeCurrent p{margin:4px 0 10px;font-size:16px;max-width:32ch}
 #homeCurrent .ms{width:20px;height:20px;border:1px solid #867c6759}
@@ -110,22 +117,41 @@ html{scroll-padding-top:var(--hdr,0px)}
 .workshop:not(.active) .paths a{padding:12px 18px;border-radius:8px;background:var(--surface);border:1px solid var(--gold)}
 .workshop:not(.active) .paths a:first-child{background:var(--pine);color:white}
 #view-inicio a:hover{text-decoration:underline}
-#recent h3{font:bold clamp(24px,2.3vw,40px) var(--editorial);letter-spacing:-.03em;margin:9px 0}
-#homeDecks{display:grid;gap:6px}
-.recent-deck{position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(76px,5.8vw,108px);background:#173928;border-radius:11px}
-.recent-deck img,.recent-deck:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 36%;border-radius:inherit;z-index:-2}
-.recent-deck:before{content:"";z-index:-1;background:linear-gradient(90deg,#09140eda,transparent 75%,#10161055)}
-.recent-deck button{background:none;color:#fff7e2;border:none;cursor:pointer;text-shadow:0 2px 4px #000}
-.recent-deck [data-dact=open]{flex:1;align-self:stretch;text-align:left;font:bold clamp(22px,2.2vw,38px) var(--editorial);padding:10px 3%;overflow-wrap:anywhere}
-.recent-deck [data-dact=guided]{background:#10241ad9;border-radius:8px;margin-right:12px;padding:10px;opacity:0}
-.recent-deck:is(:hover,:focus-within) [data-dact=guided]{opacity:1}
-.recent-deck button:hover{text-decoration:underline}
+#recent h3{font:600 clamp(23px,2vw,32px) var(--editorial);letter-spacing:-.03em;margin:9px 0}
+/* El recorte de Scryfall mide 626 × 457. Cada panel muestra el arte
+   sin ampliarlo para llenar todo el ancho del escritorio. */
+#homeDecks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#homeDecks>p{grid-column:1/-1}
+.recent-deck{
+  position:relative;display:grid;min-width:0;border-radius:14px;
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh-1)
+}
+.recent-deck:focus-within,.recent-deck:hover{border-color:var(--accent)}
+.recent-deck button{padding:0;background:none;color:var(--fg);border:0;cursor:pointer;border-radius:inherit}
+.recent-deck [data-dact=open]{display:grid;grid-template-rows:auto 1fr;min-width:0;text-align:left}
+.recent-art{
+  position:relative;display:grid;place-items:center;overflow:hidden;border-radius:13px 13px 0 0;
+  height:clamp(136px,min(15vw,24vh),240px);
+  background:url("sprig.svg") left bottom / auto 94% no-repeat,url("grain.svg"),linear-gradient(135deg,#123b30,#215347)
+}
+.recent-art .ico{width:48px;height:48px;color:#ecd299;stroke-width:1.2}
+.recent-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 32%}
+.recent-name{
+  align-self:center;overflow-wrap:anywhere;padding:12px 50px 12px 15px;
+  font:600 clamp(17px,1.35vw,22px)/1.25 var(--f-display);letter-spacing:-.015em
+}
+.recent-deck [data-dact=guided]{
+  position:absolute;bottom:3px;right:5px;width:40px;height:40px;
+  display:grid;place-items:center;border-radius:10px;color:var(--muted)
+}
+.recent-deck [data-dact=guided]:hover{background:var(--bg);color:var(--fg)}
+.recent-deck [data-dact=guided] .ico{width:18px;height:18px}
 #homeTools{display:grid;grid-template-columns:1fr 1fr;margin:14px 4%;border-top:1px solid var(--gold);padding-top:10px}
 #homeTools>div{padding-left:12%}
 #homeTools>div+div{border-left:1px solid var(--gold)}
 #homeTools h3{font:bold 18px var(--editorial);margin:0 0 5px}
 #homeTools a{display:block;width:fit-content;text-decoration:none;line-height:1.35}
-@media(hover:none){.recent-deck [data-dact=guided]{opacity:1}}
+
 @media(max-width:980px){
   .forja{--gutter:16px}
   .resume{padding-left:0}
@@ -133,6 +159,10 @@ html{scroll-padding-top:var(--hdr,0px)}
   .paths a{font-size:15px}
   .cover{left:37%}
   #homeTools a{padding-block:7px}
+}
+@media(max-width:440px){
+  .forja #btnInstall span{display:none}
+  .forja #btnInstall .ico{display:block;width:18px;height:18px}
 }
 @media(max-width:820px){
   .forja .import,.forja .gfcols{grid-template-columns:minmax(0,1fr)}
@@ -149,7 +179,14 @@ html{scroll-padding-top:var(--hdr,0px)}
   .workshop:not(.active) .paths a{width:100%}
   #homeTools{grid-template-columns:1fr;margin-inline:0;gap:14px}
   #homeTools>div,#homeTools>div+div{border:0;padding:0}
-  .recent-deck [data-dact=guided]{font-size:13px;margin-right:6px}
+  #homeDecks{grid-template-columns:minmax(0,1fr);gap:10px}
+  .recent-deck [data-dact=open]{grid-template-columns:30% minmax(0,1fr);grid-template-rows:auto}
+  .recent-art{height:100%;min-height:86px;border-radius:13px 0 0 13px}
+  .recent-art .ico{width:30px;height:30px}
+  .recent-name{padding:10px 44px 10px 12px}
+  .recent-deck [data-dact=guided]{top:50%;transform:translateY(-50%);right:2px}
+  .cover{max-width:626px;margin-inline:auto}
+  .cover img{border-radius:0}
 }
 
 #summary[hidden]+.deck-actions{display:none}
@@ -171,8 +208,9 @@ html{scroll-padding-top:var(--hdr,0px)}
   #homeCurrent p{margin-block:2px 6px}
   #homeCurrent .btn{font-size:16px;padding:8px 24px}
   #recent h3{font-size:25px;margin-block:6px}
-  .recent-deck{min-height:clamp(52px,9.5vh,70px)}
-  .recent-deck [data-dact=open]{font-size:24px;padding-block:6px}
+  .recent-art{height:clamp(100px,20vh,146px)}
+  .recent-name{padding:10px 46px 10px 12px;font-size:17px}
+  #homeDecks{gap:12px}
   #homeTools{margin-block:10px;padding-top:7px}
 }
 @media(min-width:981px) and (max-width:1300px){
