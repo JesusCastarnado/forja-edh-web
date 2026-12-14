@@ -34,7 +34,7 @@ html{scroll-padding-top:var(--hdr,0px)}
   }
   .rail-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px 4px}
   .top .brand{align-items:center;flex-wrap:nowrap;gap:8px;color:#fff}
-  .top .brand h1{font:700 clamp(17px,1.44vw,23px)/1.2 var(--f-display);letter-spacing:-.025em}
+  .top .brand h1{font:700 clamp(17px,1.44vw,23px)/1.2 var(--f-display);letter-spacing:-.012em}
   .top .brand h1 span{color:#a5e3c3}
   .forja .anvil{display:block;width:32px;height:32px;padding:5px;border-radius:10px;background:#b9efcf;color:#103a2d}
   .top .ico{display:block;width:20px;height:20px;stroke-width:1.75}
@@ -102,14 +102,14 @@ html{scroll-padding-top:var(--hdr,0px)}
 .cover{position:absolute;z-index:-1;inset:0 0 0 32%;max-width:626px;margin-left:auto;background:url("sprig.svg") 75% center / auto 94% no-repeat;pointer-events:none}
 .cover img{width:100%;height:100%;object-fit:cover;object-position:50% 32%;border-radius:0 0 14px 0;mask-image:linear-gradient(90deg,transparent 2%,#000 42%)}
 .workshop-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.workshop-title h2{font:600 clamp(34px,3.3vw,54px)/1.2 var(--editorial);letter-spacing:-.03em;margin:0;padding:6px 0;border-bottom:1px solid var(--gold);width:45%}
+.workshop-title h2{font:700 clamp(34px,3.3vw,54px)/1.2 var(--editorial);letter-spacing:-.012em;margin:0;padding:6px 0;border-bottom:1px solid var(--gold);width:45%}
 .workshop-title a{background:var(--bg);padding:4px 12px;border-radius:20px;text-decoration:none}
 .resume{padding:16px 0 16px 4%;min-height:clamp(244px,20vw,370px);display:grid;align-content:center;gap:14px}
 #homeCurrent{max-width:46%;overflow-wrap:anywhere}
-#homeCurrent em{font:600 16px var(--f-body);color:var(--muted)}
-#homeCurrent h3{margin:2px 0 6px;font:600 clamp(32px,3.5vw,56px)/1.12 var(--editorial);letter-spacing:-.025em}
-#homeCurrent h3.long{font-size:clamp(27px,2.45vw,44px)}
-#homeCurrent p{margin:4px 0 10px;font-size:16px;max-width:32ch}
+#homeCurrent em{font:italic 20px/1.1 var(--f-description);color:var(--muted)}
+#homeCurrent h3{margin:2px 0 6px;font:700 clamp(32px,3.5vw,56px)/1.12 var(--editorial);letter-spacing:-.012em}
+#homeCurrent h3.long{font-size:clamp(26px,2.4vw,36px)}
+#homeCurrent p{margin:4px 0 10px;font:400 18px/1.26 var(--f-description);max-width:32ch}
 #homeCurrent .ms{width:20px;height:20px;border:1px solid #867c6759}
 #homeCurrent .btn{font-size:18px;padding:11px 30px}
 .paths{display:flex;flex-wrap:wrap;gap:10px 24px}
@@ -117,7 +117,7 @@ html{scroll-padding-top:var(--hdr,0px)}
 .workshop:not(.active) .paths a{padding:12px 18px;border-radius:8px;background:var(--surface);border:1px solid var(--gold)}
 .workshop:not(.active) .paths a:first-child{background:var(--pine);color:white}
 #view-inicio a:hover{text-decoration:underline}
-#recent h3{font:600 clamp(23px,2vw,32px) var(--editorial);letter-spacing:-.03em;margin:9px 0}
+#recent h3{font:700 clamp(23px,2vw,32px) var(--editorial);letter-spacing:-.012em;margin:9px 0}
 /* El recorte de Scryfall mide 626 × 457. Cada panel muestra el arte
    sin ampliarlo para llenar todo el ancho del escritorio. */
 #homeDecks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
@@ -138,7 +138,7 @@ html{scroll-padding-top:var(--hdr,0px)}
 .recent-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 32%}
 .recent-name{
   align-self:center;overflow-wrap:anywhere;padding:12px 50px 12px 15px;
-  font:600 clamp(17px,1.35vw,22px)/1.25 var(--f-display);letter-spacing:-.015em
+  font:700 clamp(17px,1.35vw,22px)/1.25 var(--f-display);letter-spacing:-.012em
 }
 .recent-deck [data-dact=guided]{
   position:absolute;bottom:3px;right:5px;width:40px;height:40px;
@@ -149,7 +149,7 @@ html{scroll-padding-top:var(--hdr,0px)}
 #homeTools{display:grid;grid-template-columns:1fr 1fr;margin:14px 4%;border-top:1px solid var(--gold);padding-top:10px}
 #homeTools>div{padding-left:12%}
 #homeTools>div+div{border-left:1px solid var(--gold)}
-#homeTools h3{font:bold 18px var(--editorial);margin:0 0 5px}
+#homeTools h3{font:bold 18px var(--editorial);letter-spacing:-.012em;margin:0 0 5px}
 #homeTools a{display:block;width:fit-content;text-decoration:none;line-height:1.35}
 
 @media(max-width:980px){
@@ -174,7 +174,8 @@ html{scroll-padding-top:var(--hdr,0px)}
   .cover img{mask-image:linear-gradient(transparent 9%,#000 42%,transparent 95%)}
   .workshop:has(.cover img) .resume{padding-top:116px}
   #homeCurrent{max-width:100%}
-  #homeCurrent em{font-size:15px}
+  #homeCurrent em{font-size:18px}
+  #homeCurrent h3.long{font-size:25px}
   .paths a{font-size:14px;min-height:44px}
   .workshop:not(.active) .paths a{width:100%}
   #homeTools{grid-template-columns:1fr;margin-inline:0;gap:14px}
@@ -202,7 +203,7 @@ html{scroll-padding-top:var(--hdr,0px)}
   .forja .summary .cmdcell{min-height:108px}
   .workshop-title h2{font-size:clamp(34px,6vh,42px);padding-block:4px}
   .resume{min-height:34vh;gap:6px;padding-block:10px}
-  #homeCurrent em{font-size:15px}
+  #homeCurrent em{font-size:18px}
   #homeCurrent h3{font-size:clamp(32px,6vh,44px)}
   #homeCurrent h3.long{font-size:clamp(26px,4.6vh,32px)}
   #homeCurrent p{margin-block:2px 6px}

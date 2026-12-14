@@ -5,7 +5,8 @@
   --mW:#efe6c6; --mU:#4a86c8; --mB:#5a4e56; --mR:#cf5a3e; --mG:#3f8d57; --mC:#a7a297; --mInk:#17130f; --mInkL:#fbf7ee;
   --s-purple:#9b84c9; --s-pink:#cf7fa8;
   --f-body:"Source Sans 3",system-ui,"Segoe UI",sans-serif;
-  --f-display:"Lora",Georgia,serif;
+  --f-display:"Alegreya",Georgia,serif;
+  --f-description:"Crimson Text",Georgia,serif;
   --f-mono:var(--f-body);
   color-scheme:dark;
 }
@@ -1011,10 +1012,10 @@ dialog.sheet[open]{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
 /* Tipografía y acciones comunes. La partida conserva sus propios controles. */
 :root{--editorial:var(--f-display);--gold:#b39353;--pine:#113d27}
 :is(.forja,.lcsetup,.pwrap) :is(.hero h2,.panel h3,.ph,.gtitle,.dname,.sec-head h3){
-  font-family:var(--editorial);font-weight:bold;letter-spacing:-.02em
+  font-family:var(--editorial);font-weight:700;letter-spacing:-.012em
 }
 :is(.forja,.lcsetup,.pwrap) .hero{border-bottom:1px solid var(--gold);margin-bottom:18px}
-:is(.forja,.lcsetup,.pwrap) .hero p{max-width:85ch}
+:is(.forja,.lcsetup,.pwrap) .hero p{max-width:85ch;font:400 18px/1.26 var(--f-description)}
 :is(.forja,.lcsetup,.pwrap) .btn.primary:not(.ai){
   background:light-dark(var(--pine),#e3bf74);color:light-dark(#fff9e9,#151e17);border-color:transparent
 }
@@ -1022,4 +1023,4 @@ dialog.sheet[open]{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
 :is(.forja,.lcsetup,.pwrap) .panel>h3:first-child{font-size:21px}
 
 .mono,.gstats,.summary,.dstat,.gfbar,.simopts,.pcode,.flife{font-variant-numeric:tabular-nums}
-.brand h1,.zoom h3,.summary .cmdname,.gname,.tbrand{font-weight:600;letter-spacing:-.03em}
+.brand h1,.zoom h3,.summary .cmdname,.gname,.tbrand{font-weight:700;letter-spacing:-.012em}

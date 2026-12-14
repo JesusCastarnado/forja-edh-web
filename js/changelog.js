@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 90, fecha: "2026-12-14", titulo: "Alegreya para los títulos y los mazos", ir: "#inicio",
+    texto: "Los títulos, comandantes y nombres de mazo usan Alegreya. Las descripciones de cabecera usan Crimson Text y los botones y menús mantienen su letra habitual." },
   { id: 89, fecha: "2026-12-14", titulo: "Más ilustración en tus mazos recientes", ir: "#inicio",
     texto: "En Mi taller cada mazo tiene una tarjeta con la ilustración y el nombre debajo. El lápiz abre la edición paso a paso. Estrenamos tipografías, Herramientas se despliega junto al botón y la barra plegada muestra un icono para instalar la app. Encontrarás Comunidad en Mis mazos." },
   { id: 88, fecha: "2026-12-14", titulo: "Nueva letra y barra lateral plegable", ir: "#inicio",
