@@ -43,15 +43,34 @@ try {
     assert.equal(await active(), trigger.slice(1));
     assert.equal(await page.isVisible(menu), false);
   }
+  await page.setViewportSize({ width: 1920, height: 1280 });
+  assert.equal(await page.locator('header a[href="#comunidad"], #sheetTools a[href="#comunidad"]').count(), 0);
+  await click('header a[href="#mazos"]');
+  await click('[data-mtab="comm"]');
+  await visible("#commHero");
+  assert.equal(await page.getAttribute('header a[href="#mazos"]', "aria-current"), "page");
+  await click(".brand");
+  await visible(".paths");
+  const checkTools = async () => {
+    await click("#tabMore");
+    await visible("#tabMoreMenu");
+    const trigger = await page.locator("#tabMore").boundingBox();
+    const menu = await page.locator("#tabMoreMenu").boundingBox();
+    assert.ok(Math.abs(menu.y - trigger.y) <= 1, "Menú junto a Herramientas");
+    assert.ok(menu.x >= trigger.x + trigger.width && menu.x - trigger.x - trigger.width < 30);
+    await key("Escape");
+  };
+  await checkTools();
   await page.focus("#railToggle");
   await key("Enter");
   await page.reload();
   await visible("body.compact-rail");
   assert.equal(await page.getAttribute("#railToggle", "aria-expanded"), "false");
   assert.ok((await page.locator("header.top").boundingBox()).width < 90);
-  await click("#tabMore");
-  await visible("#tabMoreMenu");
-  await key("Escape");
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt")));
+  await visible("#btnInstall svg");
+  assert.equal(await page.isVisible("#btnInstall span"), false);
+  await checkTools();
   await page.setViewportSize({ width: 390, height: 844 });
   await visible(".bnav");
   assert.equal(await page.isVisible("#railToggle"), false);
@@ -69,6 +88,8 @@ try {
   await visible("#deckSaved");
   await click(".brand");
   await visible("#homeCurrent a");
+  await visible("#homeDecks .recent-art svg");
+  assert.equal(await page.innerText("#homeDecks .recent-name"), "Goblins");
   await page.reload();
   await visible("#homeCurrent a");
   assert.match(await page.innerText("#homeCurrent"), /Goblins[\s\S]*36 de 100/);
