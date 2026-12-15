@@ -5,7 +5,7 @@ import * as AI from "./ai.js";
 import { initGuided, guidedPreview, showGuided, editInGuided, newDeck } from "./guided.js";
 import { CHANGELOG } from "./changelog.js";
 import { initAdmin, showAdmin } from "./admin.js";
-import { initFeedback, showFeedback } from "./feedback.js";
+import { initFeedback, showFeedback, presetKind } from "./feedback.js";
 import { BIZUM, PAYPAL } from "./config.js";
 import * as Owned from "./owned.js";
 import * as Ex from "./exchange.js";
@@ -1925,6 +1925,7 @@ function renderDaily() {
       <p>${esc(daily.reason)}</p>
       <div class="row"><button class="btn primary sm" data-daily="build">Montar su mazo</button>
         <a class="btn sm" href="https://edhrec.com/commanders/${esc(edhSlug(c.name))}" target="_blank" rel="noopener">Ver en EDHREC</a></div>
+      <a class="small daily-propose" href="#sugerencias" data-propose>¿Tienes uno para otro día? Propónlo</a>
     </div>`;
 }
 function renderHome() {
@@ -2082,7 +2083,7 @@ function renderNewsPage() {
 }
 updateNewsBadge();
 initAdmin({ esc, toast, thinking });
-initFeedback({ esc, toast, thinking });
+initFeedback({ esc, toast, thinking, attachAC });
 initBizum();
 
 /* ---------- Bizum (botón «Apoyar») ---------- */
@@ -2195,6 +2196,7 @@ async function buildExample(force = false) {
 }
 $("#example").onclick = () => buildExample();
 loadDaily();
+document.addEventListener("click", e => { if (e.target.closest("[data-propose]")) presetKind("comandante"); });
 document.addEventListener("click", e => {
   if (!e.target.closest('[data-daily="build"]') || !daily) return;
   // No pisar sin avisar el mazo que tienes en Analizar.
