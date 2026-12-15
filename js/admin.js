@@ -2,7 +2,7 @@
 // se gasta. Los datos están en Supabase (tablas ai_access y ai_usage) y las reglas de la base de datos
 // impiden que nadie más los vea, aunque abra esta pantalla a mano.
 import * as Cloud from "./cloud.js";
-import { KINDS, STATUS, fbHint } from "./feedback.js";
+import { kindLabel, STATUS, fbHint } from "./feedback.js";
 
 const $ = s => document.querySelector(s);
 let H = null; // utilidades de app.js: esc, toast, thinking
@@ -79,7 +79,7 @@ function renderFeedback() {
       <span class="seg">${tab("nuevas", "Nuevas")}${tab("abiertas", "Pendientes")}${tab("todas", `Todas (${fb.length})`)}</span></div>
     <p class="muted small" style="margin:0">Lo que manda la gente desde la pestaña Sugerencias. Quien tiene cuenta ve el estado y tu respuesta.</p>
     <div class="fblist">${list.map(f => `<article class="fbitem adm">
-      <div class="row between"><span class="small"><b>${e(f.author || f.email || "Anónimo")}</b>${f.author && f.email ? ` <span class="muted">· ${e(f.email)}</span>` : ""} <span class="muted">· ${e(KINDS[f.kind] || f.kind)} · ${new Date(f.at).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}</span></span>
+      <div class="row between"><span class="small"><b>${e(f.author || f.email || "Anónimo")}</b>${f.author && f.email ? ` <span class="muted">· ${e(f.email)}</span>` : ""} <span class="muted">· ${e(kindLabel(f))} · ${new Date(f.at).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}</span></span>
         <span class="row"><select data-fbstatus="${f.id}" aria-label="Estado">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}"${k === f.status ? " selected" : ""}>${v}</option>`).join("")}</select>
         <button class="btn sm danger" data-adm="fbdel" data-id="${f.id}">Borrar</button></span></div>
       <p class="fbtext">${e(f.text)}</p>

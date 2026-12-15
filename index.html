@@ -545,8 +545,11 @@
         <button type="button" class="btn sm" data-fbkind="idea" aria-pressed="true">Idea</button>
         <button type="button" class="btn sm" data-fbkind="fallo" aria-pressed="false">Algo no funciona</button>
         <button type="button" class="btn sm" data-fbkind="otro" aria-pressed="false">Otra cosa</button>
+        <button type="button" class="btn sm" data-fbkind="comandante" aria-pressed="false">Comandante del día</button>
       </div>
-      <label class="f" for="fbText">Tu sugerencia
+      <div class="ac" id="fbCmdWrap" hidden><label class="f" for="fbCmd">Comandante que propones
+        <input id="fbCmd" maxlength="141" autocomplete="off" placeholder="Busca un comandante (nombre en inglés)"></label></div>
+      <label class="f" for="fbText"><span id="fbTextLabel">Tu sugerencia</span>
         <textarea id="fbText" maxlength="2000" required></textarea></label>
       <div class="row between"><label class="f fbname" for="fbName">Tu nombre (opcional)<input id="fbName" maxlength="40" autocomplete="nickname"></label><span class="muted small mono" id="fbCount">0/2000</span></div>
       <div class="row"><button class="btn primary" id="fbSend">Enviar sugerencia</button></div>

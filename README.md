@@ -208,6 +208,8 @@ El botón **☕ Apoyar** de Cuenta y ajustes abre una ventana con dos formas de 
 
 El botón **Sugerencias y fallos** en Cuenta y ajustes abre un formulario para mandar ideas o avisar de fallos: eliges si es una idea, algo que no funciona u otra cosa, lo escribes y, si quieres, pones tu nombre. No hace falta cuenta. Si has entrado con tu cuenta en «Mis mazos», debajo ves las que has enviado, si ya se han leído y la respuesta.
 
+El cuarto tipo, **Comandante del día**, sirve para proponer uno: se elige el comandante (con autocompletado de Scryfall) y se escribe por qué. También se llega desde «¿Tienes uno para otro día? Propónlo», en la tarjeta del comandante del día de Inicio. Se guarda como una idea con la página `comandante-del-dia` (así no hace falta cambiar la tabla) y el texto «Comandante del día: … / Por qué: …»; en Admin y en «Tus sugerencias» sale con la etiqueta «Comandante del día».
+
 Los administradores las ven en la pantalla **Admin**, arriba del todo: nuevas, pendientes o todas; les cambian el estado (Enviada, Leída, ¡Hecha!, Descartada), las responden o las borran. Se guardan en la tabla `feedback` de Supabase: quien envía no puede leer las de los demás.
 
 Para activarlo hay que ejecutar en Supabase la parte de `supabase/schema.sql` que empieza por «Sugerencias para la web» (o el archivo entero, que se puede ejecutar varias veces).
