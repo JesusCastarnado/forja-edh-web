@@ -20,6 +20,8 @@ import { initFinder, showFinder } from "./finder.js";
 import { initCompare, showCompare, compareTexts } from "./compare.js";
 import { initGoldfish, showGoldfish } from "./goldfish.js";
 import { initCollection, showCollection, renderColDeck as colDeckHTML, deckMissingCount } from "./colview.js";
+import { commanderOfDay, KIND as DAILY_KIND } from "./daily.js";
+import { slugOf as edhSlug } from "./edhrec.js";
 import { money, cardMoney, currency, symbol, setCurrency, currencyName } from "./currency.js";
 
 const { F } = A;
@@ -1904,8 +1906,30 @@ document.addEventListener("click", e => {
   setTimeout(() => { const el = $("#" + a.dataset.homefocus); if (el) { el.focus(); el.select && el.select(); } }, 60);
 });
 
+// Comandante del día (js/daily.js): se pide una vez y se pinta en Inicio.
+let daily = null, dailyAsked = false;
+function loadDaily() {
+  if (dailyAsked) return; dailyAsked = true;
+  commanderOfDay().then(d => { daily = d; renderHome(); paintExample(); }).catch(() => {});
+}
+function renderDaily() {
+  const el = $("#homeDaily"); if (!el) return;
+  if (!daily) { el.hidden = true; return; }
+  const c = daily.c;
+  el.hidden = false;
+  el.innerHTML = `${c.art ? `<img class="daily-art" alt="" src="${esc(c.art)}">` : ""}
+    <div class="daily-body">
+      <em>Comandante del día · ${esc(DAILY_KIND[daily.kind] || "")}</em>
+      <h3 id="homeDailyTitle"><button class="cn" data-name="${esc(c.name)}">${esc(c.name)}</button></h3>
+      ${pipsHTML(c.ci)}
+      <p>${esc(daily.reason)}</p>
+      <div class="row"><button class="btn primary sm" data-daily="build">Montar su mazo</button>
+        <a class="btn sm" href="https://edhrec.com/commanders/${esc(edhSlug(c.name))}" target="_blank" rel="noopener">Ver en EDHREC</a></div>
+    </div>`;
+}
 function renderHome() {
   if ($("#view-inicio").hidden) return;
+  loadDaily(); renderDaily();
   const draft = (store.get("forja-editor") === "guiado" || (!restoring && !lastStats?.total)) && guidedPreview();
   const preview = draft || (restoring && localPreview());
   const showColors = preview ? preview.ci != null : deck.cmds.length > 0;
@@ -1913,7 +1937,7 @@ function renderHome() {
   const active = stats?.total > 0;
   const name = preview ? (Decks.get(preview.deckId)?.name || preview.name)
     : savedDeck()?.name || deck.cmds.map(x => x.name).join(" + ") || "Lista sin comandante";
-  const art = preview ? preview.art : active ? deck.cmds[0]?.art : welcomeArt;
+  const art = preview ? preview.art : active ? deck.cmds[0]?.art : (daily?.c.art || welcomeArt);
   const cover = $(".cover");
   if (cover.dataset.src !== (art || "")) {
     cover.dataset.src = art || "";
@@ -2153,16 +2177,27 @@ $("#deckText").addEventListener("input", () => {
     $("#cmd1").value = $("#cmd2").value = "";
   }
 });
-$("#example").onclick = async e => {
-  const button = e.currentTarget, status = $("#loadStatus");
+// El mazo de ejemplo es el del comandante del día (o Edgar Markov si no se ha podido elegir).
+function paintExample() { $("#example").textContent = daily ? `Probar con el comandante del día: ${daily.c.name}` : "Probar con un mazo de ejemplo"; }
+async function buildExample(force = false) {
+  const button = $("#example"), status = $("#loadStatus");
   button.disabled = true;
   try {
-    await SF.collection(["Edgar Markov"]);
-    const ex = SF.cached("Edgar Markov");
+    let ex = daily?.c;
+    if (!ex) { await SF.collection(["Edgar Markov"]); ex = SF.cached("Edgar Markov"); }
     if (!ex) throw new Error("Comandante no disponible");
     const cards = await autoFill({ cmds: [ex], bracket: 3, budget: 0, theme: "" }, new Map(), status);
-    if (!$("#deckText").value.trim() && !$("#cmd1").value.trim()) loadBuilt([ex], cards, "Mazo de ejemplo de Edgar Markov.");
+    if (force || (!$("#deckText").value.trim() && !$("#cmd1").value.trim()))
+      loadBuilt([ex], cards, esc(daily?.c === ex ? `Mazo del comandante del día: ${ex.name}. ${daily.reason}` : `Mazo de ejemplo de ${ex.name}.`));
     status.textContent = "";
   } catch { status.textContent = "No se pudo preparar el ejemplo. Vuelve a intentarlo."; }
   finally { button.disabled = false; }
-};
+}
+$("#example").onclick = () => buildExample();
+loadDaily();
+document.addEventListener("click", e => {
+  if (!e.target.closest('[data-daily="build"]') || !daily) return;
+  // No pisar sin avisar el mazo que tienes en Analizar.
+  if (deck.cards.size && !confirm(`Se montará un mazo de ${daily.c.name} en Analizar en lugar del que tienes ahora. Si quieres conservarlo, guárdalo antes en Mis mazos. ¿Seguir?`)) return;
+  location.hash = "#analizar"; buildExample(true);
+});

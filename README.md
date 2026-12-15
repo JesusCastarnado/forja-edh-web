@@ -33,7 +33,9 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ### Mi taller
 
-Al abrir la web sin dirección de sección o con `#inicio`, puedes **Analizar una lista** o **Construir un mazo**. En Analizar también puedes pedir un ejemplo de Edgar Markov. La web espera a que lo pidas para que el ejemplo no sustituya tu lista.
+Al abrir la web sin dirección de sección o con `#inicio`, puedes **Analizar una lista** o **Construir un mazo**. En Analizar también puedes pedir un mazo de ejemplo, que es el del **comandante del día**. La web espera a que lo pidas para que el ejemplo no sustituya tu lista.
+
+**Comandante del día** (`js/daily.js`): Inicio enseña cada día un comandante distinto, el mismo para todos ese día, con su ilustración, el porqué y los botones «Montar su mazo» (lo genera en Analizar, avisando antes si vas a perder el mazo que tienes ahí) y «Ver en EDHREC». Tres de cada cuatro días es una **novedad**: un comandante que se estrena (no una reimpresión) en las colecciones de los últimos 60 días, de los más jugados. El cuarto día alterna uno de los **más populares** de EDHREC y uno **curioso** de una lista propia (Zedruu, Phelddagrif, Gonti…). Si no hay novedades, cada día sale uno popular. Las listas se recorren en orden para no repetir, y el elegido se guarda en el navegador hasta el día siguiente. Sin conexión con Scryfall, el ejemplo vuelve a ser Edgar Markov.
 
 - **Continuar edición** recupera el último mazo de Analizar o el borrador de Paso a paso. La portada muestra el nombre, las cartas y, cuando están disponibles, los colores y el arte del comandante. Si falla Scryfall puedes volver a abrir el texto guardado y reintentar el análisis.
 - **Mazos recientes** muestra los tres últimos guardados en tarjetas, con la ilustración y el nombre separados. Pulsa la imagen o el nombre para abrir la lista y el lápiz para editarla paso a paso. Si falta la ilustración aparece un símbolo de cartas.

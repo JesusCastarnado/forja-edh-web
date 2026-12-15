@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 92, fecha: "2026-12-15", titulo: "Comandante del día", ir: "#inicio",
+    texto: "Cada día, Inicio te propone un comandante: casi siempre uno recién salido en las últimas colecciones y, algunos días, uno de los más populares o uno curioso. Con «Montar su mazo» te lo prepara en Analizar para que lo pruebes, y el mazo de ejemplo de Analizar es ahora el suyo." },
   { id: 91, fecha: "2026-12-14", titulo: "Bordes más suaves en Mi taller", ir: "#inicio",
     texto: "La ilustración del comandante se funde con el fondo por ambos lados. En móvil y tablet la cabecera llega hasta los bordes de la pantalla." },
   { id: 90, fecha: "2026-12-14", titulo: "Alegreya para los títulos y los mazos", ir: "#inicio",
