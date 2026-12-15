@@ -37,6 +37,8 @@ Al abrir la web sin dirección de sección o con `#inicio`, puedes **Analizar un
 
 **Comandante del día** (`js/daily.js`): Inicio enseña cada día un comandante distinto, el mismo para todos ese día, con su ilustración, el porqué y los botones «Montar su mazo» (lo genera en Analizar, avisando antes si vas a perder el mazo que tienes ahí) y «Ver en EDHREC». Tres de cada cuatro días es una **novedad**: un comandante que se estrena (no una reimpresión) en las colecciones de los últimos 60 días, de los más jugados. El cuarto día alterna uno de los **más populares** de EDHREC y uno **curioso** de una lista propia (Zedruu, Phelddagrif, Gonti…). Si no hay novedades, cada día sale uno popular. Las listas se recorren en orden para no repetir, y el elegido se guarda en el navegador hasta el día siguiente. Sin conexión con Scryfall, el ejemplo vuelve a ser Edgar Markov.
 
+**Programarlo desde Admin**: en **Admin → Comandante del día** ves la cola de los próximos 7, 14, 30 o 60 días (o hasta la fecha que elijas): cada día con su ilustración, el comandante, el porqué y si es **Elegido** por ti o **Automático** (novedad, popular o curioso). «Elegir» o «Cambiar» fija uno para ese día (comandante con autocompletado, porqué y «Propuesto por»), y «Automático» lo devuelve a la elección de la web. El de hoy cambia al momento: la portada consulta siempre lo programado antes de usar lo guardado en el navegador. Encima salen las **propuestas pendientes** de Sugerencias: «Añadir a la cola» la pone en el primer día libre a partir de mañana (o en el día que elijas), la marca como «¡Hecha!» y responde a quien la mandó con el día en que saldrá; «Descartar» la marca como descartada. Lo programado está en la tabla `daily_commanders` de Supabase (cualquiera la lee; solo los administradores la cambian). Si la tabla no existe o no hay conexión, la web elige sola y Admin avisa de que falta ejecutar `supabase/schema.sql`.
+
 - **Continuar edición** recupera el último mazo de Analizar o el borrador de Paso a paso. La portada muestra el nombre, las cartas y, cuando están disponibles, los colores y el arte del comandante. Si falla Scryfall puedes volver a abrir el texto guardado y reintentar el análisis.
 - **Mazos recientes** muestra los tres últimos guardados en tarjetas, con la ilustración y el nombre separados. Pulsa la imagen o el nombre para abrir la lista y el lápiz para editarla paso a paso. Si falta la ilustración aparece un símbolo de cartas.
 - **Preparar la partida** reúne Comparar mazos, Probar mano y el acceso directo al simulador (`#simulador`). **En la mesa** abre Jugar online o el contador de vidas.
@@ -505,6 +507,8 @@ js/currency.js        moneda de los precios ($ o €)
 js/combos.js          combos del mazo (cliente de /api/combos)
 js/edhrec.js          datos de EDHREC de cada comandante: sinergia y % de mazos (cliente de /api/edhrec)
 js/trim.js            «Ajustar a 100»: qué cartas quitar y por qué (sin IA)
+js/daily.js           comandante del día: lo programado en Admin o el que elige la web
+js/admdaily.js        Admin → Comandante del día: la cola, cambiarlo y aceptar propuestas
 js/compare.js         pestaña «Comparar»
 js/goldfish.js        pestaña «Probar mano»: partida en solitario y simulación (traduce las cartas con simCard)
 js/sim.js             motor del simulador de partidas (sin DOM)

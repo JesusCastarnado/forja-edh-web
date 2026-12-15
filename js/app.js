@@ -1923,6 +1923,7 @@ function renderDaily() {
       <h3 id="homeDailyTitle"><button class="cn" data-name="${esc(c.name)}">${esc(c.name)}</button></h3>
       ${pipsHTML(c.ci)}
       <p>${esc(daily.reason)}</p>
+      ${daily.author ? `<p class="small muted daily-by">Propuesto por ${esc(daily.author)}</p>` : ""}
       <div class="row"><button class="btn primary sm" data-daily="build">Montar su mazo</button>
         <a class="btn sm" href="https://edhrec.com/commanders/${esc(edhSlug(c.name))}" target="_blank" rel="noopener">Ver en EDHREC</a></div>
       <a class="small daily-propose" href="#sugerencias" data-propose>¿Tienes uno para otro día? Propónlo</a>
@@ -2082,7 +2083,7 @@ function renderNewsPage() {
   updateNewsBadge();
 }
 updateNewsBadge();
-initAdmin({ esc, toast, thinking });
+initAdmin({ esc, toast, thinking, attachAC, onToday: () => { dailyAsked = false; loadDaily(); } });
 initFeedback({ esc, toast, thinking, attachAC });
 initBizum();
 

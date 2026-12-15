@@ -288,3 +288,4 @@ html{scroll-padding-top:var(--hdr,0px)}
 .daily-body .row{gap:8px}
 @media (max-width:640px){.daily{grid-template-columns:1fr}.daily-art{aspect-ratio:auto;height:170px;object-position:50% 30%}}
 .daily-propose{display:inline-block;margin-top:8px}
+.daily-body .daily-by{margin-top:-6px;font:inherit;font-size:13px}

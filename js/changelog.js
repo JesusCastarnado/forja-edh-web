@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 94, fecha: "2026-12-15", titulo: "Tu propuesta puede ser el comandante del día", ir: "#sugerencias",
+    texto: "Las propuestas de comandante del día que nos mandáis desde Sugerencias ya pueden salir en la portada: cuando aceptamos una, te respondemos con el día en que saldrá, y ese día aparece en Inicio con tu nombre." },
   { id: 93, fecha: "2026-12-15", titulo: "Propón el comandante del día", ir: "#sugerencias",
     texto: "En Sugerencias hay un apartado nuevo, «Comandante del día»: elige un comandante, cuéntanos por qué merece su día y nos llega tu propuesta. También puedes entrar desde la tarjeta del comandante del día en Inicio." },
   { id: 92, fecha: "2026-12-15", titulo: "Comandante del día", ir: "#inicio",

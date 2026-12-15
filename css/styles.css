@@ -1024,3 +1024,22 @@ dialog.sheet[open]{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
 
 .mono,.gstats,.summary,.dstat,.gfbar,.simopts,.pcode,.flife{font-variant-numeric:tabular-nums}
 .brand h1,.zoom h3,.summary .cmdname,.gname,.tbrand{font-weight:700;letter-spacing:-.012em}
+/* Admin → Comandante del día */
+.adm-daily{display:grid;gap:12px;margin-bottom:16px}
+.dly-list{display:grid}
+.dly-row{display:grid;grid-template-columns:92px 72px minmax(0,1fr) auto;gap:10px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.dly-row.today .dly-date{color:var(--accent);font-weight:700}
+.dly-row.set{background:linear-gradient(90deg,rgb(212 175 55 / .08),transparent 60%)}
+.dly-date{font-size:14px}
+.dly-date::first-letter{text-transform:uppercase}
+.dly-art{width:72px;aspect-ratio:626/457;object-fit:cover;border-radius:6px;background:var(--surface);display:block}
+.dly-what{min-width:0;overflow-wrap:anywhere;font-size:14px}
+.dly-what .tag{margin-left:6px}
+.dly-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.dly-row.editing{grid-template-columns:92px minmax(0,1fr)}
+.dly-form{display:grid;gap:8px}
+.dly-props{display:grid;gap:8px;padding:10px;border:1px dashed var(--line);border-radius:10px}
+.dly-prop{display:grid;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.dly-prop:last-child{border-bottom:0;padding-bottom:0}
+.dly-prop input[type=date]{width:auto}
+@media (max-width:620px){.dly-row{grid-template-columns:64px minmax(0,1fr) auto}.dly-art{display:none}.dly-row.editing{grid-template-columns:1fr}}
