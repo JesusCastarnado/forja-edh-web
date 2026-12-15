@@ -1,7 +1,9 @@
 // «Comandante del día»: uno nuevo cada día, el mismo para todos ese día (se elige a partir de la fecha).
-// Prioridad: comandantes recién salidos (últimas expansiones); algunos días, uno de los más jugados
+// Primero, el que haya programado el administrador para ese día (tabla daily_commanders de Supabase, desde Admin).
+// Si no hay ninguno: comandantes recién salidos (últimas expansiones) y, algunos días, uno de los más jugados
 // o uno curioso de la lista de abajo. Se guarda el del día en el navegador para no repetir consultas.
 import * as SF from "./scryfall.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
 const KEY = "forja-comandante-dia";
 
@@ -27,60 +29,88 @@ const FUN = [
   ["Rakdos, the Showstopper", "Monedas al aire: cada criatura se salva o muere según salga."],
 ];
 
-const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const addDays = (key, n) => { const d = new Date(key + "T12:00:00"); d.setDate(d.getDate() + n); return dayKey(d); };
 const dayNum = key => Math.floor(Date.parse(key + "T12:00:00Z") / 864e5);
-// Barajado fijo a partir de la fecha, para no recorrer las listas siempre en el mismo orden.
 const hash = n => { let x = (n * 2654435761) >>> 0; x ^= x >>> 15; return (x * 2246822519) >>> 0; };
 const fmtDate = iso => { const [y, m, d] = iso.split("-"); return `${+d}/${+m}/${y}`; };
 
-// Comandantes nuevos y ya a la venta (con legalidad): los más jugados de las últimas expansiones.
-async function fresh(today) {
-  // not:reprint: solo cartas que se estrenan (no las reediciones antiguas que vienen en la colección nueva).
-  const list = await SF.search(`is:commander legal:commander game:paper not:reprint date>=${SF.isoDaysAgo(60)}`, { order: "edhrec" });
-  return list.filter(c => c.legal && c.isCmd && c.released && c.released <= today).sort((a, b) => a.rank - b.rank).slice(0, 12);
-}
-async function popular() {
-  const list = await SF.search("is:commander legal:commander game:paper", { order: "edhrec" }).catch(() => []);
-  return list.filter(c => c.isCmd).slice(0, 60);
+// Lo programado en Admin entre dos días (incluidos): Map día → { day, name, reason, author, feedback_id }.
+// Si la tabla aún no existe o no hay conexión, un Map vacío (y la web elige sola).
+export async function scheduled(from, to = from) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return new Map();
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/daily_commanders?select=day,name,reason,author,feedback_id&day=gte.${from}&day=lte.${to}&order=day`,
+      { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }, signal: ctl.signal });
+    if (!r.ok) return new Map();
+    return new Map((await r.json()).map(x => [x.day, x]));
+  } catch { return new Map(); } finally { clearTimeout(t); }
 }
 
-// Devuelve { c, kind: "nuevo" | "popular" | "curioso", reason, day } o null si no hay conexión con Scryfall.
-export async function commanderOfDay(now = new Date()) {
-  const day = dayKey(now), n = dayNum(day);
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
-  if (saved && saved.day === day) {
-    await SF.collection([saved.name]).catch(() => {});
-    const c = SF.cached(saved.name);
-    if (c) return { ...saved, c };
-  }
-  const isoToday = new Date(now.getTime() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-  // Tres de cada cuatro días, uno recién salido (si hay); el cuarto, uno popular o uno curioso, alternando.
-  // Cada lista se recorre en orden, día a día, para que no se repita hasta haber pasado por todos.
-  const week = Math.floor(n / 4), slot = n % 4;
-  const fresher = slot !== 3 ? await fresh(isoToday).catch(() => []) : [];
-  let pick = null;
-  const popPick = async i => {
-    const pop = await popular();
-    if (pop.length) { const c = pop[i % pop.length]; pick = { c, kind: "popular", reason: "Uno de los comandantes más populares en EDHREC ahora mismo." }; }
-  };
+// Listas para elegir sola (se piden una vez por visita).
+let freshP = null, popP = null;
+// Comandantes nuevos y ya a la venta (con legalidad): los más jugados de las últimas expansiones.
+function fresh() {
+  // not:reprint: solo cartas que se estrenan (no las reediciones antiguas que vienen en la colección nueva).
+  return freshP ||= SF.search(`is:commander legal:commander game:paper not:reprint date>=${SF.isoDaysAgo(60)}`, { order: "edhrec" })
+    .then(list => list.filter(c => c.legal && c.isCmd && c.released).sort((a, b) => a.rank - b.rank).slice(0, 12)).catch(() => (freshP = null, []));
+}
+function popular() {
+  return popP ||= SF.search("is:commander legal:commander game:paper", { order: "edhrec" })
+    .then(list => list.filter(c => c.isCmd).slice(0, 60)).catch(() => (popP = null, []));
+}
+
+// El que elegiría la web sola para un día: { c, kind: "nuevo" | "popular" | "curioso", reason } o null.
+// Tres de cada cuatro días, uno recién salido (si hay); el cuarto, uno popular o uno curioso, alternando.
+// Cada lista se recorre en orden, día a día, para que no se repita hasta haber pasado por todos.
+export async function autoPick(day) {
+  const n = dayNum(day), week = Math.floor(n / 4), slot = n % 4;
+  const fresher = slot !== 3 ? (await fresh()).filter(c => c.released <= day) : [];
   if (fresher.length) {
     const c = fresher[(week * 3 + slot) % fresher.length];
-    pick = { c, kind: "nuevo", reason: `Recién salido en ${c.set}${c.released ? ` (${fmtDate(c.released)})` : ""}.` };
-  } else if (slot !== 3) await popPick(n);           // sin novedades: uno popular cada día
-  else if (week % 2 === 0) await popPick(hash(week)); // día de «popular»
+    return { c, kind: "nuevo", reason: `Recién salido en ${c.set}${c.released ? ` (${fmtDate(c.released)})` : ""}.` };
+  }
+  if (slot !== 3 || week % 2 === 0) {
+    const pop = await popular();
+    if (pop.length) return { c: pop[(slot !== 3 ? n : hash(week)) % pop.length], kind: "popular", reason: "Uno de los comandantes más populares en EDHREC ahora mismo." };
+  }
+  const start = Math.floor(week / 2);
+  for (let k = 0; k < FUN.length; k++) {
+    const [name, why] = FUN[(start + k) % FUN.length];
+    await SF.collection([name]).catch(() => {});
+    const c = SF.cached(name);
+    if (c && c.legal) return { c, kind: "curioso", reason: why };
+  }
+  return null;
+}
+
+// Un día programado, con su carta buscada en Scryfall (null si no se encuentra).
+export async function fromScheduled(row) {
+  await SF.collection([row.name]).catch(() => {});
+  const c = SF.cached(row.name);
+  return c ? { c, kind: "elegido", reason: row.reason || "Elegido por Forja EDH.", author: row.author || "" } : null;
+}
+
+// Devuelve { c, kind, reason, author?, day } o null si no hay conexión con Scryfall.
+export async function commanderOfDay(now = new Date()) {
+  const day = dayKey(now);
+  // Lo programado manda siempre (así un cambio en Admin se ve al momento, aunque ya hubiera uno guardado).
+  const row = (await scheduled(day)).get(day);
+  let pick = row ? await fromScheduled(row) : null;
   if (!pick) {
-    const start = Math.floor(week / 2);
-    for (let k = 0; k < FUN.length && !pick; k++) {
-      const [name, why] = FUN[(start + k) % FUN.length];
-      await SF.collection([name]).catch(() => {});
-      const c = SF.cached(name);
-      if (c && c.legal) pick = { c, kind: "curioso", reason: why };
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+    if (saved && saved.day === day && saved.kind !== "elegido") {
+      await SF.collection([saved.name]).catch(() => {});
+      const c = SF.cached(saved.name);
+      if (c) return { ...saved, c };
     }
+    pick = await autoPick(day);
   }
   if (!pick) return null;
-  const out = { day, name: pick.c.name, kind: pick.kind, reason: pick.reason };
+  const out = { day, name: pick.c.name, kind: pick.kind, reason: pick.reason, author: pick.author || "" };
   try { localStorage.setItem(KEY, JSON.stringify(out)); } catch {}
   return { ...out, c: pick.c };
 }
 
-export const KIND = { nuevo: "Novedad", popular: "Lo más jugado", curioso: "Curioso" };
+export const KIND = { nuevo: "Novedad", popular: "Lo más jugado", curioso: "Curioso", elegido: "Elegido" };

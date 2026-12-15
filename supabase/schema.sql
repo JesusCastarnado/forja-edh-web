@@ -247,4 +247,24 @@ create policy "Admins borran sugerencias" on public.feedback for delete to authe
 grant insert on public.feedback to anon, authenticated;
 grant select, update, delete on public.feedback to authenticated;
 
+-- ===================== Comandante del día programado =====================
+-- Un comandante elegido para un día concreto (desde Admin). Si un día no tiene fila, la web elige uno sola.
+-- Cualquiera lo lee (la portada lo enseña a todo el mundo); solo los administradores lo cambian.
+create table if not exists public.daily_commanders (
+  day         date primary key,
+  name        text not null check (char_length(name) between 2 and 141),
+  reason      text not null default '' check (char_length(reason) <= 300),
+  author      text not null default '' check (char_length(author) <= 40),
+  feedback_id bigint references public.feedback (id) on delete set null,
+  updated     timestamptz not null default now()
+);
+alter table public.daily_commanders enable row level security;
+drop policy if exists "Ver comandantes del día" on public.daily_commanders;
+create policy "Ver comandantes del día" on public.daily_commanders for select to anon, authenticated using (true);
+drop policy if exists "Admins programan comandantes del día" on public.daily_commanders;
+create policy "Admins programan comandantes del día" on public.daily_commanders for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant select on public.daily_commanders to anon, authenticated;
+grant insert, update, delete on public.daily_commanders to authenticated;
+
 notify pgrst, 'reload schema';
