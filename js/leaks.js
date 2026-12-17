@@ -35,36 +35,67 @@ export function initLeaks(helpers) {
   addEventListener("currencychange", () => { if (!$("#view-filtraciones").hidden) showLeaks(); });
 }
 
-// Mazos filtrados (cualquiera los lee; solo los administradores los cambian).
-export async function leakedDecks(force = false) {
-  if (st.decks && !force) return st.decks;
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return (st.decks = []);
+// Mazos filtrados de dos sitios: los que añade el administrador (tabla leaked_decks de Supabase, cualquiera los
+// lee) y los que se publican enteros en Card Game Base (/api/filtraciones). Si un mazo está en los dos, se queda
+// el del administrador. Los más recientes primero.
+async function manualDecks() {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return [];
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/leaked_decks?select=id,name,set_name,cmds,text,stats,source,note,added&order=added.desc&limit=200`,
       { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }, signal: ctl.signal });
-    st.decks = r.ok ? await r.json() : [];
-  } catch { st.decks = []; } finally { clearTimeout(t); }
+    return r.ok ? (await r.json()).map(d => ({ ...d, id: String(d.id), date: d.added, site: "" })) : [];
+  } catch { return []; } finally { clearTimeout(t); }
+}
+async function autoDecks() {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch("/api/filtraciones", { signal: ctl.signal });
+    const d = r.ok ? await r.json() : {};
+    return (d.decks || []).map(x => ({ ...x, set_name: "", note: "", stats: null }));
+  } catch { return []; } finally { clearTimeout(t); }
+}
+const cmdKey = d => (d.cmds || []).map(n => SF.norm(n)).sort().join("|");
+export async function leakedDecks(force = false) {
+  if (st.decks && !force) return st.decks;
+  const [mine, auto] = await Promise.all([manualDecks(), autoDecks()]);
+  const have = new Set(mine.map(cmdKey));
+  st.decks = mine.concat(auto.filter(d => !have.has(cmdKey(d)))).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   return st.decks;
+}
+// Las cifras de los mazos que no las traen (los de Card Game Base): se calculan con Scryfall al verlos.
+async function fillStats(decks, my) {
+  for (const d of decks) {
+    if (d.stats || my !== st.seq) continue;
+    try {
+      const deck = await H.buildDeck(d.text), s = A.analyze(deck);
+      d.stats = { total: s.total, usd: Math.round(s.usd), eur: Math.round(s.eur), price: Math.round(s.usd), bracket: s.bracket, grade: s.grade, ci: s.ci, art: (deck.cmds[0] && deck.cmds[0].art) || "" };
+    } catch { d.stats = {}; }
+    if (my !== st.seq) return;
+    const card = document.querySelector(`[data-lkdeck="${CSS.escape(d.id)}"]`);
+    if (card) card.outerHTML = deckCard(d);
+  }
 }
 export const forgetLeakedDecks = () => { st.decks = null; };
 
 export async function showLeaks() {
   const h = location.hash.slice(1), my = ++st.seq;
-  const m = /^filtraciones\/(mazos|mazo\/(\d+)|set\/([a-z0-9]+))$/i.exec(h);
+  const m = /^filtraciones\/(mazos|mazo\/([\w-]+)|set\/([a-z0-9]+))$/i.exec(h);
   const tab = m ? (m[3] ? "set" : m[2] ? "deck" : "decks") : "cards";
   const root = $("#leakView");
   root.innerHTML = head(tab) + `<div id="lkBody">${H.thinking(tab === "cards" ? "Buscando las últimas filtraciones en Scryfall…" : "Cargando…")}</div>`;
   try {
     if (tab === "cards") {
-      st.cards = await SF.leakedCards();
+      const [cards, decks] = await Promise.all([SF.leakedCards(), leakedDecks().catch(() => [])]);
+      if (my !== st.seq) return;
+      st.cards = cards; st.fromDecks = await deckOnlyCards(cards, decks);
       if (my !== st.seq) return;
       $("#lkBody").innerHTML = `<div class="lktools" id="lkTools"></div><div id="lkList"></div>`;
       renderCardTools(); renderCardList();
     } else if (tab === "decks") {
       const [decks, sets] = await Promise.all([leakedDecks(), SF.upcomingSets().catch(() => [])]);
       if (my !== st.seq) return;
-      renderDecks(decks, sets);
+      renderDecks(decks, sets); fillStats(decks, my);
     } else if (tab === "deck") await showDeck(m[2], my);
     else await showSet(m[3].toLowerCase(), my);
   } catch {
@@ -84,6 +115,18 @@ function head(tab) {
 }
 
 /* ---------- Cartas ---------- */
+// Las cartas nuevas de los mazos filtrados que no salen entre las previews de Scryfall (Scryfall no publica
+// filtraciones): [{ name, deck, c }], con `c` si Scryfall ya la tiene y solo el nombre si no.
+async function deckOnlyCards(cards, decks) {
+  const known = new Set(cards.map(c => SF.norm(c.name))), want = new Map();
+  for (const d of decks) for (const n of d.newCards || []) {
+    const k = SF.norm(n); if (!known.has(k) && !want.has(k)) want.set(k, { name: n, deck: d, c: null });
+  }
+  if (!want.size) return [];
+  const { found } = await SF.collection([...want.values()].map(x => x.name), { fuzzyLimit: 0 }).catch(() => ({ found: new Map() }));
+  for (const [k, x] of want) x.c = found.get(k) || null;
+  return [...want.values()].sort((a, b) => a.deck.name.localeCompare(b.deck.name) || a.name.localeCompare(b.name));
+}
 const DAY = 864e5;
 function dayLabel(iso) {
   if (!iso) return "Sin fecha de filtración";
@@ -113,11 +156,17 @@ function filtered() {
   return (st.cards || []).filter(c => (!st.set || c.set === st.set) && (st.only !== "cmd" || c.isCmd)
     && (!q || SF.norm(c.name + " " + c.type + " " + c.sub + " " + c.text).includes(q)));
 }
+function deckOnlyFiltered() {
+  if (st.set) return [];
+  const q = SF.norm(st.q);
+  return (st.fromDecks || []).filter(x => (st.only !== "cmd" || (x.c && x.c.isCmd)) && (!q || SF.norm(x.name + " " + x.deck.name + (x.c ? " " + x.c.type + " " + x.c.text : "")).includes(q)));
+}
 function renderCardList() {
   const e = H.esc, box = $("#lkList"); if (!box) return;
   const all = filtered(), list = all.slice(0, st.shown);
-  if (!st.cards.length) { box.innerHTML = '<div class="empty"><div><b>No hay filtraciones ahora mismo</b><p>Cuando se empiecen a conocer cartas de la próxima colección, saldrán aquí.</p></div></div>'; return; }
-  if (!all.length) { box.innerHTML = '<div class="empty"><div><b>Ninguna carta coincide</b><p>Prueba con otra búsqueda o con otra colección.</p></div></div>'; return; }
+  const extra = deckOnlyFiltered();
+  if (!st.cards.length && !extra.length) { box.innerHTML = '<div class="empty"><div><b>No hay filtraciones ahora mismo</b><p>Cuando se empiecen a conocer cartas de la próxima colección, saldrán aquí.</p></div></div>'; return; }
+  if (!all.length && !extra.length) { box.innerHTML = '<div class="empty"><div><b>Ninguna carta coincide</b><p>Prueba con otra búsqueda o con otra colección.</p></div></div>'; return; }
   const groups = [];
   for (const c of list) {
     const k = c.previewed || "";
@@ -128,31 +177,38 @@ function renderCardList() {
     + groups.map(g => `<div class="vgroup"><h4>${e(dayLabel(g.k))} · ${g.cards.length}</h4><div class="grid-cards">${g.cards.map(c => `<div class="gc-item">
       <button class="vcard" data-name="${e(c.name)}" aria-label="${e(c.name)}">${c.img ? `<img src="${e(c.img)}" alt="" loading="lazy">` : `<span class="noimg">${e(c.name)}</span>`}</button>
       <div class="meta lkmeta"><span class="lkset" title="${e(c.set)} · sale el ${e(c.released)}">${c.isCmd ? '<span class="tag new">Comandante</span> ' : ""}${e(c.set)}</span>${H.pipsHTML(c.ci)}</div></div>`).join("")}</div></div>`).join("")
-    + (all.length > list.length ? `<div class="row gmore"><button class="btn" data-lk="more">Ver más (${all.length - list.length})</button></div>` : "");
+    + (all.length > list.length ? `<div class="row gmore"><button class="btn" data-lk="more">Ver más (${all.length - list.length})</button></div>` : "")
+    + (extra.length ? `<div class="vgroup"><h4>Nuevas en mazos filtrados · ${extra.length}</h4>
+      <p class="muted small" style="margin-top:0">Cartas nuevas que se conocen por las listas filtradas. Las que Scryfall aún no tiene salen solo con su nombre; pulsa el mazo para verlo entero.</p>
+      <div class="grid-cards">${extra.map(x => `<div class="gc-item">
+        ${x.c ? `<button class="vcard" data-name="${e(x.c.name)}" aria-label="${e(x.c.name)}">${x.c.img ? `<img src="${e(x.c.img)}" alt="" loading="lazy">` : `<span class="noimg">${e(x.c.name)}</span>`}</button>` : `<div class="vcard lknoimg"><span class="noimg">${e(x.name)}</span></div>`}
+        <div class="meta lkmeta"><a class="lkset" href="#filtraciones/mazo/${e(x.deck.id)}">${e(x.deck.name)}</a>${x.c ? H.pipsHTML(x.c.ci) : ""}</div></div>`).join("")}</div></div>` : "");
 }
 
 /* ---------- Mazos ---------- */
+const fromWhere = d => d.site ? `en ${H.esc(d.site)}` : "";
+function deckCard(d) {
+  const e = H.esc, s = d.stats || {};
+  return `<article class="deckcard" data-lkdeck="${e(d.id)}">
+      ${H.deckHead(d.name, d.cmds || [], s)}
+      <div class="dbody">
+        ${d.stats ? H.deckStatsHTML(s) : H.thinking("Calculando sus cifras…")}
+        <div class="small muted">${d.set_name ? `<b>${e(d.set_name)}</b> · ` : ""}${d.date ? `publicado ${H.ago(Date.parse(d.date))}` : ""} ${fromWhere(d)}${d.note ? ` · ${e(d.note)}` : ""}</div>
+        <div class="row"><a class="btn sm primary" href="#filtraciones/mazo/${e(d.id)}" style="text-decoration:none">Ver el mazo</a>${d.source ? `<a class="btn sm" href="${e(d.source)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Fuente ↗</a>` : ""}</div>
+      </div></article>`;
+}
 // El símbolo de la colección (un SVG negro de Scryfall) se pinta del color del texto, para que se vea en los dos temas.
 const setIcon = (url, px) => `<span class="seticon" aria-hidden="true" style="--icon:url('${H.esc(url)}');width:${px}px;height:${px}px"></span>`;
 const longDate = iso => new Date(iso + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
 function renderDecks(decks, sets) {
   const e = H.esc, cmdSets = sets.filter(s => s.type === "commander");
-  const deckCards = decks.map(d => {
-    const s = d.stats || {};
-    return `<article class="deckcard">
-      ${H.deckHead(d.name, d.cmds || [], s)}
-      <div class="dbody">
-        ${H.deckStatsHTML(s)}
-        <div class="small muted">${d.set_name ? `<b>${e(d.set_name)}</b> · ` : ""}filtrado ${H.ago(Date.parse(d.added))}${d.note ? ` · ${e(d.note)}` : ""}</div>
-        <div class="row"><a class="btn sm primary" href="#filtraciones/mazo/${e(d.id)}" style="text-decoration:none">Ver el mazo</a>${d.source ? `<a class="btn sm" href="${e(d.source)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Fuente ↗</a>` : ""}</div>
-      </div></article>`;
-  }).join("");
+  const deckCards = decks.map(deckCard).join("");
   const setCards = cmdSets.map(s => `<a class="lkprod" href="#filtraciones/set/${e(s.code)}">
       ${s.icon ? setIcon(s.icon, 28) : ""}
       <span><b>${e(s.name)}</b><small>Sale el ${e(longDate(s.released))} · ${s.count} ${s.count === 1 ? "carta revelada" : "cartas reveladas"}</small></span></a>`).join("");
   $("#lkBody").innerHTML = `
     <h3>Mazos completos filtrados</h3>
-    <div class="decks">${deckCards || '<div class="empty"><svg class="ico" aria-hidden="true"><use href="#i-leak"/></svg><div><b>Todavía no hay mazos filtrados enteros</b><p>Cuando se filtre la lista completa de un mazo, la pondremos aquí para que la veas carta a carta. ¿Has visto alguno? <a href="#sugerencias">Cuéntanoslo</a>.</p></div></div>'}</div>
+    <div class="decks">${deckCards || '<div class="empty"><svg class="ico" aria-hidden="true"><use href="#i-leak"/></svg><div><b>Todavía no hay mazos filtrados enteros</b><p>Cuando se filtre la lista completa de un mazo saldrá aquí, para que la veas carta a carta. ¿Has visto alguno? <a href="#sugerencias">Cuéntanoslo</a>.</p></div></div>'}</div>
     <h3 style="margin-top:28px">Mazos de Commander que vienen</h3>
     <p class="muted small" style="margin-top:0">Todas las cartas que ya se conocen de cada producto, reimpresiones incluidas (según Scryfall).</p>
     <div class="lkprods">${setCards || '<p class="muted">No hay productos de Commander anunciados con cartas reveladas.</p>'}</div>`;
@@ -174,7 +230,7 @@ async function showDeck(id, my) {
   $("#lkBody").innerHTML = `
     <div class="panel sshead">
       ${deck.cmds.filter(c => c.art).map(c => `<button class="cn sscmdimg" data-name="${e(c.name)}" title="Ver ${e(c.name)} en grande" aria-label="Ver ${e(c.name)} en grande"><img class="gthumb" src="${e(c.art)}" alt=""></button>`).join("")}
-      <div style="min-width:0"><div class="eyebrow">Mazo filtrado${d.set_name ? " · " + e(d.set_name) : ""}</div><div class="gname">${e(d.name)}</div>
+      <div style="min-width:0"><div class="eyebrow">Mazo filtrado${d.set_name ? " · " + e(d.set_name) : ""}${d.site ? " · según " + e(d.site) : ""}</div><div class="gname">${e(d.name)}</div>
         <div class="muted small">${deck.cmds.map(c => `<button class="cn" data-name="${e(c.name)}">${e(c.name)}</button>`).join(" + ") || "Sin comandante"} ${H.pipsHTML(s.ci)}</div></div>
       <div class="gstats"><div><span class="eyebrow">Cartas</span><b>${s.total}</b></div><div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div><div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div><div><span class="eyebrow">Bracket</span><b>B${s.bracket}</b></div></div>
     </div>
@@ -185,7 +241,8 @@ async function showDeck(id, my) {
       ${d.source ? `<a class="btn" href="${e(d.source)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Fuente ↗</a>` : ""}
     </div>
     ${d.note ? `<p class="muted">${e(d.note)}</p>` : ""}
-    ${deck.unknown && deck.unknown.length ? `<p class="small lo">Scryfall aún no tiene ${deck.unknown.length === 1 ? "esta carta" : `estas ${deck.unknown.length} cartas`} (puede que no se hayan revelado oficialmente): ${deck.unknown.map(e).join(", ")}.</p>` : ""}
+    ${deck.unknown && deck.unknown.length ? `<div class="vgroup"><h4>Aún no están en Scryfall · ${deck.unknown.length}</h4><p class="muted small" style="margin-top:0">Cartas nuevas que solo se conocen por la filtración (Scryfall no publica filtraciones): de momento, solo el nombre. No cuentan en las cifras de arriba.</p>
+      <div class="grid-cards">${deck.unknown.map(n => `<div class="gc-item"><div class="vcard lknoimg"><span class="noimg">${e(n)}</span></div></div>`).join("")}</div></div>` : ""}
     ${A.ORDER.filter(g => groups[g]).map(g => {
       const arr = groups[g].sort((a, b) => a.c.cmc - b.c.cmc || a.c.name.localeCompare(b.c.name));
       return `<div class="vgroup"><h4>${g} · ${arr.reduce((n, x) => n + x.q, 0)}</h4><div class="grid-cards">${arr.map(({ c, q }) => `<div class="gc-item">
