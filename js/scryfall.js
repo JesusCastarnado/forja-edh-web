@@ -66,7 +66,7 @@ export function toCard(o) {
     get price() { return currency() === "eur" ? this.eur : this.usd; },
     text, img: img.normal || "", small: img.small || "", art: img.art_crop || "", back: backImg,
     gc: !!o.game_changer, legal: (o.legalities || {}).commander === "legal",
-    released: o.released_at || "", set: o.set_name || "", uri: o.scryfall_uri || "",
+    released: o.released_at || "", previewed: (o.preview && o.preview.previewed_at) || "", set: o.set_name || "", uri: o.scryfall_uri || "",
     isCmd: (/Legendary/.test(typeLine) && /Creature/.test(typeLine)) || /can be your commander/i.test(text),
   };
   c.flags = tagFlags(c);
@@ -179,6 +179,13 @@ export function newsFor(ci, days = 150) {
   if (!newsCache.has(key)) newsCache.set(key, search(`${ciQuery(ci)} date>=${isoDaysAgo(days)} -t:basic game:paper not:reprint`, { order: "released", dir: "desc", pages: 2 }).catch(() => []));
   return newsCache.get(key);
 }
+// Comandantes nuevos (no reimpresiones) de los últimos `days` días, previews incluidas, con los que se
+// conocieron hace menos primero. Scryfall solo ordena por fecha de salida, y eso dejaba arriba la expansión
+// que sale más tarde aunque se filtrara hace meses (y las filtraciones de esta semana quedaban fuera):
+// se piden varias páginas y se ordenan aquí por la fecha de la preview (o la de salida si no la tiene).
 export function newCommanders(days = 120) {
-  return search(`is:commander date>=${isoDaysAgo(days)} game:paper`, { order: "released", dir: "desc", pages: 1 }).catch(() => []);
+  const known = c => c.previewed || c.released;
+  return search(`is:commander not:reprint date>=${isoDaysAgo(days)} game:paper`, { order: "released", dir: "desc", pages: 3 })
+    .then(list => list.sort((a, b) => known(b).localeCompare(known(a)) || b.released.localeCompare(a.released)))
+    .catch(() => []);
 }
