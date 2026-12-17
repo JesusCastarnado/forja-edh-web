@@ -5,7 +5,7 @@ import { isBasic } from "./analysis.js";
 
 const KEY = "forja-coleccion";
 // items: { clave: { n: nombre, q: copias, w: en la lista de deseos, f: favorita, fa: cuándo se marcó favorita,
-//          u: última modificación en ms } }
+//          p: impresión que tienes { s: colección, n: número, f: foil } (opcional), u: última modificación en ms } }
 // Una carta con q = 0, w = false y f = false se queda como «borrada» para que el borrado también se sincronice.
 // Las favoritas viven aquí para viajar a la nube con la colección (misma tabla `collections`, sin SQL nuevo).
 let items = load();
@@ -38,12 +38,18 @@ export function setQty(name, q) { touch(name, it => { it.q = Math.max(0, Math.mi
 export const add = (name, n = 1) => setQty(name, qty(name) + n);
 export function setWish(name, on) { touch(name, it => { it.w = !!on; }); persist(); }
 // Varias cartas de golpe: list = [{ name, qty }], mode = "add" (sumar) o "set" (poner esa cantidad).
+// `print` (opcional): la impresión que traía la lista (set y número), que pasa a ser el arte de la carta.
 export function bulk(list, mode = "add") {
-  for (const { name, qty: n } of list) touch(name, it => { it.q = Math.max(0, Math.min(9999, mode === "set" ? n : it.q + n)); if (it.q > 0) it.w = false; });
+  for (const { name, qty: n, print } of list) touch(name, it => { it.q = Math.max(0, Math.min(9999, mode === "set" ? n : it.q + n)); if (it.q > 0) it.w = false; if (print) it.p = cleanPrint(print); });
   persist();
 }
 export function addWishes(names) { for (const n of names) if (!owns(n)) touch(n, it => { it.w = true; }); persist(); }
 export function clearOwned() { for (const it of owned()) touch(it.n, x => { x.q = 0; }); persist(); }
+
+// Arte (impresión) con el que tienes la carta: { s, n, f } o null.
+const cleanPrint = p => (p && p.s && p.n ? { s: String(p.s).toLowerCase().slice(0, 8), n: String(p.n).slice(0, 12), f: !!p.f } : null);
+export const print = name => cleanPrint((items[norm(name)] || {}).p);
+export function setPrint(name, p) { touch(name, it => { const c = cleanPrint(p); if (c) it.p = c; else delete it.p; }); persist(); }
 
 // Favoritas (las más recientes primero).
 export const isFav = name => !!(items[norm(name)] || {}).f;
@@ -70,7 +76,7 @@ export function merge(remote) {
   for (const [k, r] of Object.entries(remote)) {
     if (!r || typeof r !== "object") continue;
     const l = out[k];
-    if (!l || (+r.u || 0) > (+l.u || 0)) { out[k] = { n: String(r.n || k), q: Math.max(0, +r.q || 0), w: !!r.w, f: !!r.f, fa: +r.fa || 0, u: +r.u || 0 }; changed = true; }
+    if (!l || (+r.u || 0) > (+l.u || 0)) { out[k] = { n: String(r.n || k), q: Math.max(0, +r.q || 0), w: !!r.w, f: !!r.f, fa: +r.fa || 0, u: +r.u || 0 }; const p = cleanPrint(r.p); if (p) out[k].p = p; changed = true; }
     else if ((+l.u || 0) > (+r.u || 0)) push = true;
   }
   for (const k of Object.keys(out)) if (!remote[k]) push = true;

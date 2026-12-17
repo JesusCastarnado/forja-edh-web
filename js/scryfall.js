@@ -226,3 +226,59 @@ export function cardsOfSet(code) {
   }
   return setCards.get(code);
 }
+
+/* ---------- impresiones (el arte concreto que tiene cada uno) ---------- */
+// Una impresión se guarda como { s: código de la colección, n: número de coleccionista, f: foil }.
+// Sus imágenes y precios se piden a Scryfall y se recuerdan aquí, por «set/número».
+const printCache = new Map(), printTried = new Set();
+const pkey = p => `${String(p.s).toLowerCase()}/${String(p.n).toLowerCase()}`;
+function toPrint(o) {
+  const faces = o.card_faces || null, img = o.image_uris || (faces && faces[0].image_uris) || {}, pr = o.prices || {};
+  const finishes = o.finishes || [];
+  return {
+    s: o.set, n: o.collector_number, setName: o.set_name || "", year: (o.released_at || "").slice(0, 4),
+    img: img.normal || "", small: img.small || "", art: img.art_crop || "",
+    back: faces && faces[1] && faces[1].image_uris ? faces[1].image_uris.normal : "",
+    foil: finishes.includes("foil") || finishes.includes("etched"), nonfoil: finishes.includes("nonfoil"),
+    usd: parseFloat(pr.usd) || 0, usdF: parseFloat(pr.usd_foil || pr.usd_etched) || 0,
+    eur: parseFloat(pr.eur) || 0, eurF: parseFloat(pr.eur_foil || pr.eur_etched) || 0,
+  };
+}
+const keep = x => { printCache.set(pkey(x), x); return x; };
+// Todas las impresiones en papel de una carta, de la más nueva a la más antigua.
+export async function printings(name) {
+  let url = `/cards/search?q=${encodeURIComponent(`!"${name}" game:paper`)}&unique=prints&order=released&dir=desc`;
+  const out = [];
+  for (let p = 0; p < 4 && url; p++) {
+    const r = await sf(url);
+    if (!r) break;
+    r.data.forEach(o => out.push(keep(toPrint(o))));
+    url = r.has_more ? r.next_page : null;
+  }
+  return out;
+}
+// Lo que se sabe de una impresión (imágenes y precios), o null si aún no se ha pedido.
+export const printInfo = p => (p && p.s && p.n ? printCache.get(pkey(p)) || null : null);
+// Pide de golpe las impresiones que aún no se conocen (75 por petición). Devuelve true si ha llegado alguna.
+export async function loadPrints(list) {
+  const want = [...new Map(list.filter(p => p && p.s && p.n).map(p => [pkey(p), p])).values()].filter(p => !printCache.has(pkey(p)) && !printTried.has(pkey(p)));
+  want.forEach(p => printTried.add(pkey(p)));
+  let got = false;
+  for (let i = 0; i < want.length; i += 75) {
+    const r = await sf("/cards/collection", { body: { identifiers: want.slice(i, i + 75).map(p => ({ set: String(p.s), collector_number: String(p.n) })) } });
+    (r && r.data || []).forEach(o => { keep(toPrint(o)); got = true; });
+  }
+  return got;
+}
+// Imagen de una impresión: la conocida o, si aún no ha llegado, la que sirve Scryfall por set y número.
+export function printImg(p, back = false) {
+  const x = printInfo(p);
+  if (x) return back ? x.back : x.img;
+  return `${API}/cards/${encodeURIComponent(String(p.s).toLowerCase())}/${encodeURIComponent(String(p.n).toLowerCase())}?format=image&version=normal${back ? "&face=back" : ""}`;
+}
+// Precio de una impresión (foil o no) en la moneda elegida, o null si no se sabe.
+export function printPrice(p) {
+  const x = printInfo(p); if (!x) return null;
+  const eur = currency() === "eur", v = p.f ? (eur ? x.eurF : x.usdF) : (eur ? x.eur : x.usd);
+  return v || null;
+}

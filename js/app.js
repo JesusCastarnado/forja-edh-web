@@ -17,6 +17,7 @@ import * as Combos from "./combos.js";
 import * as Edh from "./edhrec.js";
 import * as Trim from "./trim.js";
 import * as Favs from "./favs.js";
+import * as Coll from "./collection.js";
 import { initFinder, showFinder } from "./finder.js";
 import { initCompare, showCompare, compareTexts } from "./compare.js";
 import { initGoldfish, showGoldfish } from "./goldfish.js";
@@ -50,7 +51,11 @@ function tagsHTML(c) {
   return '<span class="tags">' + t.map(x => `<span class="tag">${x}</span>`).join("") + (c.gc ? '<span class="tag gc">GC</span>' : "") + "</span>";
 }
 const nameBtn = c => `<button class="cn" data-name="${esc(c.name)}">${esc(c.name)}</button>`;
-const vcard = (c, extra = "", cls = "") => `<button class="vcard ${cls}" data-name="${esc(c.name)}" aria-label="${esc(c.name)}">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy">` : `<span class="noimg">${esc(c.name)}</span>`}${extra}</button>`;
+// El arte que tienes de una carta: el elegido en el mazo de Analizar (si la carta está en él) o, si no, el de tu colección.
+const inDeck = c => deck.cmds.some(x => x.name === c.name) || deck.cards.has(A.key(c));
+const myPrint = c => (deck.prints && inDeck(c) && deck.prints.get(A.key(c))) || Coll.print(c.name);
+const imgOf = c => { const p = myPrint(c); return p ? { img: SF.printImg(p), back: c.back ? SF.printImg(p, true) : "", foil: p.f } : { img: c.img, back: c.back, foil: false }; };
+const vcard = (c, extra = "", cls = "") => { const im = imgOf(c); return `<button class="vcard ${cls}${im.foil ? " foil" : ""}" data-name="${esc(c.name)}" aria-label="${esc(c.name)}">${im.img ? `<img src="${esc(im.img)}" alt="" loading="lazy">` : `<span class="noimg">${esc(c.name)}</span>`}${extra}</button>`; };
 const isPreview = c => c.released && c.released > today;
 function toast(msg) { const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; document.body.append(d); setTimeout(() => d.remove(), 2200); }
 const thinking = label => `<div class="status"><span class="spin"></span><span class="msg">${esc(label)}</span></div>`;
@@ -60,7 +65,7 @@ const peek = $("#peek");
 document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-name]"); if (!el) return;
   const c = SF.cached(el.dataset.name); if (!c || !c.img || el.classList.contains("vcard")) return;
-  peek.src = c.img; peek.hidden = false;
+  peek.src = imgOf(c).img; peek.hidden = false;
 });
 document.addEventListener("mousemove", e => {
   if (peek.hidden) return;
@@ -73,26 +78,82 @@ document.addEventListener("mousemove", e => {
 document.addEventListener("mouseout", e => { if (e.target.closest("[data-name]")) peek.hidden = true; });
 
 const zoom = $("#zoom");
-function openZoom(c, { token = false } = {}) {
-  peek.hidden = true;
-  zoom.innerHTML = `<div class="box">
-    ${c.img && c.back
+// Las imágenes de la ficha, con el arte que tienes de la carta (las fichas de token, siempre las suyas).
+function zoomImgs(c, token = false) {
+  const im = token ? { img: c.img, back: c.back } : imgOf(c);
+  return im.img && im.back
       // Cartas de dos caras: una sola carta que se gira (tocándola o con «↻ Girar»).
       ? `<div class="imgs"><button class="zflip" data-zflip aria-label="Girar ${esc(c.name)}" title="Toca para girar la carta"><span class="zfin">
-          <img class="zf" src="${esc(c.img)}" alt="${esc(c.name.split(" // ")[0])}"><img class="zb" src="${esc(c.back)}" alt="${esc(c.name.split(" // ")[1] || "Cara trasera")}"></span></button>
+          <img class="zf" src="${esc(im.img)}" alt="${esc(c.name.split(" // ")[0])}"><img class="zb" src="${esc(im.back)}" alt="${esc(c.name.split(" // ")[1] || "Cara trasera")}"></span></button>
           <button class="btn sm zflipbtn" data-zflip>↻ Girar carta</button></div>`
-      : `<div class="imgs">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}">` : ""}</div>`}
+      : `<div class="imgs">${im.img ? `<img src="${esc(im.img)}" alt="${esc(c.name)}">` : ""}</div>`;
+}
+// `art`: abre directamente el selector de arte.
+function openZoom(c, { token = false, art = false } = {}) {
+  peek.hidden = true;
+  zoom.innerHTML = `<div class="box">
+    ${zoomImgs(c, token)}
     <div style="display:grid;gap:8px;align-content:start;min-width:0">
       <div class="row between"><h3>${esc(c.name)}</h3>${manaHTML(c.cost)}</div>
       <div class="typeline">${esc(c.type)}${c.sub ? " — " + esc(c.sub) : ""}</div>
       <div class="oracle">${esc(c.text)}</div>
       <div class="kv"><div><span>EDHREC</span><b>${c.rank >= 99999 ? "–" : "#" + c.rank}</b></div><div><span>Precio</span><b>${cardMoney(c)}</b></div><div><span>Edición</span><b style="font-family:var(--f-body)">${esc(c.set)}</b></div></div>
       ${token ? '<p class="small muted" style="margin:0">Ficha (no va en el mazo).</p>' : `<p class="small" style="margin:0">${c.legal ? '<span class="ok">Legal en Commander</span>' : isPreview(c) ? `<span class="lo">Preview: sale el ${esc(c.released)}</span>` : '<span class="no">No legal en Commander</span>'}${c.gc ? ' · <span class="tag gc">Game Changer</span>' : ""}</p>`}
-      <div class="row">${token ? "" : `<button class="btn sm favbtn" data-favz="${esc(c.name)}" aria-pressed="${Favs.has(c.name)}">${Favs.has(c.name) ? "★ En favoritas" : "☆ Favorita"}</button>${$("#view-guiado").hidden && $("#view-compartido").hidden ? `<button class="btn primary sm" data-addto="${esc(c.name)}" aria-expanded="false">Añadir a un mazo ▾</button>` : ""}`}<a class="btn sm" href="${esc(c.uri)}" target="_blank" rel="noopener" style="text-decoration:none">Ver en Scryfall</a><button class="btn sm" data-close>Cerrar</button></div>
+      <div class="row">${token ? "" : `<button class="btn sm favbtn" data-favz="${esc(c.name)}" aria-pressed="${Favs.has(c.name)}">${Favs.has(c.name) ? "★ En favoritas" : "☆ Favorita"}</button>${$("#view-guiado").hidden && $("#view-compartido").hidden ? `<button class="btn primary sm" data-addto="${esc(c.name)}" aria-expanded="false">Añadir a un mazo ▾</button>` : ""}<button class="btn sm" data-artz="${esc(c.name)}" aria-expanded="false">🎨 Arte</button>`}<a class="btn sm" href="${esc(c.uri)}" target="_blank" rel="noopener" style="text-decoration:none">Ver en Scryfall</a><button class="btn sm" data-close>Cerrar</button></div>
+      ${token ? "" : '<div class="artpick" hidden></div>'}
       <div class="addto" hidden></div>
     </div></div>`;
   zoom.hidden = false;
   zoom.querySelector("[data-close]").focus();
+  if (art && !token) toggleArt(c);
+}
+
+/* ---------- arte de cada carta (qué impresión tienes) ---------- */
+// Se guarda en tu colección (si tienes la carta) y en el mazo de Analizar (si está en él; va en la lista como
+// «1 Sol Ring (CMM) 400 *F*», así que viaja con el mazo guardado, la nube y la exportación a Moxfield).
+const artFor = new Map(); // nombre → impresiones de Scryfall ya pedidas
+async function toggleArt(c) {
+  const box = zoom.querySelector(".artpick"), btn = zoom.querySelector("[data-artz]"); if (!box) return;
+  box.hidden = !box.hidden; if (btn) btn.setAttribute("aria-expanded", String(!box.hidden));
+  if (box.hidden) return;
+  box.innerHTML = thinking("Buscando sus ediciones en Scryfall…");
+  box.scrollIntoView({ block: "nearest" });
+  try {
+    if (!artFor.has(c.name)) artFor.set(c.name, await SF.printings(c.name));
+    if (zoom.hidden || !zoom.contains(box)) return;
+    box.innerHTML = artHTML(c);
+  } catch (e) { box.innerHTML = `<p class="no small" style="margin:0">No se pudo consultar Scryfall: ${esc(e.message || e)}</p>`; }
+}
+function artHTML(c) {
+  const list = artFor.get(c.name) || [], cur = myPrint(c), owned = Coll.qty(c.name) > 0, inD = inDeck(c);
+  const isCur = x => cur && cur.s === x.s && cur.n === x.n;
+  const where = [owned ? `<label><input type="checkbox" data-arttgt="col" checked> Tu colección</label>` : "",
+    inD ? `<label><input type="checkbox" data-arttgt="deck"${owned && !$("#view-coleccion").hidden ? "" : " checked"}> El mazo de Analizar</label>` : ""].join("");
+  return `<div class="eyebrow">¿Con qué arte la tienes? · ${list.length} ${list.length === 1 ? "edición" : "ediciones"}</div>
+    ${where ? `<div class="row small artwhere">Guardar en: ${where}<label><input type="checkbox" data-artfoil${cur && cur.f ? " checked" : ""}> Foil ✦</label></div>`
+      : '<p class="muted small" style="margin:0">Esta carta no está en tu colección ni en el mazo de Analizar. Añádela a alguno para guardar con qué arte la tienes; mientras, puedes ver sus ediciones.</p>'}
+    <div class="artgrid">${list.map(x => `<button class="artopt${isCur(x) ? " sel" : ""}" data-artpick="${esc(x.s)}|${esc(x.n)}" title="${esc(x.setName)} (${esc(x.year)}) · nº ${esc(x.n)}${x.foil && !x.nonfoil ? " · solo foil" : ""}">
+      ${x.small ? `<img src="${esc(x.small)}" alt="" loading="lazy">` : `<span class="noimg">${esc(x.setName)}</span>`}<span class="mono">${esc(x.s.toUpperCase())} · ${esc(x.n)}</span><span class="muted">${esc(x.year)}</span></button>`).join("")}</div>
+    ${where && cur ? '<div class="row"><button class="btn sm" data-artreset>Volver al arte de siempre</button></div>' : ""}`;
+}
+// Guarda (o quita, con p = null) el arte de la carta donde esté marcado y repinta lo que lo enseña.
+function applyArt(c, p) {
+  const box = zoom.querySelector(".artpick"), tgt = k => { const i = box && box.querySelector(`[data-arttgt="${k}"]`); return !!(i && i.checked); };
+  const toCol = tgt("col"), toDeck = tgt("deck");
+  if (!toCol && !toDeck) { toast("Marca dónde guardarlo: tu colección o el mazo"); return; }
+  if (toCol) Coll.setPrint(c.name, p);
+  if (toDeck) {
+    deck.prints ||= new Map();
+    if (p) deck.prints.set(A.key(c), p); else deck.prints.delete(A.key(c));
+    const before = A.stripPrints($("#deckText").value);
+    syncText(); render();
+    // Si es un mazo guardado y no tiene otros cambios sin guardar, se guarda solo (no gasta historial).
+    const d = deckId && Decks.get(deckId);
+    if (d && sameCmds(d, deck.cmds) && A.stripPrints(d.text) === before) Decks.upsert({ id: d.id, name: d.name, cmds: deck.cmds, cards: deck.cards, prints: deck.prints });
+  }
+  const imgs = zoom.querySelector(".imgs"); if (imgs) imgs.outerHTML = zoomImgs(c);
+  if (box) box.innerHTML = artHTML(c);
+  toast(p ? `Arte guardado: ${p.s.toUpperCase()} · ${p.n}${p.f ? " ✦ foil" : ""}` : "Vuelve a su arte de siempre");
 }
 // «Añadir a un mazo» desde la ficha: el mazo abierto en Analizar (si no está guardado) y cada mazo de «Mis mazos».
 // No deja añadirla si ya está o si se sale de los colores del comandante.
@@ -118,6 +179,21 @@ zoom.addEventListener("click", e => {
   if (e.target === zoom || e.target.closest("[data-close]")) { zoom.hidden = true; return; }
   // Girar una carta de dos caras.
   if (e.target.closest("[data-zflip]")) { const f = zoom.querySelector(".zflip"); if (f) f.classList.toggle("flipped"); return; }
+  // Arte: abrir el selector, elegir una edición o volver al de siempre.
+  const az = e.target.closest("[data-artz]");
+  if (az) { const c = SF.cached(az.dataset.artz); if (c) toggleArt(c); return; }
+  const ap = e.target.closest("[data-artpick]"), ar = e.target.closest("[data-artreset]");
+  if (ap || ar) {
+    const c = SF.cached(zoom.querySelector("[data-artz]").dataset.artz); if (!c) return;
+    if (ar) { applyArt(c, null); return; }
+    const [s, n] = ap.dataset.artpick.split("|"), x = SF.printInfo({ s, n }) || {}, fb = zoom.querySelector("[data-artfoil]");
+    if (!fb) { // sin dónde guardarlo: solo se enseña
+      const im = zoom.querySelector(".imgs img"); if (im && x.img) im.src = x.img;
+      zoom.querySelectorAll(".artopt").forEach(b => b.classList.toggle("sel", b === ap)); return;
+    }
+    applyArt(c, { s, n, f: x.nonfoil === false ? true : fb.checked && x.foil !== false });
+    return;
+  }
   const a = e.target.closest("[data-addz]");
   if (a) { const c = SF.cached(a.dataset.addz); if (c) { addToDeck(c); syncText(); render(); toast(c.name + " añadida"); } zoom.hidden = true; return; }
   // Favorita: marcar o quitar.
@@ -137,13 +213,18 @@ zoom.addEventListener("click", e => {
       const d = Decks.get(id); if (!d) return;
       let ok;
       // Si es el que está abierto en Analizar, se añade ahí y se guarda tal cual (así los dos quedan iguales).
-      if (id === deckId && deck.cmds.length) { addToDeck(c); ok = !!Decks.upsert({ id, name: d.name, cmds: deck.cmds, cards: deck.cards, note: `Añadida: ${c.name}` }); syncText(); render(); }
+      if (id === deckId && deck.cmds.length) { addToDeck(c); ok = !!Decks.upsert({ id, name: d.name, cmds: deck.cmds, cards: deck.cards, prints: deck.prints, note: `Añadida: ${c.name}` }); syncText(); render(); }
       else ok = Decks.addCard(id, c.name, { usd: c.usd, eur: c.eur });
       if (!ok) { toast("No se pudo guardar el mazo"); return; }
       toast(`${c.name} añadida a «${d.name}»`);
     }
     zoom.querySelector(".addto").innerHTML = addToHTML(c);
   }
+});
+zoom.addEventListener("change", e => {
+  if (!e.target.matches("[data-artfoil]")) return;
+  const c = SF.cached(zoom.querySelector("[data-artz]").dataset.artz), cur = c && myPrint(c);
+  if (cur) applyArt(c, { ...cur, f: e.target.checked });
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !zoom.hidden) zoom.hidden = true; });
 document.addEventListener("click", e => {
@@ -235,7 +316,9 @@ async function buildDeck(text, overrideNames = []) {
       const cs = p.lastBlock.map(e => get(e.name));
       if (cs.every(c => c && c.isCmd)) { cmds = cs; main = main.filter(e => !p.lastBlock.includes(e)); }
     }
-    const cards = new Map(), unknown = [], illegal = [];
+    const cards = new Map(), unknown = [], illegal = [], prints = new Map();
+    // El arte elegido de cada carta, si la lista lo trae («1 Sol Ring (CMM) 400 *F*»).
+    for (const e of [...p.cmd, ...p.main]) { const c = e.print && get(e.name); if (c) prints.set(A.key(c), e.print); }
     p.cmd.forEach(e => { if (!get(e.name)) unknown.push(e.name); });
     for (const e of main) {
       const c = get(e.name);
@@ -245,7 +328,7 @@ async function buildDeck(text, overrideNames = []) {
       const k = A.key(c), cur = cards.get(k);
       cards.set(k, { c, q: (cur ? cur.q : 0) + e.qty });
     }
-    return { cmds: cmds.slice(0, 2), cards, unknown, illegal };
+    return { cmds: cmds.slice(0, 2), cards, unknown, illegal, prints };
   }
 }
 function syncText() { store.set("forja-editor", "analizar"); $("#deckText").value = A.deckToText(deck); setCmdInputs(); }
@@ -285,6 +368,9 @@ function render() {
     html += "</div>";
   }
   $("#deckList").innerHTML = deck.cards.size || deck.cmds.length ? html : '<p class="muted">Pega una lista y pulsa «Analizar mazo».</p>';
+  // Las imágenes del arte elegido llegan aparte (una petición por cada 75 cartas) y se repinta al llegar.
+  const ps = deck.prints ? [...deck.prints.values()] : [];
+  if (ps.some(p => !SF.printInfo(p))) SF.loadPrints(ps).then(got => { if (got) render(); }).catch(() => {});
 
   const max = Math.max(1, ...s.curve);
   $("#curve").innerHTML = s.curve.map((n, i) => `<div class="col"><span class="n">${n}</span><div class="bar" style="height:${n / max * 100}%"></div><span class="lb">${i === 7 ? "7+" : i}</span></div>`).join("");
@@ -542,20 +628,20 @@ function renderSavedNote() {
 // Guarda (o actualiza, si ya existe con el mismo comandante) y devuelve el id, o null si se cancela.
 // Nota de la próxima versión que se guarde (p. ej. «Sugerencias de Pablo»), para el historial.
 let pendingNote = "";
-async function saveDeckFlow(cmds, cards, id) {
+async function saveDeckFlow(cmds, cards, id, prints = null) {
   if (!cmds.length) { toast("Elige un comandante antes de guardar"); return null; }
   let d = id ? Decks.get(id) : null;
   if (!sameCmds(d, cmds)) d = null; // otro comandante: es otro mazo
   const name = d ? d.name : await askName("Guardar en Mis mazos", cmds.map(c => c.name).join(" + "));
   if (name === null) return null;
-  const nid = Decks.upsert({ id: d && d.id, name, cmds, cards, note: pendingNote });
+  const nid = Decks.upsert({ id: d && d.id, name, cmds, cards, prints, note: pendingNote });
   if (nid) pendingNote = "";
   if (!nid) { toast("El navegador no deja guardar (¿ventana privada o sin espacio?)"); return null; }
   toast(d ? `«${d.name}» actualizado` : "Guardado en Mis mazos");
   renderDecks();
   return nid;
 }
-$("#btnSaveDeck").onclick = async () => { const id = await saveDeckFlow(deck.cmds, deck.cards, deckId); if (id) setDeckId(id); };
+$("#btnSaveDeck").onclick = async () => { const id = await saveDeckFlow(deck.cmds, deck.cards, deckId, deck.prints); if (id) setDeckId(id); };
 
 // Precio guardado en la galería: los mazos antiguos solo tienen `price` (en dólares).
 const deckPrice = s => { const v = currency() === "eur" ? s.eur : (s.usd ?? s.price); return v == null ? "?" : money(v); };
@@ -723,7 +809,7 @@ $("#commList").addEventListener("click", async e => {
     const d = await Cloud.sharedDeck(b.dataset.share);
     if (!d) throw new Error("Este mazo ya no está publicado");
     const built = await buildDeck(d.text);
-    if (!Decks.upsert({ name: `${d.name}${d.author ? ` (de ${d.author})` : ""}`, cmds: built.cmds, cards: built.cards })) throw new Error("el navegador no deja guardar");
+    if (!Decks.upsert({ name: `${d.name}${d.author ? ` (de ${d.author})` : ""}`, cmds: built.cmds, cards: built.cards, prints: built.prints })) throw new Error("el navegador no deja guardar");
     b.textContent = "Guardada en Mis mazos"; toast("Copia guardada en Mis mazos");
   } catch (err) { b.disabled = false; b.textContent = label; toast("No se pudo guardar: " + (err.message || err)); }
 });
@@ -1059,7 +1145,7 @@ $("#pasteSave").onclick = async () => {
     const d = await buildDeck(text, [$("#pasteCmd").value.trim()].filter(Boolean));
     if (!d.cmds.length && !d.cards.size) { st.innerHTML = '<span class="no">No se ha encontrado ninguna carta. Revisa que los nombres estén en inglés.</span>'; return; }
     const name = $("#pasteName").value.trim() || d.cmds.map(c => c.name).join(" + ") || "Mazo pegado";
-    if (!Decks.upsert({ name, cmds: d.cmds, cards: d.cards })) { st.innerHTML = '<span class="no">El navegador no deja guardar (¿ventana privada o sin espacio?).</span>'; return; }
+    if (!Decks.upsert({ name, cmds: d.cmds, cards: d.cards, prints: d.prints })) { st.innerHTML = '<span class="no">El navegador no deja guardar (¿ventana privada o sin espacio?).</span>'; return; }
     const notes = deckNotes(d);
     $("#pasteText").value = $("#pasteName").value = $("#pasteCmd").value = ""; st.innerHTML = "";
     $("#decksPaste").hidden = true; $("#decksFilter").value = ""; renderDecks();
@@ -1083,7 +1169,7 @@ $("#decksImport").addEventListener("change", async e => {
       const total = [...d.cards.values()].reduce((a, x) => a + x.q, 0) + d.cmds.length;
       if (!total) { notes.push(`${file.name}: no se encontró ninguna carta`); continue; }
       const name = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
-      if (!Decks.upsert({ name, cmds: d.cmds, cards: d.cards })) { notes.push(`${file.name}: el navegador no deja guardar más`); continue; }
+      if (!Decks.upsert({ name, cmds: d.cmds, cards: d.cards, prints: d.prints })) { notes.push(`${file.name}: el navegador no deja guardar más`); continue; }
       n++;
       notes.push(...deckNotes(d).map(x => `${file.name}: ${x}`));
     } catch (err) { notes.push(`${file.name}: ${err.message || "archivo no válido"}`); }
@@ -2150,12 +2236,12 @@ initLeaks({
   saveCopy: async (name, text) => {
     try {
       const built = await buildDeck(text);
-      if (!Decks.upsert({ name: `${name} (filtrado)`, cmds: built.cmds, cards: built.cards })) throw new Error("el navegador no deja guardar");
+      if (!Decks.upsert({ name: `${name} (filtrado)`, cmds: built.cmds, cards: built.cards, prints: built.prints })) throw new Error("el navegador no deja guardar");
       toast("Copia guardada en Mis mazos");
     } catch (err) { toast("No se pudo guardar: " + (err.message || err)); }
   },
 });
-initCollection({ esc, toast, attachAC, thinking, pipsHTML, getDeck: () => deck, onChange: () => { renderColDeck(); if (!$("#view-mazos").hidden) renderDecks(); } });
+initCollection({ esc, toast, attachAC, thinking, pipsHTML, getDeck: () => deck, openArt: n => { const c = SF.cached(n); if (c) openZoom(c, { art: true }); }, onChange: () => { renderColDeck(); if (!$("#view-mazos").hidden) renderDecks(); } });
 
 initFinder({ esc, thinking, aiReady });
 initGuided({
