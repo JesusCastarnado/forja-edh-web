@@ -3,7 +3,9 @@
 // de Card Game Base (cardgamebase.com), que publica cada mazo filtrado completo en una tabla `mtg_deck`.
 // Se leen con su API pública de WordPress (que devuelve los artículos enteros: por eso se piden solo 30) y se
 // devuelven como listas en texto, con el enlace al artículo.
-// GET /api/filtraciones → { decks: [{ id, name, cmds, text, newCards, source, site, date }] }
+// GET /api/filtraciones → { decks: [{ id, name, cmds, text, newCards, images, source, site, date }] }
+// `images`: { nombre de carta nueva → imagen de la carta en el artículo }. Las cartas filtradas aún no están en
+// Scryfall y los artículos no escriben su texto: la imagen es lo único que hay (el texto se lee en ella).
 const SITE = "https://cardgamebase.com";
 const DAYS = 75; // artículos de los últimos 75 días
 
@@ -53,6 +55,28 @@ export function parseDecks(html) {
   return out;
 }
 
+// Imágenes de cartas del artículo: { alt, url } (el `src` de verdad va en data-src; src es un marcador).
+export function parseImages(html) {
+  const out = [];
+  for (const m of String(html || "").matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0], attr = k => { const a = new RegExp(`\\s${k}="([^"]*)"`, "i").exec(tag); return a ? decode(a[1]) : ""; };
+    const url = [attr("data-src"), attr("src")].find(u => /^https:\/\//i.test(u));
+    if (url) out.push({ alt: attr("alt"), url });
+  }
+  return out;
+}
+const key = s => decode(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+// La imagen de cada carta: la que tiene su nombre al principio del texto alternativo o del nombre de archivo.
+export function imagesFor(names, imgs) {
+  const out = {};
+  for (const n of names) {
+    const k = key(n); if (k.length < 3) continue;
+    const hit = imgs.find(i => key(i.alt).startsWith(k)) || imgs.find(i => key(decodeURIComponent(i.url.split("/").pop() || "")).startsWith(k));
+    if (hit) out[n] = hit.url;
+  }
+  return out;
+}
+
 export const toText = d => `Commander\n${d.cmds.map(n => `1 ${n}`).join("\n")}\n\nDeck\n${d.cards.map(c => `${c.q} ${c.name}`).join("\n")}`;
 
 export default async function handler(req, res) {
@@ -66,7 +90,7 @@ export default async function handler(req, res) {
     const seen = new Set(), decks = [];
     for (const p of Array.isArray(posts) ? posts : []) {
       if (NOT_A_LIST.test(strip(p.title && p.title.rendered))) continue;
-      const found = parseDecks((p.content && p.content.rendered) || "");
+      const html = (p.content && p.content.rendered) || "", found = parseDecks(html), imgs = parseImages(html);
       found.forEach((d, i) => {
         const key = d.cmds.map(n => n.toLowerCase()).sort().join("|");
         if (seen.has(key)) return; // el mismo mazo en otro artículo (se queda el más reciente)
@@ -75,6 +99,7 @@ export default async function handler(req, res) {
         decks.push({
           id: `cgb-${p.id}-${i}`, name: name.slice(0, 80), cmds: d.cmds, text: toText(d),
           newCards: d.cards.filter(c => c.isNew).map(c => c.name),
+          images: imagesFor(d.cards.filter(c => c.isNew).map(c => c.name).concat(d.cmds), imgs),
           source: p.link, site: "Card Game Base", date: p.modified || p.date,
         });
       });
