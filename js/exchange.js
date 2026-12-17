@@ -2,6 +2,7 @@
 // - Archidekt: su API pública se lee a través de /api/archidekt (api/archidekt.js y dev/serve.ps1).
 // - Moxfield: no ofrece una forma pública de leer mazos desde otras webs, así que se explica cómo
 //   copiar la lista desde Moxfield (Export → Copy for MTGA) y pegarla.
+import { printTag, key } from "./analysis.js";
 
 // ¿El texto es solo un enlace de un mazo? → { site: "archidekt" | "moxfield", id } o null.
 export function deckLink(text) {
@@ -46,5 +47,7 @@ export function exportText(deck, fmt) {
   const cmds = deck.cmds || [], cards = [...deck.cards.values()].sort((a, b) => a.c.name.localeCompare(b.c.name));
   if (fmt === "archidekt") return [...cmds.map(c => `1x ${c.name} [Commander{top}]`), ...cards.map(e => `${e.q}x ${e.c.name}`)].join("\n");
   if (fmt === "plain") return [...cmds.map(c => `1 ${c.name} *CMDR*`), ...cards.map(e => `${e.q} ${e.c.name}`)].join("\n");
-  return (cmds.length ? `Commander\n${cmds.map(c => `1 ${c.name}`).join("\n")}\n\nDeck\n` : "") + cards.map(e => `${e.q} ${e.c.name}`).join("\n");
+  // Moxfield y Arena entienden la edición: « (CMM) 400 *F*» lleva el arte elegido de cada carta.
+  const pt = c => printTag(deck.prints && deck.prints.get(key(c)));
+  return (cmds.length ? `Commander\n${cmds.map(c => `1 ${c.name}${pt(c)}`).join("\n")}\n\nDeck\n` : "") + cards.map(e => `${e.q} ${e.c.name}${pt(e.c)}`).join("\n");
 }

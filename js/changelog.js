@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 98, fecha: "2026-12-17", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
+    texto: "Para los ludópatas: en la ficha de cualquier carta, «🎨 Arte» te enseña todas sus ediciones y eliges la tuya, también si es foil. Se guarda en tu colección (con su precio de esa edición) y en el mazo de Analizar, que la enseña con ese arte. En la lista del mazo va como «1 Sol Ring (CMM) 400 *F*», así que se guarda con el mazo y se exporta a Moxfield tal cual, y al importar listas o CSV de ManaBox y Moxfield se respeta la edición que traen." },
   { id: 97, fecha: "2026-12-17", titulo: "Más filtraciones: los mazos enteros se cargan solos", ir: "#filtraciones/mazos",
     texto: "Filtraciones ya no depende solo de Scryfall, que no publica filtraciones. Los mazos de Commander filtrados enteros se traen solos de Card Game Base en cuanto se publican, y sus cartas nuevas salen también en «Cartas», aunque de las que aún no tienen imagen solo se ve el nombre." },
   { id: 96, fecha: "2026-12-17", titulo: "Filtraciones: cartas y mazos de lo que aún no ha salido", ir: "#filtraciones",

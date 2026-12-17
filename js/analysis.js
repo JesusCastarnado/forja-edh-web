@@ -21,24 +21,32 @@ export function parseList(text) {
     if (/^(commanders?|comandantes?)$/.test(low)) { section = "cmd"; continue; }
     if (/^(deck|mazo|main|mainboard|main deck|library|creatures?|lands?|instants?|sorcery|sorceries|artifacts?|enchantments?|planeswalkers?|criaturas|tierras)$/.test(low)) { section = "main"; continue; }
     if (/^(sideboard|maybeboard|considering|tokens?|companion|banquillo)$/.test(low)) { section = "skip"; continue; }
-    const isC = /\*cmdr\*|\[commander\]/i.test(l);
+    const isC = /\*cmdr\*|\[commander\]/i.test(l), foil = /\*[fe]\*/i.test(l);
     l = l.replace(/\*cmdr\*|\*f\*|\*e\*|\[[^\]]*\]|\^[^^]*\^/gi, "").trim();
     let qty = 1, name = l; const m = l.match(/^(\d+)\s*x?\s+(.+)$/i); if (m) { qty = +m[1]; name = m[2]; }
+    // «1 Sol Ring (CMM) 400 *F*» (Moxfield, Arena, Archidekt): la impresión concreta, si viene.
+    const pm = name.match(/\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([\w\-★]+))?\s*$/);
     name = name.replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+[\w\-★]+)?\s*$/, "").replace(/\s+#\S+$/, "").trim();
     if (section === "skip" || !name) continue;
     const e = { qty, name };
+    if (pm && pm[2]) e.print = { s: pm[1].toLowerCase(), n: pm[2], f: foil };
     if (section === "cmd" || isC) cmd.push(e); else { main.push(e); blocks[blocks.length - 1].push(e); }
   }
   const bs = blocks.filter(b => b.length);
   return { main, cmd, lastBlock: bs.length > 1 ? bs[bs.length - 1] : null };
 }
 
+// « (CMM) 400 *F*»: la impresión elegida, como la escriben Moxfield y Arena ("" si no hay).
+export const printTag = p => (p && p.s && p.n ? ` (${String(p.s).toUpperCase()}) ${p.n}${p.f ? " *F*" : ""}` : "");
+// `d.prints` (opcional): Map(nombre normalizado → impresión) con el arte elegido de cada carta.
 export function deckToText(d) {
-  const lines = [];
-  if (d.cmds.length) { lines.push("Commander"); d.cmds.forEach(c => lines.push("1 " + c.name)); lines.push(""); lines.push("Deck"); }
-  [...d.cards.values()].sort((a, b) => sortKey(a.c) - sortKey(b.c) || a.c.name.localeCompare(b.c.name)).forEach(e => lines.push(e.q + " " + e.c.name));
+  const lines = [], pr = c => printTag(d.prints && d.prints.get(key(c)));
+  if (d.cmds.length) { lines.push("Commander"); d.cmds.forEach(c => lines.push("1 " + c.name + pr(c))); lines.push(""); lines.push("Deck"); }
+  [...d.cards.values()].sort((a, b) => sortKey(a.c) - sortKey(b.c) || a.c.name.localeCompare(b.c.name)).forEach(e => lines.push(e.q + " " + e.c.name + pr(e.c)));
   return lines.join("\n");
 }
+// La lista sin las impresiones, para saber si solo ha cambiado el arte.
+export const stripPrints = text => String(text || "").replace(/ \([A-Z0-9]{2,6}\) \S+( \*F\*)?$/gm, "");
 
 const GROUPS = [["Criaturas", /Creature/], ["Planeswalkers", /Planeswalker/], ["Batallas", /Battle/], ["Instantáneos", /Instant/], ["Conjuros", /Sorcery/], ["Artefactos", /Artifact/], ["Encantamientos", /Enchantment/], ["Otros", /./]];
 export const ORDER = ["Criaturas", "Planeswalkers", "Batallas", "Instantáneos", "Conjuros", "Artefactos", "Encantamientos", "Otros", "Tierras"];
