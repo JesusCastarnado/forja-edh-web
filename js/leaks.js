@@ -23,6 +23,7 @@ export function initLeaks(helpers) {
     if (e.target.id === "lkSet") { st.set = e.target.value; st.shown = PAGE; renderCardList(); }
   });
   root.addEventListener("click", e => {
+    const z = e.target.closest("[data-lkimg]"); if (z) { openLeakZoom(z); return; }
     const b = e.target.closest("[data-lk]"); if (!b) return;
     const a = b.dataset.lk;
     if (a === "only") { st.only = b.dataset.v; st.shown = PAGE; renderCardTools(); renderCardList(); }
@@ -179,10 +180,31 @@ function renderCardList() {
       <div class="meta lkmeta"><span class="lkset" title="${e(c.set)} · sale el ${e(c.released)}">${c.isCmd ? '<span class="tag new">Comandante</span> ' : ""}${e(c.set)}</span>${H.pipsHTML(c.ci)}</div></div>`).join("")}</div></div>`).join("")
     + (all.length > list.length ? `<div class="row gmore"><button class="btn" data-lk="more">Ver más (${all.length - list.length})</button></div>` : "")
     + (extra.length ? `<div class="vgroup"><h4>Nuevas en mazos filtrados · ${extra.length}</h4>
-      <p class="muted small" style="margin-top:0">Cartas nuevas que se conocen por las listas filtradas. Las que Scryfall aún no tiene salen solo con su nombre; pulsa el mazo para verlo entero.</p>
+      <p class="muted small" style="margin-top:0">Cartas nuevas que se conocen por las listas filtradas. Las que Scryfall aún no tiene salen con la imagen de la filtración: púlsala para leerla en grande, o pulsa el mazo para verlo entero.</p>
       <div class="grid-cards">${extra.map(x => `<div class="gc-item">
-        ${x.c ? `<button class="vcard" data-name="${e(x.c.name)}" aria-label="${e(x.c.name)}">${x.c.img ? `<img src="${e(x.c.img)}" alt="" loading="lazy">` : `<span class="noimg">${e(x.c.name)}</span>`}</button>` : `<div class="vcard lknoimg"><span class="noimg">${e(x.name)}</span></div>`}
+        ${x.c ? `<button class="vcard" data-name="${e(x.c.name)}" aria-label="${e(x.c.name)}">${x.c.img ? `<img src="${e(x.c.img)}" alt="" loading="lazy">` : `<span class="noimg">${e(x.c.name)}</span>`}</button>` : leakTile(x.name, (x.deck.images || {})[x.name], x.deck)}
         <div class="meta lkmeta"><a class="lkset" href="#filtraciones/mazo/${e(x.deck.id)}">${e(x.deck.name)}</a>${x.c ? H.pipsHTML(x.c.ci) : ""}</div></div>`).join("")}</div></div>` : "");
+}
+
+/* ---------- Cartas filtradas que Scryfall aún no tiene ---------- */
+// Su imagen sale del artículo de la filtración (no hay texto escrito: se lee en la imagen, en grande al pulsarla).
+function leakTile(name, url, d) {
+  const e = H.esc;
+  return url ? `<button class="vcard lkimg" data-lkimg="${e(url)}" data-lkname="${e(name)}" data-lksrc="${e((d && d.source) || "")}" data-lksite="${e((d && d.site) || "")}" aria-label="Ver ${e(name)} en grande"><img src="${e(url)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`
+    : `<div class="vcard lknoimg"><span class="noimg">${e(name)}</span></div>`;
+}
+let zoomDlg = null;
+function openLeakZoom(b) {
+  const e = H.esc;
+  if (!zoomDlg) {
+    zoomDlg = document.createElement("dialog"); zoomDlg.className = "lkzoom"; document.body.append(zoomDlg);
+    zoomDlg.addEventListener("click", ev => { if (ev.target === zoomDlg || ev.target.closest("[data-lkclose]")) zoomDlg.close(); });
+  }
+  const { lkimg: url, lkname: name, lksrc: src, lksite: site } = b.dataset;
+  zoomDlg.innerHTML = `<img src="${e(url)}" alt="${e(name)}" referrerpolicy="no-referrer">
+    <div class="lkzmeta"><b>${e(name)}</b><p class="muted small">Carta filtrada: aún no está en Scryfall, así que su texto solo se puede leer en la imagen${site ? ` (de ${e(site)})` : ""}.</p>
+    <div class="row">${src ? `<a class="btn sm" href="${e(src)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ver la filtración ↗</a>` : ""}<button class="btn sm" data-lkclose>Cerrar</button></div></div>`;
+  zoomDlg.showModal();
 }
 
 /* ---------- Mazos ---------- */
@@ -229,9 +251,10 @@ async function showDeck(id, my) {
   for (const x of deck.cards.values()) (groups[A.groupOf(x.c)] ||= []).push(x);
   $("#lkBody").innerHTML = `
     <div class="panel sshead">
+      ${deck.cmds.length ? "" : (d.cmds || []).filter(n => (d.images || {})[n]).map(n => `<button class="sscmdimg" data-lkimg="${e(d.images[n])}" data-lkname="${e(n)}" data-lksrc="${e(d.source || "")}" data-lksite="${e(d.site || "")}" aria-label="Ver ${e(n)} en grande"><img class="gthumb" src="${e(d.images[n])}" alt="" referrerpolicy="no-referrer"></button>`).join("")}
       ${deck.cmds.filter(c => c.art).map(c => `<button class="cn sscmdimg" data-name="${e(c.name)}" title="Ver ${e(c.name)} en grande" aria-label="Ver ${e(c.name)} en grande"><img class="gthumb" src="${e(c.art)}" alt=""></button>`).join("")}
       <div style="min-width:0"><div class="eyebrow">Mazo filtrado${d.set_name ? " · " + e(d.set_name) : ""}${d.site ? " · según " + e(d.site) : ""}</div><div class="gname">${e(d.name)}</div>
-        <div class="muted small">${deck.cmds.map(c => `<button class="cn" data-name="${e(c.name)}">${e(c.name)}</button>`).join(" + ") || "Sin comandante"} ${H.pipsHTML(s.ci)}</div></div>
+        <div class="muted small">${deck.cmds.map(c => `<button class="cn" data-name="${e(c.name)}">${e(c.name)}</button>`).join(" + ") || e((d.cmds || []).join(" + ")) || "Sin comandante"} ${H.pipsHTML(s.ci)}</div></div>
       <div class="gstats"><div><span class="eyebrow">Cartas</span><b>${s.total}</b></div><div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div><div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div><div><span class="eyebrow">Bracket</span><b>B${s.bracket}</b></div></div>
     </div>
     <div class="row" style="margin:12px 0 18px">
@@ -241,8 +264,8 @@ async function showDeck(id, my) {
       ${d.source ? `<a class="btn" href="${e(d.source)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Fuente ↗</a>` : ""}
     </div>
     ${d.note ? `<p class="muted">${e(d.note)}</p>` : ""}
-    ${deck.unknown && deck.unknown.length ? `<div class="vgroup"><h4>Aún no están en Scryfall · ${deck.unknown.length}</h4><p class="muted small" style="margin-top:0">Cartas nuevas que solo se conocen por la filtración (Scryfall no publica filtraciones): de momento, solo el nombre. No cuentan en las cifras de arriba.</p>
-      <div class="grid-cards">${deck.unknown.map(n => `<div class="gc-item"><div class="vcard lknoimg"><span class="noimg">${e(n)}</span></div></div>`).join("")}</div></div>` : ""}
+    ${deck.unknown && deck.unknown.length ? `<div class="vgroup"><h4>Cartas nuevas filtradas · ${deck.unknown.length}</h4><p class="muted small" style="margin-top:0">Cartas nuevas que solo se conocen por la filtración (Scryfall no publica filtraciones): salen con la imagen de la filtración, y al pulsarlas se ven en grande para leer qué hacen. No cuentan en las cifras de arriba.</p>
+      <div class="grid-cards">${deck.unknown.map(n => `<div class="gc-item">${leakTile(n, (d.images || {})[n], d)}<div class="meta"><span>${e(n)}</span></div></div>`).join("")}</div></div>` : ""}
     ${A.ORDER.filter(g => groups[g]).map(g => {
       const arr = groups[g].sort((a, b) => a.c.cmc - b.c.cmc || a.c.name.localeCompare(b.c.name));
       return `<div class="vgroup"><h4>${g} · ${arr.reduce((n, x) => n + x.q, 0)}</h4><div class="grid-cards">${arr.map(({ c, q }) => `<div class="gc-item">
