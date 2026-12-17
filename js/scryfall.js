@@ -189,3 +189,40 @@ export function newCommanders(days = 120) {
     .then(list => list.sort((a, b) => known(b).localeCompare(known(a)) || b.released.localeCompare(a.released)))
     .catch(() => []);
 }
+
+// ---------- Filtraciones ----------
+// Cuándo se conoció una carta: la fecha de su preview o, si no la tiene, la de salida.
+export const knownAt = c => c.previewed || c.released;
+const byKnown = list => list.sort((a, b) => knownAt(b).localeCompare(knownAt(a)) || b.released.localeCompare(a.released) || a.name.localeCompare(b.name));
+let leakCache = null;
+// Cartas nuevas (no reimpresiones) de las colecciones que aún no han salido, las filtradas hace menos primero.
+export function leakedCards() {
+  if (!leakCache) {
+    leakCache = search(`date>${isoDaysAgo(0)} game:paper not:reprint`, { order: "released", dir: "desc", pages: 6 }).then(byKnown);
+    leakCache.catch(() => { leakCache = null; });
+  }
+  return leakCache;
+}
+let setsCache = null;
+// Colecciones que aún no han salido, la más cercana primero: [{ code, name, type, released, count, icon }].
+export function upcomingSets() {
+  if (!setsCache) {
+    const today = isoDaysAgo(0);
+    setsCache = sf("/sets").then(r => (r && r.data || [])
+      .filter(s => s.released_at && s.released_at > today && !s.digital && s.card_count > 0)
+      .map(s => ({ code: s.code, name: s.name, type: s.set_type, released: s.released_at, count: s.card_count, icon: s.icon_svg_uri || "" }))
+      .sort((a, b) => a.released.localeCompare(b.released) || a.name.localeCompare(b.name)));
+    setsCache.catch(() => { setsCache = null; });
+  }
+  return setsCache;
+}
+const setCards = new Map();
+// Todas las cartas reveladas de una colección (reimpresiones incluidas), por número de colección.
+export function cardsOfSet(code) {
+  if (!setCards.has(code)) {
+    const p = search(`e:${code}`, { order: "set", pages: 4 });
+    p.catch(() => { if (setCards.get(code) === p) setCards.delete(code); });
+    setCards.set(code, p);
+  }
+  return setCards.get(code);
+}

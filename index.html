@@ -39,6 +39,7 @@
     <symbol id="i-life" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.5-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.5 12 20 12 20z"/></symbol>
     <symbol id="i-news" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L4 20z"/></symbol>
+    <symbol id="i-leak" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14 9a5 5 0 0 1 6-6l-3 3 2 2 3-3a5 5 0 0 1-6 6L6 21a2 2 0 0 1-3-3zM4 3l5 4-2 2-4-5zM14 15l6 6 2-2-6-6"/></symbol>
   </defs>
 </svg>
@@ -64,11 +65,13 @@
     <a href="#mano" data-view="mano" class="tx">Probar mano</a>
     <a href="vidas.html" class="tx">Contador de vidas</a>
     <span class="rail-group">Explorar</span>
+    <a href="#filtraciones" data-view="filtraciones"><svg class="ico" aria-hidden="true"><use href="#i-leak"/></svg><span class="rail-label">Filtraciones</span></a>
     <div class="tmore">
       <button type="button" class="tmorebtn" id="tabMore" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-tools"/></svg><span class="rail-label">Herramientas</span> <span aria-hidden="true">▾</span></button>
       <div class="hmenu tmenu" id="tabMoreMenu" role="menu" hidden>
         <a role="menuitem" href="#buscar" data-view="buscar">Buscador</a>
         <a role="menuitem" href="#coleccion" data-view="coleccion">Colección</a>
+        <a role="menuitem" href="#filtraciones" data-view="filtraciones">Filtraciones</a>
         <a href="#comparar" data-view="comparar" role="menuitem">Comparar mazos</a>
         <a href="#mano" data-view="mano" role="menuitem">Probar mano</a>
         <a href="#simulador" role="menuitem">Simulador</a>
@@ -273,7 +276,7 @@
     <div class="panel" id="cmdPreview"></div>
   </div>
   <div class="panel" style="margin-top:16px">
-    <h3>Comandantes nuevos</h3>
+    <div class="row between"><h3>Comandantes nuevos</h3><a class="small" href="#filtraciones">Todas las filtraciones →</a></div>
     <p class="muted small" style="margin:0 0 10px">De los últimos 4 meses, con las filtraciones (previews) más recientes primero. Pulsa uno para construir con él.</p>
     <div class="grid-cards" id="newCmds"></div>
   </div>
@@ -524,6 +527,10 @@
 </section>
 
 <!-- ===================== MANO ===================== -->
+<!-- ===================== FILTRACIONES ===================== -->
+<!-- Cartas y mazos filtrados de las colecciones que aún no han salido (js/leaks.js) -->
+<section id="view-filtraciones" hidden><div id="leakView"></div></section>
+
 <!-- ===================== ADMIN (solo administradores) ===================== -->
 <section id="view-admin" hidden>
   <div class="hero">

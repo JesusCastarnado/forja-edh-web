@@ -1043,3 +1043,21 @@ dialog.sheet[open]{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
 .dly-prop:last-child{border-bottom:0;padding-bottom:0}
 .dly-prop input[type=date]{width:auto}
 @media (max-width:620px){.dly-row{grid-template-columns:64px minmax(0,1fr) auto}.dly-art{display:none}.dly-row.editing{grid-template-columns:1fr}}
+
+/* ---------- Filtraciones (js/leaks.js) y Admin → Mazos filtrados ---------- */
+.lktools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:14px}
+.lktools input[type=search]{flex:1 1 240px;min-width:0}
+.lktools select{flex:0 1 260px;min-width:0}
+.lkmeta{flex-wrap:wrap}
+.lkset{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lkprods{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.lkprod{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);text-decoration:none;color:var(--fg);transition:border-color .12s,background-color .12s}
+.lkprod:hover{border-color:var(--accent);background:var(--raise)}
+.seticon{display:inline-block;flex:none;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.lkprod small{display:block;color:var(--muted)}
+.lksethead{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.adm-leaks{display:grid;gap:12px;margin-bottom:16px}
+.lkadd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lkadd .lkwide{grid-column:1/-1}
+@media (max-width:620px){.lkadd{grid-template-columns:1fr}}
+.lkrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}

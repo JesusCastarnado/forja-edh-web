@@ -267,4 +267,27 @@ create policy "Admins programan comandantes del día" on public.daily_commanders
 grant select on public.daily_commanders to anon, authenticated;
 grant insert, update, delete on public.daily_commanders to authenticated;
 
+-- ===================== Mazos filtrados =====================
+-- Mazos completos que se han filtrado antes de salir (Filtraciones → Mazos). Se añaden desde Admin.
+-- Cualquiera los lee; solo los administradores los cambian.
+create table if not exists public.leaked_decks (
+  id       bigint generated always as identity primary key,
+  name     text not null check (char_length(name) between 2 and 80),
+  set_name text not null default '' check (char_length(set_name) <= 80),
+  cmds     jsonb not null default '[]'::jsonb,
+  text     text not null check (char_length(text) between 1 and 20000),
+  stats    jsonb not null default '{}'::jsonb,
+  source   text not null default '' check (char_length(source) <= 300),
+  note     text not null default '' check (char_length(note) <= 300),
+  added    timestamptz not null default now()
+);
+alter table public.leaked_decks enable row level security;
+drop policy if exists "Ver mazos filtrados" on public.leaked_decks;
+create policy "Ver mazos filtrados" on public.leaked_decks for select to anon, authenticated using (true);
+drop policy if exists "Admins gestionan mazos filtrados" on public.leaked_decks;
+create policy "Admins gestionan mazos filtrados" on public.leaked_decks for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+grant select on public.leaked_decks to anon, authenticated;
+grant insert, update, delete on public.leaked_decks to authenticated;
+
 notify pgrst, 'reload schema';

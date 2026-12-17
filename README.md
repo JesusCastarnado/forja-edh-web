@@ -149,6 +149,14 @@ Un buscador de cartas aparte, que no mira ningún mazo (`#buscar`). Pides las ca
 - **Favoritas**: en la ficha de cualquier carta (aquí o en cualquier parte de la web), «☆ Favorita» la guarda; salen en la pestaña «★ Favoritas» del buscador. Se guardan con la colección: en este navegador y, si has iniciado sesión, también en la nube (tabla `collections`, sin SQL nuevo), así que te salen en todos tus dispositivos.
 - **Añadir a un mazo**: en la ficha, «Añadir a un mazo ▾» lista tus mazos de «Mis mazos» (y el de Analizar si no está guardado) y la añade con un clic. Avisa si ya está o si se sale de los colores del comandante; la versión anterior queda en el historial del mazo.
 
+### Filtraciones
+
+Un apartado de **Explorar** (`#filtraciones`, también en Herramientas, en «Más» del móvil y con el enlace «Todas las filtraciones →» de «Comandantes nuevos» en Construir) con lo que se sabe de las colecciones que aún no han salido (`js/leaks.js`):
+
+- **Cartas**: todas las cartas nuevas (no reimpresiones) de las colecciones que aún no han salido, según Scryfall, agrupadas por el día en que se filtraron (preview), las de hoy arriba. Se pueden buscar por nombre, tipo o texto, quedarse con una colección y ver «Solo comandantes». Al pulsar una se abre su ficha.
+- **Mazos**: primero los **mazos completos filtrados**. Pulsa «Ver el mazo» y lo ves entero (`#filtraciones/mazo/<id>`): el comandante, las cifras, todas las cartas por tipo con su imagen, y los botones «Abrir en Analizar» (avisa si vas a perder el mazo que tienes ahí), «Guardar una copia» (en Mis mazos), «Copiar lista» y «Fuente». Si alguna carta aún no está en Scryfall, lo dice. Debajo salen los **mazos de Commander que vienen** (colecciones de tipo Commander de Scryfall que aún no han salido): cada uno abre todas sus cartas reveladas, reimpresiones incluidas, con los comandantes arriba (`#filtraciones/set/<código>`). Scryfall no dice a qué mazo va cada carta, por eso salen juntas.
+- **Añadir un mazo filtrado** (solo administradores): en **Admin → Mazos filtrados**, pega la lista (como en Analizar, con el comandante) o el enlace de un mazo público de Archidekt, y si quieres el nombre, la colección, el enlace de la fuente y una nota. Se calculan las cifras y aparece al momento en Filtraciones; «Quitar» lo borra. Están en la tabla `leaked_decks` de Supabase (cualquiera la lee; solo los administradores la cambian). Si no existe, Admin avisa de que falta ejecutar `supabase/schema.sql`. Moxfield no deja leer sus mazos desde otras webs: copia la lista desde Moxfield y pégala.
+
 ### Mis mazos
 
 Tus mazos guardados, cada uno con el arte del comandante, una franja con sus colores y sus cifras con nombre y siempre en el mismo orden (**Cartas**, **Bracket**, **Nota** y **Precio**), para compararlos de un vistazo; en las tarjetas estrechas, en dos filas de dos. Debajo, la fecha, cuántas cartas te faltan (si tienes colección) y si está en la comunidad.
@@ -509,6 +517,8 @@ js/edhrec.js          datos de EDHREC de cada comandante: sinergia y % de mazos 
 js/trim.js            «Ajustar a 100»: qué cartas quitar y por qué (sin IA)
 js/daily.js           comandante del día: lo programado en Admin o el que elige la web
 js/admdaily.js        Admin → Comandante del día: la cola, cambiarlo y aceptar propuestas
+js/leaks.js           «Filtraciones» (Explorar): cartas filtradas, mazos filtrados y los mazos de Commander que vienen
+js/admleaks.js        Admin → Mazos filtrados: añadirlos (lista o enlace de Archidekt) y quitarlos
 js/compare.js         pestaña «Comparar»
 js/goldfish.js        pestaña «Probar mano»: partida en solitario y simulación (traduce las cartas con simCard)
 js/sim.js             motor del simulador de partidas (sin DOM)

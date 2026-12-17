@@ -4,6 +4,7 @@
 import * as Cloud from "./cloud.js";
 import { kindLabel, STATUS, fbHint } from "./feedback.js";
 import { initAdmDaily, loadAdmDaily } from "./admdaily.js";
+import { initAdmLeaks, loadAdmLeaks } from "./admleaks.js";
 
 const $ = s => document.querySelector(s);
 let H = null; // utilidades de app.js: esc, toast, thinking
@@ -20,6 +21,7 @@ const monthStart = () => { const d = new Date(); return new Date(d.getFullYear()
 export function initAdmin(helpers) {
   H = helpers;
   initAdmDaily(helpers);
+  initAdmLeaks(helpers);
   // El botón «Admin» de la cabecera solo aparece a los administradores.
   Cloud.onState(async s => { $("#btnAdmin").hidden = !(s.user && await Cloud.isAdmin()); });
   const root = $("#view-admin");
@@ -58,8 +60,8 @@ export async function showAdmin() {
   const err = acc.error || users.error || usage.error;
   if (err) { root.innerHTML = `<p class="no">No se pudieron leer los datos: ${H.esc(err.message)}. ¿Están creadas las tablas del panel en Supabase (supabase/schema.sql)?</p>`; return; }
   data = { access: acc.data || [], users: users.data || [], usage: (usage.data || []).map(u => ({ ...u, cost: +u.cost_usd || 0, t: new Date(u.at) })) };
-  root.innerHTML = `<section class="panel adm-daily" id="admDaily"></section><section class="panel adm-fb" id="admFeedback"></section><div class="adm-grid"><section class="panel" id="admAccess"></section><section class="panel" id="admUsage"></section></div>`;
-  renderAccess(); renderUsage(); loadFeedback(); loadAdmDaily();
+  root.innerHTML = `<section class="panel adm-daily" id="admDaily"></section><section class="panel adm-leaks" id="admLeaks"></section><section class="panel adm-fb" id="admFeedback"></section><div class="adm-grid"><section class="panel" id="admAccess"></section><section class="panel" id="admUsage"></section></div>`;
+  renderAccess(); renderUsage(); loadFeedback(); loadAdmDaily(); loadAdmLeaks();
 }
 
 /* ---------- sugerencias ---------- */
