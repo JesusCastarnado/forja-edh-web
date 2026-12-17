@@ -41,7 +41,12 @@ export function parseDecks(html) {
       const q = parseInt(t[2], 10), name = strip(t[3]);
       if (!name || !(q > 0) || q > 99) continue;
       if (/^commanders?$/.test(section)) deck.cmds.push(name);
-      else deck.cards.push({ q, name, isNew: /^new cards?/.test(section) });
+      else {
+        // Una carta nueva que el artículo pone también en su tipo: se cuenta una vez, marcada como nueva.
+        const isNew = /^new cards?/.test(section), same = deck.cards.find(c => c.name.toLowerCase() === name.toLowerCase());
+        if (same) { same.isNew = same.isNew || isNew; continue; }
+        deck.cards.push({ q, name, isNew });
+      }
     }
     if (deck.cmds.length && deck.cards.length) out.push(deck);
   }
