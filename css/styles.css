@@ -1061,3 +1061,5 @@ dialog.sheet[open]{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
 .lkadd .lkwide{grid-column:1/-1}
 @media (max-width:620px){.lkadd{grid-template-columns:1fr}}
 .lkrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.lknoimg{cursor:default;width:100%}
+.lknoimg .noimg{font-family:var(--f-display);font-size:15px;line-height:1.25}

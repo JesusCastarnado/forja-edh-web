@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 97, fecha: "2026-12-17", titulo: "Más filtraciones: los mazos enteros se cargan solos", ir: "#filtraciones/mazos",
+    texto: "Filtraciones ya no depende solo de Scryfall, que no publica filtraciones. Los mazos de Commander filtrados enteros se traen solos de Card Game Base en cuanto se publican, y sus cartas nuevas salen también en «Cartas», aunque de las que aún no tienen imagen solo se ve el nombre." },
   { id: 96, fecha: "2026-12-17", titulo: "Filtraciones: cartas y mazos de lo que aún no ha salido", ir: "#filtraciones",
     texto: "Nuevo apartado en Explorar. En «Cartas» salen todas las cartas nuevas que se han filtrado, las de hoy arriba, y puedes buscarlas, quedarte con una colección o ver solo los comandantes. En «Mazos» están los mazos completos filtrados: pulsa uno y lo ves entero, carta a carta, y puedes abrirlo en Analizar o guardarte una copia. También salen los mazos de Commander que vienen, con todas sus cartas ya reveladas." },
   { id: 95, fecha: "2026-12-17", titulo: "Las últimas filtraciones, primero", ir: "#construir",
