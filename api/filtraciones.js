@@ -1,7 +1,8 @@
 // Función de Vercel: mazos de Commander filtrados (o recién revelados) enteros, para «Filtraciones → Mazos».
 // Scryfall no publica filtraciones ni dice a qué mazo va cada carta, así que las listas salen de los artículos
 // de Card Game Base (cardgamebase.com), que publica cada mazo filtrado completo en una tabla `mtg_deck`.
-// Se leen con su API pública de WordPress y se devuelven como listas en texto, con el enlace al artículo.
+// Se leen con su API pública de WordPress (que devuelve los artículos enteros: por eso se piden solo 30) y se
+// devuelven como listas en texto, con el enlace al artículo.
 // GET /api/filtraciones → { decks: [{ id, name, cmds, text, newCards, source, site, date }] }
 const SITE = "https://cardgamebase.com";
 const DAYS = 75; // artículos de los últimos 75 días
@@ -52,7 +53,7 @@ export const toText = d => `Commander\n${d.cmds.map(n => `1 ${n}`).join("\n")}\n
 export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Método no permitido" });
   const after = new Date(Date.now() - DAYS * 864e5).toISOString().slice(0, 19);
-  const url = `${SITE}/wp-json/wp/v2/posts?search=decklist&after=${after}&per_page=50&orderby=date&order=desc&_fields=id,date,modified,link,title,content`;
+  const url = `${SITE}/wp-json/wp/v2/posts?search=decklist&after=${after}&per_page=30&orderby=date&order=desc&_fields=id,date,modified,link,title,content`;
   try {
     const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "ForjaEDH/1.0 (filtraciones)" }, signal: AbortSignal.timeout(15000) });
     if (!r.ok) return res.status(502).json({ error: "Card Game Base no ha respondido bien" });
