@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 96, fecha: "2026-12-17", titulo: "Filtraciones: cartas y mazos de lo que aún no ha salido", ir: "#filtraciones",
+    texto: "Nuevo apartado en Explorar. En «Cartas» salen todas las cartas nuevas que se han filtrado, las de hoy arriba, y puedes buscarlas, quedarte con una colección o ver solo los comandantes. En «Mazos» están los mazos completos filtrados: pulsa uno y lo ves entero, carta a carta, y puedes abrirlo en Analizar o guardarte una copia. También salen los mazos de Commander que vienen, con todas sus cartas ya reveladas." },
   { id: 95, fecha: "2026-12-17", titulo: "Las últimas filtraciones, primero", ir: "#construir",
     texto: "En Construir, «Comandantes nuevos» enseña primero los comandantes que se han filtrado (o han salido) hace menos, y ya no mezcla reimpresiones. Antes salían arriba los de la colección que sale más tarde, aunque se conocieran hace meses, y las filtraciones de esta semana no aparecían." },
   { id: 94, fecha: "2026-12-15", titulo: "Tu propuesta puede ser el comandante del día", ir: "#sugerencias",
