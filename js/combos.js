@@ -18,6 +18,8 @@ const pack = v => ({
   produces: (v.produces || []).map(p => p.feature && p.feature.name).filter(Boolean),
   description: String(v.description || ""),
   prereq: [v.easyPrerequisites, v.notablePrerequisites].filter(Boolean).join("\n"),
+  // Piezas genéricas que también hacen falta («un sacrificador»): con alguna, ya no es un combo de dos cartas.
+  needs: Array.isArray(v.requires) ? v.requires.length : +v.requires || 0,
   tag: String(v.bracketTag || ""),
   popularity: +v.popularity || 0,
 });

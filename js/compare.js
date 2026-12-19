@@ -1,6 +1,7 @@
 // Comparar dos mazos: cartas que solo están en uno, en común, y cómo cambian curva, esqueleto, precio y bracket.
 import * as A from "./analysis.js";
 import * as Decks from "./decks.js";
+import { findCombos } from "./combos.js";
 import { money, cardMoney } from "./currency.js";
 
 const $ = s => document.querySelector(s);
@@ -63,6 +64,9 @@ async function compare() {
     last = { a, b, na: nameOf("A"), nb: nameOf("B") };
     st.innerHTML = [a, b].some(d => d.unknown.length) ? `<span class="lo">No encontradas: ${[...a.unknown, ...b.unknown].slice(0, 8).map(H.esc).join(", ")}${a.unknown.length + b.unknown.length > 8 ? "…" : ""}</span>` : "";
     paint();
+    // Los combos de dos cartas suben el bracket: se vuelve a pintar cuando llegan.
+    const [ca, cb] = await Promise.all([a, b].map(d => findCombos(d).catch(() => null)));
+    if (my === seq && (ca || cb)) { Object.assign(last, { ca, cb }); paint(); }
   } catch (e) {
     if (my === seq) st.innerHTML = `<span class="no">No se pudo consultar Scryfall: ${H.esc(e.message || e)}</span>`;
   }
@@ -70,7 +74,7 @@ async function compare() {
 
 function paint() {
   const { a, b, na, nb } = last, e = H.esc;
-  const sa = A.analyze(a), sb = A.analyze(b);
+  const sa = A.analyze(a, { combos: last.ca }), sb = A.analyze(b, { combos: last.cb });
   // Cartas: por nombre normalizado (los comandantes cuentan como cartas del mazo).
   const all = d => { const m = new Map(); d.cmds.forEach(c => m.set(A.key(c), { c, q: 1, cmd: true })); d.cards.forEach((v, k) => m.set(k, { ...v })); return m; };
   const ma = all(a), mb = all(b);

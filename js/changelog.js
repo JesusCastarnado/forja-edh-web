@@ -2,8 +2,10 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
-  { id: 99, fecha: "2026-12-17", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
+  { id: 100, fecha: "2026-12-19", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
     texto: "Para los ludópatas: en la ficha de cualquier carta, «🎨 Arte» te enseña todas sus ediciones y eliges la tuya, también si es foil. Se guarda en tu colección (con su precio de esa edición) y en el mazo de Analizar, que la enseña con ese arte. En la lista del mazo va como «1 Sol Ring (CMM) 400 *F*», así que se guarda con el mazo y se exporta a Moxfield tal cual, y al importar listas o CSV de ManaBox y Moxfield se respeta la edición que traen." },
+  { id: 99, fecha: "2026-12-19", titulo: "Los brackets nuevos ya están", ir: "#analizar",
+    texto: "Analizar usa las reglas de brackets del 14 de diciembre: B3 Clash ya no admite maná rápido ni combos de dos cartas, el nuevo B4 High-Power llega a 6 Game Changers y B5 Unlimited no tiene límites. Además te dice por qué tu mazo está en ese bracket y qué quitar para bajarlo. Tus mazos guardados se recalculan solos." },
   { id: 98, fecha: "2026-12-17", titulo: "Las cartas filtradas, con su imagen", ir: "#filtraciones/mazos",
     texto: "En los mazos filtrados, las cartas nuevas que aún no están en Scryfall ya salen con la imagen de la filtración en vez de solo el nombre. Púlsala y la ves en grande para leer qué hace." },
   { id: 97, fecha: "2026-12-17", titulo: "Más filtraciones: los mazos enteros se cargan solos", ir: "#filtraciones/mazos",

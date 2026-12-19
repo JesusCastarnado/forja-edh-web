@@ -1,5 +1,6 @@
 // Lectura de listas, estadísticas del mazo y generador automático. Sin red: trabaja con objetos de carta.
 import { norm, F } from "./scryfall.js";
+import { classify, gate } from "./brackets.js";
 export { F };
 
 export const BASICS = { W: "Plains", U: "Island", B: "Swamp", R: "Mountain", G: "Forest", C: "Wastes" };
@@ -60,7 +61,6 @@ export const TARGETS = [
   { k: "interaction", label: "Removal", lo: 7, t: 9 },
   { k: "wipes", label: "Barridos", lo: 2, t: 3 },
 ];
-export const BRK = { 1: "Exhibition", 2: "Core", 3: "Upgraded", 4: "Optimized", 5: "cEDH" };
 
 // `combos` (opcional): resultado de Combos.findCombos para este mazo; los combos cuentan para el bracket.
 export function analyze(d, { combos = null } = {}) {
@@ -91,15 +91,10 @@ export function analyze(d, { combos = null } = {}) {
   if (s.total !== 100) sc -= 5;
   s.score = Math.round(Math.max(0, Math.min(100, sc)));
   s.grade = s.score >= 90 ? "A+" : s.score >= 82 ? "A" : s.score >= 75 ? "B+" : s.score >= 67 ? "B" : s.score >= 58 ? "C+" : s.score >= 50 ? "C" : "D";
-  const gc = s.gc.length;
-  s.bracket = gc === 0 && s.tutors <= 3 ? 2 : gc <= 3 ? 3 : (gc >= 7 && s.avgCmc < 2.6 && s.tutors >= 5 ? 5 : 4);
-  if (combos) {
-    const inf = v => v.produces.some(p => /infinite|win the game|lose the game/i.test(p));
-    s.combos = combos.included.length;
-    s.twoCard = combos.included.filter(v => v.cards.length <= 2 && inf(v)).length;
-    s.ruthless = combos.included.filter(v => v.tag === "R").length;
-    if (s.ruthless) s.bracket = Math.max(s.bracket, 4); else if (s.twoCard) s.bracket = Math.max(s.bracket, 3);
-  }
+  // Bracket según las reglas oficiales (brackets.js), con el porqué.
+  const br = classify([...d.cmds, ...[...d.cards.values()].map(e => e.c)], combos && combos.included);
+  s.bracket = br.bracket; s.brk = br; s.fast = br.fast.length; s.combosKnown = !!combos;
+  if (combos) { s.combos = combos.included.length; s.twoCard = br.two.length; }
   s.level = s.bracket >= 4 && s.score >= 82 ? "Competitivo" : s.score >= 75 ? "Fuerte" : s.score >= 58 ? "Mejorado" : "Nivel precon";
   return s;
 }
@@ -161,15 +156,14 @@ export const OWNED_BONUS = 3;
 // `owns(c)`: si tienes la carta en tu colección; con `ownedOnly` solo se usan las tuyas y, si no, las tuyas van primero.
 export function fillDeck(cmds, cards, pool, basics, { bracket = 3, budget = 0, theme = "", boosted = new Set(), edh = null, owns = null, ownedOnly = false } = {}) {
   const ci = ciUnion(cmds), words = synergyWords(cmds, theme), size = 100 - cmds.length;
-  const gcMax = bracket <= 2 ? 0 : bracket === 3 ? 3 : 99;
-  let gcCount = [...cards.values()].filter(e => e.c.gc).length;
+  const room = gate(bracket, [...cmds, ...[...cards.values()].map(e => e.c)]);
   const cmdKeys = new Set(cmds.map(key));
   const ok = c => !cmdKeys.has(key(c)) && !cards.has(key(c)) && !isBasic(c) && c.legal && subsetCI(c.ci, ci)
-    && !(budget && c.price > budget) && !(c.gc && gcCount >= gcMax) && !(ownedOnly && owns && !owns(c));
+    && !(budget && c.price > budget) && room.fits(c) && !(ownedOnly && owns && !owns(c));
   const memo = new Map(), score = c => { const k = key(c); if (!memo.has(k)) memo.set(k, fitScore(c, { edh, words, boosted }) - (owns && !ownedOnly && owns(c) ? OWNED_BONUS : 0)); return memo.get(k); };
   const seen = new Set();
   const list = pool.filter(c => { const k = key(c); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => score(a) - score(b));
-  const take = c => { cards.set(key(c), { c, q: 1 }); if (c.gc) gcCount++; };
+  const take = c => { cards.set(key(c), { c, q: 1 }); room.add(c); };
   const count = pred => [...cards.values()].reduce((n, e) => n + (pred(e.c) ? e.q : 0), 0);
   const total = () => [...cards.values()].reduce((n, e) => n + e.q, 0);
   const quotas = [[F.RAMP, 10], [F.DRAW, 10], [F.REM, 8], [F.WIPE, bracket >= 3 ? 3 : 2]];

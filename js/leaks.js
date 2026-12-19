@@ -6,6 +6,7 @@
 import * as SF from "./scryfall.js";
 import * as A from "./analysis.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
+import { refine } from "./brkcache.js";
 import { money } from "./currency.js";
 
 const $ = s => document.querySelector(s);
@@ -214,7 +215,7 @@ function deckCard(d) {
   return `<article class="deckcard" data-lkdeck="${e(d.id)}">
       ${H.deckHead(d.name, d.cmds || [], s)}
       <div class="dbody">
-        ${d.stats ? H.deckStatsHTML(s) : H.thinking("Calculando sus cifras…")}
+        ${d.stats ? H.deckStatsHTML(d, s) : H.thinking("Calculando sus cifras…")}
         <div class="small muted">${d.set_name ? `<b>${e(d.set_name)}</b> · ` : ""}${d.date ? `publicado ${H.ago(Date.parse(d.date))}` : ""} ${fromWhere(d)}${d.note ? ` · ${e(d.note)}` : ""}</div>
         <div class="row"><a class="btn sm primary" href="#filtraciones/mazo/${e(d.id)}" style="text-decoration:none">Ver el mazo</a>${d.source ? `<a class="btn sm" href="${e(d.source)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Fuente ↗</a>` : ""}</div>
       </div></article>`;
@@ -255,7 +256,7 @@ async function showDeck(id, my) {
       ${deck.cmds.filter(c => c.art).map(c => `<button class="cn sscmdimg" data-name="${e(c.name)}" title="Ver ${e(c.name)} en grande" aria-label="Ver ${e(c.name)} en grande"><img class="gthumb" src="${e(c.art)}" alt=""></button>`).join("")}
       <div style="min-width:0"><div class="eyebrow">Mazo filtrado${d.set_name ? " · " + e(d.set_name) : ""}${d.site ? " · según " + e(d.site) : ""}</div><div class="gname">${e(d.name)}</div>
         <div class="muted small">${deck.cmds.map(c => `<button class="cn" data-name="${e(c.name)}">${e(c.name)}</button>`).join(" + ") || e((d.cmds || []).join(" + ")) || "Sin comandante"} ${H.pipsHTML(s.ci)}</div></div>
-      <div class="gstats"><div><span class="eyebrow">Cartas</span><b>${s.total}</b></div><div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div><div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div><div><span class="eyebrow">Bracket</span><b>B${s.bracket}</b></div></div>
+      <div class="gstats"><div><span class="eyebrow">Cartas</span><b>${s.total}</b></div><div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div><div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div><div><span class="eyebrow">Bracket</span><b id="lkBrk">B${s.bracket}</b></div></div>
     </div>
     <div class="row" style="margin:12px 0 18px">
       <button class="btn primary" data-lk="analyze">Abrir en Analizar</button>
@@ -272,6 +273,7 @@ async function showDeck(id, my) {
         <button class="vcard" data-name="${e(c.name)}" aria-label="${e(c.name)}">${c.img ? `<img src="${e(c.img)}" alt="" loading="lazy">` : `<span class="noimg">${e(c.name)}</span>`}${q > 1 ? `<span class="qb">${q}</span>` : ""}</button>
         <div class="meta"><span>${c.released > SF.isoDaysAgo(0) ? '<span class="tag new">Nueva</span>' : ""}</span>${money(c.price)}</div></div>`).join("")}</div></div>`;
     }).join("")}`;
+  refine($("#lkBrk"), deck);
 }
 
 async function showSet(code, my) {
