@@ -225,11 +225,12 @@ async function loadFromText(text, overrideNames = [], { boot = false } = {}) {
   }
 }
 // Lee una lista en texto y la convierte en mazo, sin tocar el de Analizar (también lo usa la importación de Mis mazos).
-async function buildDeck(text, overrideNames = []) {
+// `fuzzyLimit: 0`: sin buscar las erratas una a una (para calcular muchos mazos de fondo).
+async function buildDeck(text, overrideNames = [], { fuzzyLimit } = {}) {
   const p = A.parseList(text);
   const names = [...p.main, ...p.cmd].map(e => e.name).concat(overrideNames);
   {
-    const { found } = await SF.collection(names);
+    const { found } = await SF.collection(names, { fuzzyLimit });
     const get = n => found.get(SF.norm(n)) || SF.cached(n);
     let cmds = (overrideNames.length ? overrideNames : p.cmd.map(e => e.name)).map(get).filter(Boolean);
     let main = p.main;
