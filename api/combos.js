@@ -10,7 +10,7 @@ const slim = v => ({
   uses: (v.uses || []).map(u => ({ card: { name: u.card && u.card.name, imageUriFrontSmall: u.card && u.card.imageUriFrontSmall } })),
   produces: (v.produces || []).map(p => ({ feature: { name: p.feature && p.feature.name } })),
   description: v.description, easyPrerequisites: v.easyPrerequisites, notablePrerequisites: v.notablePrerequisites,
-  bracketTag: v.bracketTag, popularity: v.popularity,
+  requires: (v.requires || []).length, bracketTag: v.bracketTag, popularity: v.popularity,
 });
 
 export default async function handler(req, res) {

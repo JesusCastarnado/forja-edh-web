@@ -3,6 +3,7 @@
 import * as SF from "./scryfall.js";
 import * as A from "./analysis.js";
 import * as Cloud from "./cloud.js";
+import { refine } from "./brkcache.js";
 import { money } from "./currency.js";
 
 const $ = s => document.querySelector(s);
@@ -55,7 +56,7 @@ function renderAll() {
     <div class="panel sshead">
       ${d.cmds.filter(c => c.art).map(c => `<button class="cn sscmdimg" data-name="${e(c.name)}" title="Ver ${e(c.name)} en grande" aria-label="Ver ${e(c.name)} en grande"><img class="gthumb" src="${e(c.art)}" alt=""></button>`).join("")}
       <div style="min-width:0"><div class="gname">${d.cmds.map(c => `<button class="cn" data-name="${e(c.name)}">${e(c.name)}</button>`).join(" + ") || "Sin comandante"}</div><div class="muted small">${H.pipsHTML(s.ci)}</div></div>
-      <div class="gstats"><div><span class="eyebrow">Cartas</span><b>${s.total}</b></div><div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div><div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div><div><span class="eyebrow">Bracket</span><b>B${s.bracket}</b></div></div>
+      <div class="gstats"><div><span class="eyebrow">Cartas</span><b>${s.total}</b></div><div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div><div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div><div><span class="eyebrow">Bracket</span><b id="sBrk">B${s.bracket}</b></div></div>
     </div>
     ${sh.guide ? `<details class="panel sguide"><summary><b>Guía del mazo</b> <span class="muted small">· cómo jugarlo, escrita con IA</span></summary><div class="md guide">${H.mdHTML(sh.guide.text)}</div></details>` : ""}
     <div class="scols">
@@ -63,6 +64,7 @@ function renderAll() {
       <aside class="panel sside" id="sSide"></aside>
     </div>`;
   renderDeck(); renderSide();
+  refine($("#sBrk"), d);
 }
 
 function renderDeck() {

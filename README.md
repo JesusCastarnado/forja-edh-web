@@ -64,13 +64,22 @@ Todo lo que sugiere cartas mira primero **qué encaja con tu comandante**, no so
 Pegas la lista de tu mazo (de Moxfield, Archidekt, ManaBox o cualquier texto «1 Nombre de carta») y obtienes:
 
 - **Nota** (de D a A+) y **nivel** (precon, mejorado, fuerte, competitivo).
-- **Bracket estimado** (B1–B5) y número de **Game Changers**.
+- **Bracket estimado** con las reglas oficiales del [14 de diciembre de 2026](https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026), y un panel que dice **por qué**: qué cartas lo suben y qué quitar para bajar al anterior.
+
+  | Bracket | Game Changers | Maná rápido (GC) | Combos de 2 cartas | Turnos extra | Destrucción masiva de tierras |
+  |---|---|---|---|---|---|
+  | B1 Exhibition, B2 Battlecruiser | 0 | 0 | No | 1 carta | No |
+  | B3 Clash | hasta 3 | 0 | No | 1 carta | No |
+  | B4 High-Power | hasta 6 | hasta 3 | Sí | Sí | No |
+  | B5 Unlimited (incluye cEDH) | Sin límite | Sin límite | Sí | Sí | Sí |
+
+  B1 depende de la intención del mazo, así que lo mínimo que se estima es B2. Los Game Changers los marca Scryfall; la lista de maná rápido es la oficial y la de destrucción de tierras es propia (no hay una oficial). En Mis mazos, Comunidad y Filtraciones el bracket se vuelve a calcular con las reglas actuales, no se usa el que se guardó. Construir no cuenta los combos hasta que analizas el mazo.
 - **Curva de maná**, tipos de carta y símbolos de maná por color.
 - **Esqueleto**: tierras, ramp, robo, removal y barridos frente a las cifras recomendadas.
 - **Mano inicial**: probabilidad de tener 2–4 tierras, 3 o más, y ramp en mano.
 - **Avisos**: cartas fuera de la identidad de color, prohibidas, repetidas o no encontradas.
 - **Precio** aproximado del mazo (en dólares o en euros).
-- **Combos** (de Commander Spellbook): los que el mazo ya tiene completos, con los pasos para hacerlos, y los que se quedan **a una carta**, con un botón para añadirla. Los combos infinitos de dos cartas cuentan para el bracket (B3 como mínimo; B4 si Spellbook los marca como *Ruthless*).
+- **Combos** (de Commander Spellbook): los que el mazo ya tiene completos, con los pasos para hacerlos, y los que se quedan **a una carta**, con un botón para añadirla. Los combos infinitos de dos cartas cuentan para el bracket (B4 como mínimo).
 - **Tu colección**: cuántas cartas del mazo tienes, cuántas te faltan y cuánto cuestan, con «Copiar las que faltan» (texto plano, una carta por línea, en el formato que elijas: «1 Sol Ring», «1x Sol Ring» o solo los nombres; las de dos caras, con el nombre de delante; si el navegador no deja copiar, el texto sale a la vista y seleccionado) y «Añadir a la lista de deseos».
 - Vista de **lista** o **visual** con las imágenes. Al pasar el ratón ves la carta y al pulsarla, su ficha. En las dos se pueden quitar cartas: con la «×» de la fila en la lista, o con la «×» que sale en la esquina de cada carta en la visual (en el móvil se ve siempre).
 - **Ficha de una carta** (en toda la web): la carta en grande con su texto, precio, legalidad, favorita y «Añadir a un mazo». Si es de **dos caras**, se ve una sola carta que **se gira** al tocarla o con «↻ Girar carta». En los mazos compartidos y de la comunidad, también la imagen del comandante abre su ficha.
@@ -508,7 +517,9 @@ js/guided.js          constructor «Paso a paso»
 js/finder.js          pestaña «Buscador»: buscar cartas pidiéndolas en español, favoritas
 js/nlsearch.js        traduce la petición en español a una búsqueda de Scryfall (sin IA)
 js/favs.js            cartas favoritas (en el navegador)
-js/analysis.js        lectura de listas, estadísticas, bracket y generador automático
+js/analysis.js        lectura de listas, estadísticas y generador automático
+js/brackets.js        reglas oficiales de los brackets: límites, maná rápido y por qué un mazo es B3, B4…
+js/brkcache.js        bracket de los mazos guardados y de la comunidad, recalculado con las reglas actuales
 js/scryfall.js        acceso a la API de Scryfall (con pausa entre peticiones y caché)
 js/ai.js              cliente de /api/claude (respuesta en streaming)
 js/currency.js        moneda de los precios ($ o €)
@@ -691,6 +702,6 @@ Ideas apuntadas para hacer más adelante:
 
 - Las listas se leen en formato «1 Nombre» y se ignoran los códigos de edición, el número de coleccionista y las marcas de foil (`1 Sol Ring (CMM) 410 *F*`). Si hay una sección «Commander» o la marca `*CMDR*`, el comandante se detecta solo; si no, se usan las 1–2 cartas legendarias del último bloque.
 - Sideboard, maybeboard y tokens se ignoran.
-- El bracket y la nota son estimaciones automáticas (Game Changers, tutores, coste medio, popularidad), no una valoración oficial.
+- El bracket y la nota son estimaciones automáticas (el bracket, por las cartas y combos del mazo), no una valoración oficial. Las reglas están en `js/brackets.js` y, para la IA, en `api/claude.js`: al cambiarlas hay que actualizar los dos. Próximas revisiones de Wizards: 8 de marzo, 21 de junio, 4 de octubre y 13 de diciembre de 2027.
 - Los precios son de Scryfall: TCGplayer en dólares o Cardmarket en euros, según la moneda elegida. Nunca se mezclan.
 - Proyecto no oficial. Magic: The Gathering, sus cartas e imágenes son de Wizards of the Coast. Datos de cartas de Scryfall y ranking de popularidad de EDHREC.

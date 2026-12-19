@@ -196,7 +196,7 @@
               <button class="btn primary ai" id="btnOpt">Optimizar con IA</button>
               <button class="btn ai" id="btnGuide" title="Una guía para compartir: plan, mulligan, cómo jugarlo y cartas clave">Guía del mazo</button>
               <label class="f inline" for="optBracket">Bracket objetivo
-                <select id="optBracket"><option value="">Mantener</option><option value="2">B2 Core</option><option value="3">B3 Upgraded</option><option value="4">B4 Optimized</option><option value="5">B5 cEDH</option></select></label>
+                <select id="optBracket"><option value="">Mantener</option><option value="2">B2 Battlecruiser</option><option value="3">B3 Clash</option><option value="4">B4 High-Power</option><option value="5">B5 Unlimited (cEDH)</option></select></label>
             </div>
           </div>
           <div class="optgroup">
@@ -221,6 +221,7 @@
     </div>
 
     <div class="stack">
+      <div class="panel" id="brkPanel"></div>
       <div class="panel"><h3>Curva de maná</h3><div class="curve" id="curve"></div><p class="muted mono small" style="margin:6px 0 0" id="curveNote"></p></div>
       <div class="panel"><h3>Esqueleto</h3><div id="meters"></div><p class="muted small" style="margin:6px 0 0">La línea marca la cifra recomendada para un mazo de 100 cartas.</p></div>
       <div class="panel"><h3>Tipos y colores</h3><div class="kv" id="types"></div><div style="margin-top:12px" id="colors"></div></div>
@@ -256,7 +257,7 @@
         <input type="text" id="bTheme" placeholder="Ej.: fichas y aristócratas, voltron, tierras…"></label>
       <div class="two">
         <label class="f" for="bBracket">Bracket
-          <select id="bBracket"><option value="2">B2 · Core (precon)</option><option value="3" selected>B3 · Upgraded</option><option value="4">B4 · Optimized</option><option value="5">B5 · cEDH</option></select></label>
+          <select id="bBracket"><option value="2">B2 · Battlecruiser (sin Game Changers)</option><option value="3" selected>B3 · Clash (hasta 3)</option><option value="4">B4 · High-Power (hasta 6)</option><option value="5">B5 · Unlimited (sin límites, cEDH)</option></select></label>
         <label class="f" for="bBudget" title="Lo que quieres que cueste el mazo entero, comandante incluido">Presupuesto del mazo (total)
           <span class="gprice"><input type="number" id="bBudget" min="0" step="5" inputmode="decimal" placeholder="Sin límite"><span id="bBudgetSym">$</span></span></label>
       </div>

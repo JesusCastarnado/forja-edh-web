@@ -14,6 +14,8 @@ import * as Cloud from "./cloud.js";
 import { initShared, showShared } from "./shared.js";
 import { initLeaks, showLeaks } from "./leaks.js";
 import * as Combos from "./combos.js";
+import * as Brk from "./brackets.js";
+import * as BrkCache from "./brkcache.js";
 import * as Edh from "./edhrec.js";
 import * as Trim from "./trim.js";
 import * as Favs from "./favs.js";
@@ -254,15 +256,31 @@ function addToDeck(c, q = 1) { if (deck.cmds.some(x => x.name === c.name)) retur
 function removeFromDeck(c) { const k = A.key(c), e = deck.cards.get(k); if (!e) return; if (e.q > 1 && A.isBasic(c)) e.q--; else deck.cards.delete(k); }
 
 /* ---------- pintar el análisis ---------- */
+$("#summary").addEventListener("click", e => {
+  if (!e.target.closest("[data-brkgo]")) return;
+  e.preventDefault(); $("#brkPanel").scrollIntoView({ block: "center" });
+});
+// Qué bracket es y por qué: las cartas que lo suben, con las reglas oficiales (brackets.js).
+function renderBracket(s) {
+  const l = Brk.LIMITS[s.bracket], why = s.brk.why;
+  const names = w => w.cards.slice(0, 12).map(n => { const c = SF.cached(n); return c ? nameBtn(c) : esc(n); }).join(", ") + (w.cards.length > 12 ? "…" : "");
+  $("#brkPanel").innerHTML = `<div class="row between"><h3 style="margin:0">Bracket ${s.bracket} · ${Brk.BRK[s.bracket]}</h3><a class="small" href="${Brk.RULES_URL}" target="_blank" rel="noopener">Reglas oficiales</a></div>
+    ${why.length ? `<ul class="issues" style="margin-top:8px">${why.map(w => `<li><b>${w.text}</b> <span class="muted">(B${w.b} como mínimo)</span>: ${names(w)}</li>`).join("")}</ul>
+      <p class="small" style="margin:8px 0 0"><b>Para bajar a B${s.bracket - 1}:</b> ${s.brk.down.join("; ")}.</p>`
+      : '<p class="small" style="margin:8px 0 0">Sin Game Changers, combos de dos cartas, varios turnos extra ni destrucción masiva de tierras.</p>'}
+    <p class="muted small" style="margin:8px 0 0">${l.setup ? `Se esperan unos ${l.setup} turnos de partida antes de que alguien pierda.` : "Sin restricciones: aquí se juega a ganar, cEDH incluido."} ${s.combosKnown ? "" : "Aún sin contar los combos. "}Es una estimación por cartas: si tu mazo va más rápido o más lento, dilo en la mesa.</p>`;
+}
 function render() {
   const k = A.deckToText(deck);
   const s = A.analyze(deck, { combos: comboKey === k ? comboData : null });
+  if (s.combosKnown && !deck.unknown.length) BrkCache.remember(k, s.bracket);
+  renderBracket(s);
   const cmd0 = deck.cmds[0];
   const cmdNames = deck.cmds.map(c => c.name).join(" + ") || "Sin comandante";
   $("#summary").innerHTML = `
     <div class="cmdcell" ${cmd0 && cmd0.art ? `style="background-image:url('${esc(cmd0.art)}')"` : ""}>${deck.cmds.length ? ciStrip(s.ci) : ""}<div><div class="eyebrow">Comandante</div><div class="cmdname">${deck.cmds.length ? deck.cmds.map(nameBtn).join(" + ") : esc(cmdNames)}</div><div style="margin-top:4px">${deck.cmds.length ? pipsHTML(s.ci) : '<span class="muted small">Elige uno arriba para comprobar la identidad de color.</span>'}</div></div></div>
     <div><div class="eyebrow">Nota</div><div class="big grade">${s.grade}</div><div class="muted small">${s.level} · ${s.score}/100</div></div>
-    <div><div class="eyebrow">Bracket estimado</div><div class="big">B${s.bracket}</div><div class="muted small">${A.BRK[s.bracket]} · ${s.gc.length} Game Changers${s.twoCard ? ` · ${s.twoCard} ${s.twoCard === 1 ? "combo" : "combos"} de 2 cartas` : ""}</div></div>
+    <div><div class="eyebrow">Bracket estimado</div><div class="big">B${s.bracket}</div><div class="muted small">${Brk.BRK[s.bracket]} · ${s.gc.length} Game ${s.gc.length === 1 ? "Changer" : "Changers"}${s.fast ? ` (${s.fast} de maná rápido)` : ""}${s.twoCard ? ` · ${s.twoCard} ${s.twoCard === 1 ? "combo" : "combos"} de 2 cartas` : ""} · <a href="#" data-brkgo>¿por qué?</a></div></div>
     <div><div class="eyebrow">Cartas</div><div class="big mono ${s.total === 100 ? "" : "no"}">${s.total}</div><div class="muted small">${s.total === 100 ? "Mazo completo" : s.total < 100 ? `Faltan ${100 - s.total}` : `Sobran ${s.total - 100} · <a href="#" data-trimgo>ajustar</a>`}</div></div>
     <div><div class="eyebrow">Precio aprox.</div><div class="big mono">${money(s.price)}</div><div class="muted small">CMC medio ${s.avgCmc.toFixed(2)}</div></div>`;
 
@@ -317,7 +335,7 @@ function render() {
   if (deck.unknown.length) iss.push(`No encontradas en Scryfall (${deck.unknown.length}): ${deck.unknown.slice(0, 12).map(esc).join(", ")}${deck.unknown.length > 12 ? "…" : ""}. Revisa la ortografía y usa el nombre en inglés.`);
   A.TARGETS.forEach(t => { const v = s[t.k]; if (t.hi) { if (v < t.lo) iss.push(`Pocas tierras (${v}); lo normal son 35–38.`); else if (v > t.hi) iss.push(`Muchas tierras (${v}); podrías cambiar alguna por ramp.`); } else if (v < t.lo) iss.push(`${t.label}: ${v}, por debajo de ${t.t}.`); });
   if (s.avgCmc > 3.6) iss.push(`Curva alta (CMC medio ${s.avgCmc.toFixed(2)}); el mazo puede quedarse lento.`);
-  if (s.twoCard) iss.push(`${s.twoCard === 1 ? "Hay un combo infinito" : `Hay ${s.twoCard} combos infinitos`} de dos cartas: el bracket sube a B${s.bracket} como mínimo (mira «Combos»).`);
+  if (s.twoCard) iss.push(`${s.twoCard === 1 ? "Hay un combo infinito" : `Hay ${s.twoCard} combos infinitos`} de dos cartas: solo se permiten desde el bracket 4 (mira «Combos»).`);
   $("#issues").innerHTML = iss.length ? iss.map(x => `<li>${x}</li>`).join("") : '<li class="ok">Sin problemas de legalidad ni de esqueleto.</li>';
   // El primer render aún no ha recuperado la lista del navegador.
   if (!restoring && (userDeck || s.total)) store.set("forja-deck", k);
@@ -384,6 +402,8 @@ function renderColDeck() { colDeckHTML(deck); }
 
 /* ---------- combos (Commander Spellbook) ---------- */
 let comboKey = "", comboData = null, comboTimer = null;
+// Estadísticas del mazo abierto, con sus combos si ya se han encontrado (cuentan para el bracket).
+const deckStats = () => A.analyze(deck, { combos: comboKey === A.deckToText(deck) ? comboData : null });
 function renderCombos(k) {
   const el = $("#combos");
   if (!deck.cards.size) { comboKey = ""; comboData = null; el.innerHTML = '<p class="muted small" style="margin:0">Analiza un mazo para buscar sus combos.</p>'; return; }
@@ -407,13 +427,13 @@ function comboHTML(v, missing) {
   const names = v.cards.map(c => missing && SF.norm(missing.name) === SF.norm(c.name) ? `<b class="lo">${esc(c.name)}</b>` : (SF.cached(c.name) ? nameBtn(SF.cached(c.name)) : esc(c.name))).join(" + ");
   return `<details class="combo"><summary><span class="cimgs">${imgs}</span><span class="cbody"><span class="cnames">${names}</span>
       <span class="small muted">${v.produces.slice(0, 3).map(esc).join(" · ")}${v.produces.length > 3 ? " · …" : ""}</span>
-      <span class="row" style="gap:6px">${tagHTML(v)}${Combos.isInfinite(v) && v.cards.length <= 2 ? '<span class="tag gc">2 cartas</span>' : ""}${missing ? `<button class="btn sm" data-cadd="${esc(missing.name)}">Añadir ${esc(missing.name)}</button>` : ""}</span></span></summary>
+      <span class="row" style="gap:6px">${tagHTML(v)}${Brk.isTwoCard(v) ? '<span class="tag gc">2 cartas</span>' : ""}${missing ? `<button class="btn sm" data-cadd="${esc(missing.name)}">Añadir ${esc(missing.name)}</button>` : ""}</span></span></summary>
     <div class="cdesc">${v.prereq ? `<p class="muted small">${esc(v.prereq)}</p>` : ""}<ol>${v.description.split(/\n+/).filter(Boolean).map(l => `<li>${esc(l)}</li>`).join("")}</ol>
       <a class="small" href="${esc(Combos.comboURL(v))}" target="_blank" rel="noopener">Ver en Commander Spellbook</a></div></details>`;
 }
 let comboAlmostShown = 8;
 function paintCombos(d) {
-  const el = $("#combos"), two = d.included.filter(v => v.cards.length <= 2 && Combos.isInfinite(v)).length;
+  const el = $("#combos"), two = d.included.filter(Brk.isTwoCard).length;
   el.innerHTML = `<p class="small" style="margin:0 0 8px"><b>${d.included.length}</b> ${d.included.length === 1 ? "combo completo" : "combos completos"} · <b>${d.almost.length}</b> a una carta${two ? ` · <span class="lo">${two} infinito${two === 1 ? "" : "s"} de 2 cartas</span>` : ""}</p>`
     + (d.included.length ? d.included.map(v => comboHTML(v)).join("") : '<p class="muted small" style="margin:0">El mazo no tiene ningún combo conocido completo.</p>')
     + (d.almost.length ? `<div class="eyebrow" style="margin:14px 0 4px">Te falta una carta</div>${d.almost.slice(0, comboAlmostShown).map(v => comboHTML(v, v.missing[0])).join("")}`
@@ -576,8 +596,9 @@ function ciStrip(ci) {
 }
 // Las cifras de un mazo, siempre en el mismo orden y con su nombre, para comparar tarjetas de un vistazo.
 const dstat = (label, value, cls = "") => `<div class="dstat${cls ? " " + cls : ""}"><dt>${label}</dt><dd>${value}</dd></div>`;
-function deckStatsHTML(s, price = deckPrice(s)) {
-  return `<dl class="dstats">${dstat("Cartas", `${s.total ?? "?"}<small>/100</small>`, s.total === 100 ? "" : "lo")}${dstat("Bracket", `B${s.bracket ?? "?"}`)}${dstat("Nota", s.grade ? esc(s.grade) : "–", "grade")}${dstat("Precio", price)}</dl>`;
+// El bracket no se lee de lo guardado: brkcache.js lo calcula con las reglas actuales.
+function deckStatsHTML(d, s = d.stats || {}, price = deckPrice(s)) {
+  return `<dl class="dstats">${dstat("Cartas", `${s.total ?? "?"}<small>/100</small>`, s.total === 100 ? "" : "lo")}${dstat("Bracket", BrkCache.brkHTML(d))}${dstat("Nota", s.grade ? esc(s.grade) : "–", "grade")}${dstat("Precio", price)}</dl>`;
 }
 const deckHead = (name, cmds, s) => `<div class="dhead"${s.art ? ` style="background-image:url('${esc(s.art)}')"` : ""}>${ciStrip(s.ci)}<div><div class="dname">${esc(name)}</div><div class="small dcmd">${esc(cmds.join(" + ")) || "Sin comandante"}</div></div>${pipsHTML(s.ci || "")}</div>`;
 const decksEmpty = () => `<div class="empty"><svg class="ico" aria-hidden="true"><use href="#i-decks"/></svg><div><b>Aún no tienes mazos guardados</b><p>Crea uno desde un comandante o guarda una lista que ya tengas. Desde Analizar también puedes pulsar «Guardar en Mis mazos».</p></div><div class="row"><button class="btn primary" data-dempty="new">Crear mazo</button><button class="btn" data-dempty="paste">Pegar lista</button></div></div>`;
@@ -596,7 +617,7 @@ function renderDecks() {
     return `<article class="deckcard" data-deck="${esc(d.id)}">
       ${deckHead(d.name, d.cmds, s)}
       <div class="dbody">
-        ${deckStatsHTML(s)}
+        ${deckStatsHTML(d)}
         <div class="dmeta small muted"><span>Actualizado ${ago(d.updated)}</span>${miss === null ? "" : `<span class="${miss ? "lo" : "ok"}">${miss ? `Te faltan ${miss}` : "Lo tienes todo"}</span>`}${pub.has(d.id) ? '<span class="ok">✓ En la comunidad</span>' : ""}</div>
         ${nAll ? `<button class="btn sm dsugg${nNew ? " new" : ""}" data-dact="sugg">${nNew ? `${nNew} ${nNew === 1 ? "sugerencia nueva" : "sugerencias nuevas"}` : `${nAll} ${nAll === 1 ? "sugerencia" : "sugerencias"}`}</button>` : ""}
         <div class="row dmain"><button class="btn sm primary" data-dact="open">Abrir</button><button class="btn sm" data-dact="guided">Editar paso a paso</button>
@@ -702,7 +723,7 @@ function renderCommunity() {
     return `<article class="deckcard">
       ${deckHead(d.name, d.cmds || [], s)}
       <div class="dbody">
-        ${deckStatsHTML(s)}
+        ${deckStatsHTML(d)}
         <div class="small muted">Por <b>${esc(d.author || "Anónimo")}</b>${d.mine ? ' <span class="tag gc">Tuyo</span>' : ""} · publicado ${when}${n ? ` · ${n} ${n === 1 ? "sugerencia" : "sugerencias"}` : ""}</div>
         <div class="row"><a class="btn sm primary" href="#compartido/${esc(d.share_id)}" style="text-decoration:none">${d.mine ? "Ver" : "Ver y sugerir"}</a><button class="btn sm" data-cact="copy" data-share="${esc(d.share_id)}">Guardar una copia</button></div>
       </div></article>`;
@@ -770,7 +791,7 @@ function openHistory(id) {
       const older = versions[i + 1], df = older ? Decks.diff(older.text, v.text) : null, s = v.stats || {};
       return `<div class="hver${v.current ? " cur" : ""}">
         <div class="row between"><div><b>${v.current ? "Versión actual" : "Versión del " + vdate(v.at)}</b>${v.current ? `<span class="muted small"> · guardada el ${vdate(v.at)}</span>` : ""}${v.note ? `<div class="muted small">${esc(v.note)}</div>` : ""}</div>
-          <span class="mono small muted">${s.total ?? "?"}/100 · B${s.bracket ?? "?"}</span></div>
+          <span class="mono small muted">${s.total ?? "?"}/100${BrkCache.peek(v) ? ` · B${BrkCache.peek(v)}` : ""}</span></div>
         ${df ? (df.added.length || df.removed.length ? `<div class="hdiff">${chips(df.removed, "rem")}${chips(df.added, "add")}</div><div class="muted small">Respecto a la versión anterior: ${df.removed.length} fuera, ${df.added.length} dentro.</div>` : '<div class="muted small">Misma lista que la versión anterior (solo cambió el nombre).</div>') : '<div class="muted small">La primera versión guardada.</div>'}
         ${v.current ? "" : `<div class="row"><button class="btn sm" data-hcmp="${i - 1}">Comparar con la actual</button><button class="btn sm primary" data-hrestore="${i - 1}">Restaurar esta versión</button></div>`}
       </div>`;
@@ -1159,7 +1180,7 @@ $("#btnOpt").onclick = async () => {
   const out = $("#aiOut");
   if (!deck.cards.size) { out.innerHTML = '<p class="lo">Primero analiza un mazo.</p>'; return; }
   if (!(await aiReady(out))) return;
-  const s = A.analyze(deck), btn = $("#btnOpt"); btn.disabled = true;
+  const s = deckStats(), btn = $("#btnOpt"); btn.disabled = true;
   out.innerHTML = thinking("Claude está leyendo cómo está montado el mazo…");
   const edh = await edhFor(deck.cmds);
   const prompt = `Lee este mazo de Commander y diagnostica cómo está montado.
@@ -1199,7 +1220,7 @@ async function optimizeFor(d) {
   const sel = out.querySelector('input[name="estilo"]:checked')?.value, ea = d.estilo_actual || {};
   const style = sel === "custom" ? { nombre: $("#customStyle").value.trim() || "el que mejor funcione con este comandante", descripcion: "" }
     : ((d.opciones || [])[+sel] || { nombre: ea.nombre || "", descripcion: ea.descripcion || "" });
-  const depth = +$("#optDepth").value, s = A.analyze(deck), tb = $("#optBracket").value;
+  const depth = +$("#optDepth").value, s = deckStats(), tb = $("#optBracket").value;
   const budget = Math.max(0, parseFloat(String($("#optBudget").value).replace(",", ".")) || 0);
   store.set("forja-opt-budget", budget ? String(budget) : "");
   out.innerHTML = thinking(`Buscando mejoras para jugar «${style.nombre}»…`);
@@ -1210,7 +1231,7 @@ ${await newsBrief(s.ci)}
 Diagnóstico previo. El comandante: ${d.comandante || ""}
 Estilo actual del mazo: ${ea.nombre || ""}. ${ea.descripcion || ""} Cartas que lo definen: ${(ea.cartas_clave || []).join(", ")}.
 Estilo que quiere el jugador: ${style.nombre}. ${style.descripcion || ""}
-Nivel de poder: ${tb ? "llevarlo al bracket B" + tb : "mantener el bracket actual (B" + s.bracket + ")"}.
+Nivel de poder: ${tb ? "llevarlo a " + (Brk.BRIEF[tb] || "B" + tb) : "mantener el bracket actual (" + Brk.BRIEF[s.bracket] + ")"}.
 ${budget ? `Presupuesto de la mejora: como máximo ${budget} ${currencyName()} SUMANDO todas las cartas añadidas. Elige cartas baratas cuando haga falta; al lado de cada carta con sinergia tienes su precio aproximado.` : ""}
 ${synergyBrief(edh, deck.cmds, deck.cards, { prices: !!budget })}
 Cómo trabajar: primero piensa qué piezas necesita ese estilo con este comandante concreto (motores, sinergias, formas de ganar) y qué cartas de la lista no lo sirven o son las más flojas. Corta primero lo que no aporta al estilo ni al comandante, empezando por los staples genéricos sin sinergia. ${SYN_RULE} Mantén el esqueleto sano (tierras 35-38, ramp ~10, robo ~10, interacción ~9, 2-3 barridos) y no rompas lo que ya funciona.
@@ -1374,7 +1395,7 @@ async function budgetWithAI() {
   const bo = $("#budgetOut"), target = budgetTarget();
   if (target === null) { bo.innerHTML = '<p class="lo">Escribe un precio máximo.</p>'; return; }
   if (!(await aiReady(bo))) return;
-  const s = A.analyze(deck), btn = $("#budgetAI"); btn.disabled = true;
+  const s = deckStats(), btn = $("#budgetAI"); btn.disabled = true;
   bo.innerHTML = thinking("Claude está buscando alternativas baratas…");
   const edh = await edhFor(deck.cmds);
   const exp = [...deck.cards.values()].map(e => e.c).filter(c => !A.isBasic(c) && c.price >= 0.5).sort((a, b) => b.price - a.price).slice(0, 40);
@@ -1507,7 +1528,7 @@ let lastGuide = "";
 $("#btnGuide").onclick = async () => {
   const out = $("#aiOut"); if (!deck.cards.size) { out.innerHTML = '<p class="lo">Primero analiza un mazo.</p>'; return; }
   if (!(await aiReady(out))) return;
-  const s = A.analyze(deck), ctl = new AbortController(), d = savedDeck();
+  const s = deckStats(), ctl = new AbortController(), d = savedDeck();
   out.innerHTML = thinking("Claude está escribiendo la guía del mazo… suele tardar entre 20 y 60 segundos.") + '<div class="row"><button class="btn sm" id="stopG">Detener</button></div><div class="md guide" id="gmd"></div><div id="gact"></div>';
   $("#stopG").onclick = () => ctl.abort();
   const prompt = `Escribe la guía de este mazo de Commander para que otra persona sepa jugarlo bien. Usa estos apartados como títulos "## " y, dentro, párrafos cortos y viñetas:
@@ -1687,7 +1708,7 @@ async function genAI(o, st, btn, fiesta = null) {
       ? `COLECCIÓN: usa SOLO cartas de esta lista (más tierras básicas), que son las que tiene el jugador en estos colores: ${mine.map(c => c.name).join(", ")}.`
       : `COLECCIÓN: el jugador tiene estas cartas en estos colores; úsalas siempre que encajen y añade otras solo cuando aporten claramente más: ${mine.map(c => c.name).join(", ")}.`) : "";
   }
-  const brDesc = { 2: "B2 Core: nivel de mazo preconstruido, sin Game Changers, sin combos de dos cartas tempranos", 3: "B3 Upgraded: mejorado, como máximo 3 Game Changers, sin combos infinitos antes del turno 6", 4: "B4 Optimized: muy optimizado, Game Changers permitidos, tutores y combos permitidos", 5: "B5 cEDH: competitivo, máxima eficiencia, maná rápido, tutores y combos compactos" }[o.bracket];
+  const brDesc = Brk.BRIEF[o.bracket];
   const prompt = `Construye un mazo de Commander completo para:
 ${cmdTxt}
 Identidad de color: ${ci || "incolora"}.
@@ -1707,11 +1728,11 @@ Responde SOLO con JSON con esta forma exacta:
     const names = (Array.isArray(r.cartas) ? r.cartas : []).map(String);
     const basicsObj = r.basicas && typeof r.basicas === "object" ? r.basicas : {};
     await SF.collection([...names, ...Object.keys(basicsObj)]);
-    const cards = new Map(), rejected = [];
+    const cards = new Map(), rejected = [], room = Brk.gate(o.bracket, o.cmds);
     for (const n of names) {
       const c = SF.cached(n);
-      if (!c || !c.legal || o.cmds.some(x => x.name === c.name) || !A.subsetCI(c.ci, ci) || cards.has(A.key(c)) || (o.ownedMode === "only" && !Owned.owns(c))) { rejected.push(n); continue; }
-      cards.set(A.key(c), { c, q: 1 });
+      if (!c || !c.legal || o.cmds.some(x => x.name === c.name) || !A.subsetCI(c.ci, ci) || cards.has(A.key(c)) || (o.ownedMode === "only" && !Owned.owns(c)) || !room.fits(c)) { rejected.push(n); continue; }
+      cards.set(A.key(c), { c, q: 1 }); room.add(c);
     }
     for (const [n, q] of Object.entries(basicsObj)) { const c = SF.cached(n), k = Math.max(0, Math.min(40, parseInt(q) || 0)); if (c && k && A.isBasic(c) && A.subsetCI(c.ci, ci)) cards.set(A.key(c), { c, q: k }); }
     const before = [...cards.values()].reduce((a, e) => a + e.q, 0);
@@ -1720,7 +1741,7 @@ Responde SOLO con JSON con esta forma exacta:
     st.innerHTML = o.budgetTotal ? '<span class="spin"></span><span>Ajustando al presupuesto…</span>' : "";
     const fb = await fitBudget(o, cards);
     st.innerHTML = "";
-    loadBuilt(o.cmds, cards, `${fiesta ? `<p class="small" style="margin:0 0 4px"><span class="tag new">🎉 Fiesta</span> La IA ha elegido a <b>${esc(fiesta.name)}</b> de tu colección${fiesta.why ? `: ${esc(fiesta.why)}` : "."} Solo lleva cartas de tu colección.</p>` : ""}<p style="margin:0"><strong class="grade" style="font-family:var(--f-display);font-weight:400;font-size:18px">${esc(r.nombre || "Mazo generado")}</strong></p><p style="margin:4px 0 0">${esc(r.estrategia)}</p>${rejected.length || after !== before ? `<p class="muted small" style="margin:6px 0 0">${rejected.length ? `Descartadas ${rejected.length} cartas no válidas (${rejected.slice(0, 6).map(esc).join(", ")}${rejected.length > 6 ? "…" : ""}). ` : ""}${after > before ? `Completado con ${after - before} cartas automáticas para llegar a ${100 - o.cmds.length}.` : ""}</p>` : ""}${fb ? `<p class="small" style="margin:6px 0 0">${budgetNote(o, fb).trim()}</p>` : ""}${o.ownedMode ? `<p class="small" style="margin:6px 0 0">${ownedNote(o, cards).trim()}</p>` : ""}`);
+    loadBuilt(o.cmds, cards, `${fiesta ? `<p class="small" style="margin:0 0 4px"><span class="tag new">🎉 Fiesta</span> La IA ha elegido a <b>${esc(fiesta.name)}</b> de tu colección${fiesta.why ? `: ${esc(fiesta.why)}` : "."} Solo lleva cartas de tu colección.</p>` : ""}<p style="margin:0"><strong class="grade" style="font-family:var(--f-display);font-weight:400;font-size:18px">${esc(r.nombre || "Mazo generado")}</strong></p><p style="margin:4px 0 0">${esc(r.estrategia)}</p>${rejected.length || after !== before ? `<p class="muted small" style="margin:6px 0 0">${rejected.length ? `Descartadas ${rejected.length} cartas que no valen o se pasan del bracket (${rejected.slice(0, 6).map(esc).join(", ")}${rejected.length > 6 ? "…" : ""}). ` : ""}${after > before ? `Completado con ${after - before} cartas automáticas para llegar a ${100 - o.cmds.length}.` : ""}</p>` : ""}${fb ? `<p class="small" style="margin:6px 0 0">${budgetNote(o, fb).trim()}</p>` : ""}${o.ownedMode ? `<p class="small" style="margin:6px 0 0">${ownedNote(o, cards).trim()}</p>` : ""}`);
   } catch (e) { st.innerHTML = e && e.code === "cancelled" ? '<span class="muted">Generación detenida.</span>' : `<span class="no">${esc(AI.errMsg(e))}</span>`; }
   finally { btn.disabled = false; }
 }
@@ -2128,6 +2149,7 @@ $("#btnInstall").onclick = async () => {
   if (isIOS) alert(["Para instalar Forja EDH en tu iPhone o iPad:", "", "1. Abre esta web en Safari.", "2. Pulsa el botón Compartir (el cuadrado con la flecha hacia arriba).", "3. Elige «Añadir a pantalla de inicio»."].join(String.fromCharCode(10)));
 };
 
+BrkCache.initBrk({ buildDeck, sharedDeck: Cloud.sharedDeck });
 initShared({ esc, manaHTML, pipsHTML, toast, attachAC, thinking, buildDeck, mdHTML });
 initGoldfish({ esc, toast, getDeck: () => deck });
 async function openTextInAnalyze(text) {
