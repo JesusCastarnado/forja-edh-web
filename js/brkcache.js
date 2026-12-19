@@ -28,21 +28,29 @@ export function brkHTML(d) {
   if (!queue.has(k)) { queue.set(k, d); if (!busy) { busy = true; setTimeout(work, 50); } }
   return `<span data-brk="${k}" title="Calculando con las reglas actuales">…</span>`;
 }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// Un mazo cada vez y con pausas, para no gastar el límite de Scryfall (2 peticiones por segundo) que necesita lo que
+// el jugador esté haciendo. Si una petición falla, se espera a que pase el corte de 30 segundos y se reintenta una vez.
 async function work() {
-  for (const [k, d] of queue) { // lo que se añada mientras tanto también se recorre
+  const failed = new Set();
+  while (queue.size) { // lo que se añada mientras tanto también se recorre
+    const [k, d] = queue.entries().next().value;
     let label = "–";
     try {
       const text = d.text || ((await H.sharedDeck(d.share_id)) || {}).text;
       if (text) {
-        const deck = await H.buildDeck(text), combos = await Combos.findCombos(deck).catch(() => null);
+        const deck = await H.buildDeck(text, [], { fuzzyLimit: 0 }), combos = await Combos.findCombos(deck).catch(() => null);
         const b = A.analyze(deck, { combos }).bracket;
         // Sin los combos el bracket puede quedarse corto: no se guarda, para volver a probar otro día.
         if (combos && !deck.unknown.length) put(k, b); else session.set(k, b);
         label = "B" + b;
       }
-    } catch {}
+    } catch {
+      if (!failed.has(k)) { failed.add(k); await wait(35_000); continue; }
+    }
     queue.delete(k);
     document.querySelectorAll(`[data-brk="${k}"]`).forEach(el => { el.textContent = label; el.removeAttribute("title"); });
+    await wait(600);
   }
   busy = false;
 }
