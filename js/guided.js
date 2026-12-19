@@ -320,7 +320,7 @@ function renderBar() {
     <div class="gstats">
       <div><span class="eyebrow">Precio</span><b>${money(s.price)}</b></div>
       <div><span class="eyebrow">Coste medio</span><b>${s.avgCmc.toFixed(2)}</b></div>
-      <div><span class="eyebrow">Bracket</span><b>B${s.bracket}</b></div>
+      <div><span class="eyebrow" title="Sin contar los combos: los verás al analizar el mazo">Bracket</span><b>B${s.bracket}</b></div>
       <div><span class="eyebrow">Game Changers</span><b>${s.gc.length}</b></div>
     </div>
     <div class="row gbar-act">
