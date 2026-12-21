@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 107, fecha: "2026-12-21", titulo: "Admin avisa si un correo de novedades ya se envió", ir: "#admin", internal: true,
+    texto: "Si el asunto y el contenido ya se usaron en un envío, «Revisar destinatarios» lo explica y te dice que los cambies para mandar uno nuevo a las suscripciones activas, en vez de dejar el botón de enviar bloqueado sin motivo." },
   { id: 106, fecha: "2026-12-21", titulo: "Elige si quieres recibir novedades por correo", ir: "#mazos", internal: true,
     texto: "Al entrar en Mis mazos puedes activar o desactivar las novedades por correo. Los códigos de acceso seguirán llegando igual." },
   { id: 105, fecha: "2026-12-21", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",

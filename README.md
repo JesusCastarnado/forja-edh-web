@@ -2,7 +2,7 @@
 
 ## Correo de novedades
 
-En Admin → Correo de novedades, elegir una fecha del historial, editar asunto y texto, revisar destinatarios y enviar primero una prueba al propio administrador. Cada envío de campaña requiere confirmación. Solo participan cuentas verificadas que activen el correo en Mis mazos. Las bajas no afectan a la autenticación. No se suscriben cuentas anteriores automáticamente.
+En Admin → Correo de novedades, elegir una fecha del historial, editar asunto y texto, revisar destinatarios y enviar primero una prueba al propio administrador. Cada envío de campaña requiere confirmación. Solo participan cuentas verificadas que activen el correo en Mis mazos. Las bajas no afectan a la autenticación. No se suscriben cuentas anteriores automáticamente. Cada envío se identifica por su asunto y contenido: si ya se usaron, no se repite a nadie ni se añaden suscripciones posteriores, y «Revisar destinatarios» avisa de que hay que cambiarlos para hacer un envío nuevo.
 
 Aplicar `supabase/novedades.sql` en la base de Forja tras el esquema principal. Definir solo en el servidor las variables FORJA_MAIL_FROM (dirección verificada, sin nombre), FORJA_SMTP_HOST, FORJA_SMTP_PORT (465 o 587), FORJA_SMTP_USER y FORJA_SMTP_PASS. Comprobar que el proveedor permite comunicaciones a suscriptores. No modificar la configuración de Supabase Auth. Si se usa el mismo remitente de los códigos, vigilar límites y reputación. La prueba SMTP solo llega al administrador autenticado. No habilitar credenciales de producción en vistas previas.
 

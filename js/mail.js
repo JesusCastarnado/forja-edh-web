@@ -88,6 +88,14 @@ export function mountMail(root) {
     el("Stats").textContent = "Remitente: " + (checked?.from || "sin configurar") + " · Suscripciones activas: " + s.eligible +
       (s.total ? " · Aceptados por el servidor: " + s.sent + " · Pendientes: " + s.waiting + " · Bajas: " + s.skipped + " · Por verificar: " + s.uncertain : "");
   }
+  // Un envío se identifica por su asunto y contenido: si ya se usaron y no queda nadie pendiente,
+  // «Enviar» se queda sin destinatarios (no repite entregas ni añade suscripciones posteriores).
+  function used(s) {
+    if (!s.total || s.waiting) return "";
+    const doubtful = s.uncertain ? " y " + s.uncertain + " por verificar" : "";
+    return "Este asunto y contenido ya se usaron en un envío (" + s.sent + " aceptados" + doubtful +
+      "), así que no se repite a nadie. Para un envío nuevo a las " + s.eligible + " suscripciones activas, cambia el asunto o el contenido y vuelve a revisar.";
+  }
   async function request(action,expected) {
     const token = await Cloud.accessToken();
     if (!token || Cloud.state().user?.id !== owner) throw Error("Inicia sesión de nuevo.");
@@ -104,7 +112,7 @@ export function mountMail(root) {
     try {
       if (action === "review") {
         checked = await request(action); stats(checked);
-        el("Status").textContent = checked.ready ? "Puedes enviarte una prueba antes de publicar." : "Falta configurar el servidor de correo.";
+        el("Status").textContent = !checked.ready ? "Falta configurar el servidor de correo." : used(checked) || "Puedes enviarte una prueba antes de publicar.";
       } else if (action === "test") {
         await request("test"); el("Status").textContent="Prueba aceptada para tu cuenta de administrador.";
       } else {
