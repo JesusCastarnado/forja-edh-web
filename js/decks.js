@@ -38,11 +38,12 @@ const snapshot = d => ({ at: d.updated || Date.now(), name: d.name, cmds: d.cmds
 // Crea o actualiza un mazo. Devuelve su id, o null si el navegador no deja guardar.
 // Si la lista cambia, la versión anterior pasa al historial del mazo (las últimas 20).
 // `note`: qué cambió en esta versión («Sugerencias de Pablo», «Autorrelleno»…), opcional.
-export function upsert({ id, name, cmds, cards, note = "" }) {
+// `prints`: Map(nombre normalizado → impresión) con el arte elegido de cada carta, opcional (va en la lista).
+export function upsert({ id, name, cmds, cards, prints = null, note = "" }) {
   const all = read(), s = A.analyze({ cmds, cards }), now = Date.now();
   const d = {
     id: id || newId(), name: String(name || "").trim().slice(0, 80) || cmds.map(c => c.name).join(" + ") || "Mazo sin nombre",
-    cmds: cmds.map(c => c.name), text: A.deckToText({ cmds, cards }), updated: now,
+    cmds: cmds.map(c => c.name), text: A.deckToText({ cmds, cards, prints }), updated: now,
     stats: { total: s.total, price: Math.round(s.usd), usd: Math.round(s.usd), eur: Math.round(s.eur), bracket: s.bracket, grade: s.grade, ci: s.ci, art: (cmds[0] && cmds[0].art) || "" },
   };
   if (note) d.note = String(note).slice(0, 80);
@@ -50,7 +51,10 @@ export function upsert({ id, name, cmds, cards, note = "" }) {
   if (i >= 0) {
     const prev = all[i];
     d.created = prev.created || now;
-    d.history = prev.text !== d.text ? [snapshot(prev), ...(prev.history || [])].slice(0, MAX_VERSIONS) : (prev.history || []);
+    // Cambiar solo el arte de alguna carta no llena el historial.
+    const changed = A.stripPrints(prev.text) !== A.stripPrints(d.text);
+    d.history = changed ? [snapshot(prev), ...(prev.history || [])].slice(0, MAX_VERSIONS) : (prev.history || []);
+    if (!changed && !note && prev.note) d.note = prev.note; // solo cambió el arte: sigue siendo la misma versión
     if (prev.guide) d.guide = prev.guide; // la guía se queda aunque cambie la lista (se avisa si es de una versión anterior)
     all[i] = d;
   } else { d.created = now; d.history = []; all.push(d); }
