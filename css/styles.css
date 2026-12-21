@@ -765,7 +765,16 @@ header.top nav.tabs{flex:0 1 auto;min-width:0;align-items:center}
 .amrow:hover{background:none}
 .amitem[hidden],.hmenu a[hidden]{display:none}
 /* «Construir»: interruptor Paso a paso / Automático */
-.modesw{margin-top:18px}
+.modesw{margin-top:18px;max-width:100%;flex-wrap:wrap}
+.ins-search{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px}
+.ins-search .ac,#view-inspirarme .deckcard{min-width:0}
+#view-inspirarme :is(.panel,.decks,.vgroup,#insStatus:not(:empty),#insViewer){margin-block:16px}
+#view-inspirarme .decks{grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr))}
+#view-inspirarme :is(h2,h3,.dname,.muted){overflow-wrap:anywhere}
+#insImport summary{cursor:pointer;font-weight:600}
+#insText{width:100%;margin-bottom:10px}
+#insViewer .ins-cmd{grid-template-columns:repeat(auto-fit,minmax(115px,165px))}
+@media(max-width:680px){.ins-search{grid-template-columns:minmax(0,1fr)}.forja .modesw .btn{padding-inline:8px;font-size:13px}}
 .modesw .btn[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* Cabeceras de página más compactas */
 .hero{padding-block:18px 12px}
