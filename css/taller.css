@@ -1,4 +1,11 @@
 /* Mi taller */
+#admMail {margin-bottom:16px;min-width:0}
+#admMail summary {cursor:pointer;padding:8px 0}
+#admMail label {margin:10px 0;min-width:0}
+#admMail textarea {min-height:180px;resize:vertical}
+#admMail :is(input,textarea) {width:100%;max-width:100%}
+#admMail :is(h4,p) {overflow-wrap:anywhere}
+#newsOpt:not(:empty) {margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .forja{
   --rail:clamp(210px,16.7vw,268px);
   --gutter:clamp(20px,3vw,54px);
