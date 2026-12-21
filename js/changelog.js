@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 101, fecha: "2026-12-21", titulo: "Filtra los mazos de Inspirarme por temática", ir: "#inspirarme",
+    texto: "Explora todas las páginas de la comunidad de Forja. Añade un índice JSON de EDHREC o varios archivos de Moxfield y filtra por temática, bracket, fuente y precio. Las fichas del índice enlazan al original y las listas completas se pueden editar." },
   { id: 100, fecha: "2026-12-21", titulo: "Inspirarme con mazos de la comunidad", ir: "#inspirarme",
     texto: "En Construir, elige comandante para ver mazos de Forja, el mazo medio de EDHREC o pegar una lista de EDHREC o Moxfield. Explora las cartas por tipo, guarda una copia o edítala paso a paso." },
   { id: 99, fecha: "2026-12-19", titulo: "Los brackets nuevos ya están", ir: "#analizar",
