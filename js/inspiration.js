@@ -3,7 +3,7 @@ import * as A from "./analysis.js";
 import * as Cloud from "./cloud.js";
 import * as Decks from "./decks.js";
 import { slugOf } from "./edhrec.js";
-import { exportText } from "./exchange.js";
+import { exportText, fromArchidekt } from "./exchange.js";
 import { guidedNames, editInGuided } from "./guided.js";
 import { createGallery } from "./gallery.js";
 import { refine } from "./brkcache.js";
@@ -29,13 +29,17 @@ export function initInspiration(H) {
   const namesOf = () => inputs.map(i => i.value.trim()).filter(Boolean);
   let gallery, searchId = 0, seq = 0, selected = [], scroll = 0, trigger, current;
   const status = text => { $("Status").textContent = text; };
-  window.addEventListener("hashchange", () => { if (location.hash !== "#inspirarme") { seq++; status(""); } });
+  window.addEventListener("hashchange", () => {
+    if (location.hash !== "#inspirarme") { seq++; status(""); }
+    else if (current) browse();
+  });
   function reset() {
     gallery?.stop();
     searchId++;
     seq++;
     selected = [];
     $("Sources").replaceChildren();
+    $("Import").hidden = false;
     $("Gallery").oninput = $("Gallery").onclick = null;
     $("Gallery").replaceChildren();
     status("");
@@ -54,9 +58,10 @@ export function initInspiration(H) {
     reset();
     if (names[0]) search();
   }
+  const dismiss = [];
   for (const i of inputs) {
     i.addEventListener("input", reset);
-    H.attachAC(i, { query: H.cmdQuery, onPick: c => { i.value = c.name; reset(); search(); } });
+    dismiss.push(H.attachAC(i, { query: H.cmdQuery, onPick: c => { i.value = c.name; search(); } }));
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-inspire], [data-buildmode]");
@@ -74,6 +79,7 @@ export function initInspiration(H) {
   });
   $("Form").onsubmit = e => { e.preventDefault(); search(); };
   async function search() {
+    dismiss.forEach(close => close());
     reset();
     const id = searchId, names = namesOf();
     if (!names.length) return;
@@ -88,26 +94,28 @@ export function initInspiration(H) {
       const title = selected.join(" + ");
       const art = { art: cards[0].art, ci: A.ciUnion(cards) };
       $("Sources").innerHTML = `<h2>Mazos con ${esc(title)}</h2>
-        <div class="row"><button id="insFilesBtn" class="btn primary sm">Añadir archivos</button>
+        <div class="row">${link("https://edhrec.com/decks/" + slug, "Mazos en EDHREC")}${link("https://moxfield.com/decks/public", "Buscar en Moxfield")}
+        <button id="insFilesBtn" class="btn sm">Añadir archivos</button>
         <input hidden type="file" id="insFiles" accept=".json,.txt" multiple>
         <button class="btn sm" id="insShow">Pegar lista</button>
-        <button class="btn sm" id="insAvg">Ver mazo medio de EDHREC</button></div>
-        <details class="panel"><summary>Cómo añadir mazos de EDHREC y Moxfield</summary>
-          <p>Los mazos públicos de Forja aparecen automáticamente. Los archivos se conservan por comandante hasta recargar o cerrar la pestaña. Cada índice nuevo sustituye al anterior.</p>
+        <button class="btn sm" id="insAvg">Mazo medio de EDHREC</button></div>
+        <details class="ins-help"><summary>Cómo importar listas externas</summary>
+          <p>Los mazos públicos de Forja y Archidekt aparecen automáticamente. Los archivos se conservan por comandante hasta recargar o cerrar la pestaña. Cada índice nuevo sustituye al anterior.</p>
           <p><b>EDHREC</b> · Abre el índice de este comandante y guarda el archivo JSON con Ctrl+S. Selecciónalo en «Añadir archivos». Cada ficha enlaza a su mazo original. Para editarlo, copia y pega su lista.</p>
           <div class="row">${link("https://json.edhrec.com/pages/decks/" + slug + ".json", "Abrir índice JSON")}${link("https://edhrec.com/decks/" + slug, "Ver en EDHREC")}</div>
           <p><b>Moxfield</b> · Selecciona una o varias listas .txt exportadas con Commander y Deck. Si falta Commander se usa el del buscador. Incluye la temática en el nombre del archivo, por ejemplo «Aggro Tokens.txt».</p>
           <div class="row">${link("https://moxfield.com/decks/public", "Buscar en Moxfield")}<button class="btn sm" id="insName">Copiar nombre</button></div>
         </details><p class="small muted" role="status" id="insFileStatus"></p>`;
-      const showPaste = () => { $("Import").open = true; $("Text").focus(); };
+      $("Import").hidden = !$("Import").open;
+      const showPaste = () => { $("Import").hidden = false; $("Import").open = true; $("Text").focus(); };
       $("Avg").onclick = () => openDeck("Mazo medio de " + title, () => average(slug, selected), "EDHREC", selected);
       $("Show").onclick = showPaste;
       $("Name").onclick = () => copy(title);
       status("");
       const group = selected;
       gallery = createGallery(H, group, art, d => openDeck(d.name,
-        async () => d.text || (await Cloud.sharedDeck(d.share_id))?.text,
-        d.source + (d.author ? " · " + d.author : ""), group), showPaste);
+        async () => d.archId ? (await fromArchidekt(d.archId)).text : d.text || (await Cloud.sharedDeck(d.share_id))?.text,
+        d.source + (d.author ? " · " + d.author : ""), group, d), showPaste);
       $("FilesBtn").onclick = () => $("Files").click();
       $("Files").onchange = async e => {
         const files = Array.from(e.target.files), btn = $("FilesBtn");
@@ -117,6 +125,7 @@ export function initInspiration(H) {
         try { await gallery.files(files); } finally { btn.disabled = false; }
       };
       gallery.community(Cloud.communityDecks);
+      if (matchMedia("(max-width:680px)").matches) $("Sources").scrollIntoView({ block: "start" });
     } catch (e) {
       if (id !== searchId) return;
       if (selected.length) $("Gallery").textContent = "La comunidad de Forja no está disponible. Puedes usar las demás fuentes.";
@@ -129,11 +138,13 @@ export function initInspiration(H) {
     catch { window.prompt("Copia el texto", text); }
   }
   $("Paste").onclick = () => openDeck("Lista importada", () => $("Text").value.trim(), "Importación manual", namesOf());
-  async function openDeck(name, load, source, fallback) {
+  async function openDeck(name, load, source, fallback, item) {
     const id = ++seq;
     trigger = document.activeElement;
     scroll = window.scrollY;
     status("Cargando la lista…");
+    const action = item && trigger?.matches("[data-list]") ? trigger : null;
+    if (action) { action.disabled = true; action.textContent = "Cargando…"; }
     try {
       const text = await load();
       if (id !== seq || location.hash !== "#inspirarme") return;
@@ -146,6 +157,9 @@ export function initInspiration(H) {
         throw new Error("Indica el comandante en el buscador o en la sección Commander de la lista.");
       if (!deck.cards.size) throw new Error("No se reconocieron las cartas. Comprueba el texto y la conexión.");
       const s = A.analyze(deck), missing = H.deckMissingCount(exportText(deck, "moxfield"));
+      if (item?.archId && (!parsed.cmd.length || !deck.cmds.some(c => SF.norm(c.name) === SF.norm(fallback[0]))))
+        throw new Error("Archidekt ha devuelto otro comandante. Prueba otra lista.");
+      if (item?.archId && !deck.unknown.length) gallery.analyzed(item, s, missing);
       const entries = [...deck.cards.values()].sort((a, b) => a.c.cmc - b.c.cmc || a.c.name.localeCompare(b.c.name));
       const group = (title, items, cls = "") => !items.length ? "" : `<div class="vgroup">
         <h4>${title} · ${items.reduce((n, x) => n + x.q, 0)}</h4><div class="grid-cards ${cls}">
@@ -178,6 +192,10 @@ export function initInspiration(H) {
           else toast("No se pudo guardar la copia");
         };
       }
-    } catch (e) { if (id === seq) status(e.message || "No se pudo cargar la lista."); }
+    } catch (e) {
+      if (id === seq) { status(e.message || "No se pudo cargar la lista."); $("Status").scrollIntoView({ block: "nearest" }); }
+    } finally {
+      if (action) { action.disabled = false; action.textContent = "Ver lista visual"; }
+    }
   }
 }

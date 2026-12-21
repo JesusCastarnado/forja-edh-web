@@ -49,21 +49,23 @@ export function createGallery(H, names, art, open, onPaste) {
     imported.set(group, saved);
     add(items);
   }
-  container.innerHTML = `<form class="panel ins-filters">
-    <label class="f">Fuente<select id="insSource"><option value="">Todas</option><option>Forja</option><option>EDHREC</option><option>Moxfield</option></select></label>
+  container.innerHTML = `<details id="insFilters" open><summary>Filtros y orden</summary><form class="panel ins-filters">
+    <label class="f">Fuente<select id="insSource"><option value="">Todas</option><option>Forja</option><option>Archidekt</option><option>EDHREC</option><option>Moxfield</option></select></label>
     <label class="f">Temática<select id="insTheme"><option value="">Todas</option></select></label>
     <label class="f">Bracket<select id="insBracket"><option value="">Todos</option>${[1,2,3,4,5].map(b => `<option value="${b}">B${b}</option>`).join("")}</select></label>
     <label class="f">Moneda<select id="insCurrency"><option value="usd">USD</option><option value="eur">EUR</option></select></label>
     <label class="f">Desde<input id="insMin" type="number" min="0" placeholder="0"></label>
     <label class="f">Hasta<input id="insBudget" type="number" min="0" placeholder="Sin límite"></label>
     <label class="f">Nombre o autor<input id="insFilter" type="search"></label>
-    <label class="f">Ordenar por<select id="insSort"><option value="best">Recomendados por Forja</option><option value="cheap">Más baratos</option><option value="new">Más recientes</option></select></label>
+    <label class="f">Ordenar por<select id="insSort"><option value="best">Recomendados</option><option value="views">Más vistos</option><option value="cheap">Más baratos</option><option value="new">Más recientes</option></select></label>
     <button type="reset" class="btn sm">Limpiar filtros</button>
     </form>
-    <p class="muted small" id="insWhy"></p>
+    <p class="muted small" id="insWhy"></p></details>
     <div class="row between"><b id="insCount" role="status"></b><span id="insNetwork" class="small muted">Buscando en Forja…</span></div>
+    <div class="row between"><span class="small muted" role="status" id="insArch"></span><button class="btn sm" hidden id="insMore">Cargar más de Archidekt</button></div>
     <div class="decks" id="insResults"></div>
     <div class="row" id="insPages"><button class="btn sm" id="insPrev">Anterior</button><span id="insPage"></span><button class="btn sm" id="insNext">Siguiente</button></div>`;
+  $("Filters").open = !matchMedia("(max-width: 680px)").matches;
   $("Currency").value = currency();
   const form = container.querySelector("form");
   form.onsubmit = e => e.preventDefault();
@@ -79,39 +81,41 @@ export function createGallery(H, names, art, open, onPaste) {
     render();
   }
   function render() {
+    $("Filters").hidden = $("Count").hidden = !rows.size;
     const cur = $("Currency").value, min = $("Min").value, max = $("Budget").value;
     const source = $("Source").value, theme = $("Theme").value, br = +$("Bracket").value;
     const q = norm($("Filter").value), order = $("Sort").value;
     const price = d => number(d.stats?.[cur] ?? (cur === "usd" && d.source === "Forja" ? d.stats?.price : null));
     const bracket = d => (d.share_id && peek(d)) || d.stats?.bracket;
     const recent = (a,b) => b.date - a.date;
-    const recommend = (a,b) => (a.missing ?? Infinity) - (b.missing ?? Infinity) || grade(b) - grade(a) || recent(a,b);
+    const recommend = (a,b) => (a.missing ?? Infinity) - (b.missing ?? Infinity) || grade(b) - grade(a) || (b.views || 0) - (a.views || 0) || recent(a,b);
     const filtered = [...rows.values()].filter(d => (!source || d.source === source)
       && (!theme || d.tags.includes(theme)) && (!br || bracket(d) === br)
       && (!q || norm(d.name + " " + (d.author || "")).includes(q))
       && ((!min && !max) || (price(d) != null && (!min || price(d) >= +min) && (!max || price(d) <= +max))));
-    filtered.sort(order === "new" ? recent : order === "cheap" ? (a,b) => (price(a) ?? Infinity) - (price(b) ?? Infinity) || recent(a,b) : recommend);
+    filtered.sort(order === "views" ? (a,b) => (b.views ?? -1) - (a.views ?? -1) || recent(a,b) : order === "new" ? recent : order === "cheap" ? (a,b) => (price(a) ?? Infinity) - (price(b) ?? Infinity) || recent(a,b) : recommend);
     const pages = Math.ceil(filtered.length / pageSize);
     page = Math.min(page, Math.max(0, pages - 1));
     visible = filtered.slice(page * pageSize, (page + 1) * pageSize);
     $("Count").textContent = filtered.length.toLocaleString("es-ES") + " de " + rows.size.toLocaleString("es-ES") + " mazos";
-    $("Why").textContent = (order === "best" ? "Prioridad a las listas con menos cartas pendientes conocidas, luego a la nota de Forja y a la fecha. " : "") +
+    $("Why").textContent = (order === "best" ? "Prioridad a las listas con menos cartas pendientes conocidas, luego a la nota, las visitas y la fecha. " : "") +
       (cur === "eur" ? "El índice de EDHREC solo aporta precios en dólares. " : "") +
-      (min || max ? "Se excluyen precios desconocidos." : "");
+      (min || max ? "Se excluyen precios desconocidos. " : "") +
+      ([...rows.values()].some(d => d.archId) ? "Los filtros se aplican a los mazos cargados. Abre cada lista de Archidekt para calcular su precio." : "");
     $("Pages").hidden = pages <= 1;
     $("Page").textContent = (page + 1) + " / " + pages;
     $("Prev").disabled = page === 0;
     $("Next").disabled = page + 1 >= pages;
     $("Results").innerHTML = visible.map((d,i) => {
       const cost = price(d), b = bracket(d);
-      return `<article class="deckcard">${H.deckHead(d.name, names, art)}
-        <div class="dbody"><div class="small muted">${d.source}${d.author ? " · " + esc(d.author) : ""}${d.date ? " · " + new Date(d.date).toLocaleDateString("es-ES") : ""}</div>
-        <div class="row"><b>${b ? "B" + esc(String(b)) : "Sin bracket"}</b> · ${cost == null ? "Sin precio en " + cur.toUpperCase() : cost.toLocaleString("es-ES") + " " + (cur === "eur" ? "€" : "$")}${grade(d) < 0 ? "" : " · Nota " + esc(d.stats.grade)}</div>
-        <div class="row">${d.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+      return `<article class="deckcard">${H.deckHead(d.name, names, d.art ? { ...art, art: d.art } : art)}
+        <div class="dbody"><div class="small muted">${d.source}${d.archId ? " · " + d.views.toLocaleString("es-ES") + " visitas" : ""}${d.author ? " · " + esc(d.author) : ""}${d.date ? " · " + new Date(d.date).toLocaleDateString("es-ES") : ""}</div>
+        <div class="row"><b>${b ? "B" + esc(String(b)) : "Sin bracket"}</b> · ${cost == null ? (d.archId ? "Precio al abrir" : "Sin precio en " + cur.toUpperCase()) : cost.toLocaleString("es-ES") + " " + (cur === "eur" ? "€" : "$")}${grade(d) < 0 ? "" : " · Nota " + esc(d.stats.grade)}</div>
+        <div class="row">${d.tags.slice(0,4).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
         ${d.missing == null ? "" : "<small>Te faltan " + d.missing + " sin contar básicas</small>"}
         <div class="row">${d.url ? `<a class="btn sm" target="_blank" rel="noopener noreferrer" href="${d.url}">Ver en EDHREC ↗</a><button class="btn sm" data-paste>Pegar lista</button>` :
-          `<button class="btn primary sm" data-list="${i}">Ver lista visual</button>`}</div></div></article>`;
-    }).join("") || `<p class="muted">${rows.size ? "Ningún mazo coincide con estos filtros." : "Aún no hay mazos aquí. Añade un índice de EDHREC o listas de Moxfield."}</p>`;
+          `<button class="btn primary sm" data-list="${i}">Ver lista visual</button>${d.archId ? `<a class="small" href="https://archidekt.com/decks/${d.archId}/" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}`}</div></div></article>`;
+    }).join("") || `<p class="muted">${rows.size ? "Ningún mazo coincide con estos filtros." : ""}</p>`;
   }
   function turn(n) { page += n; render(); $("Count").scrollIntoView({ block: "center" }); }
   $("Prev").onclick = () => turn(-1);
@@ -121,9 +125,60 @@ export function createGallery(H, names, art, open, onPaste) {
     const button = e.target.closest("[data-list]");
     if (button) open(visible[button.dataset.list]);
   };
+  let next = 1, loading = false;
+  const controller = new AbortController();
+  async function loadPublic() {
+    if (!active || loading || !next) return;
+    if (names.length !== 1) {
+      $("Arch").textContent = "La búsqueda de Archidekt admite un solo comandante.";
+      return;
+    }
+    loading = true;
+    $("More").hidden = true;
+    $("Arch").textContent = "Buscando en Archidekt…";
+    try {
+      const query = new URLSearchParams({ commander: names[0].split(" // ")[0], page: String(next) });
+      const response = await fetch("/api/archidekt?" + query, { signal: controller.signal });
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (!active) return;
+      const batch = [];
+      for (const d of data.results) {
+        if (!Number.isSafeInteger(d.id) || d.id < 1 || d.private || d.unlisted || (d.size != null && d.size !== 100) ||
+            (d.deckFormat != null && d.deckFormat !== 3) || rows.has("arch-" + d.id)) continue;
+        const tags = (d.tags || []).map(t => t.name).filter(t => typeof t === "string" && t.length <= 60);
+        const normalized = tags.flatMap(t => { const known = tagsOf(t); return known.length ? known : [t]; });
+        batch.push({ id: "arch-" + d.id, archId: d.id, name: d.name || "Mazo de Archidekt", author: d.owner?.username,
+          art: /^https:\/\/storage\.googleapis\.com\/archidekt-card-images\/[a-zA-Z0-9_./-]+$/.test(d.featured) ? d.featured : null,
+          source: "Archidekt", date: Date.parse(d.updatedAt) || 0, views: number(d.viewCount) || 0,
+          tags: [...new Set([...tagsOf(d.name), ...normalized])],
+          stats: { bracket: [1,2,3,4,5].includes(d.edhBracket) ? d.edhBracket : null } });
+      }
+      next = data.next && next < 999 ? next + 1 : 0;
+      add(batch);
+      const n = [...rows.values()].filter(d => d.archId).length;
+      $("Arch").textContent = n ? n + " de Archidekt" : "Sin mazos completos de Archidekt en las páginas cargadas.";
+      $("More").textContent = "Cargar más de Archidekt";
+    } catch {
+      if (!active) return;
+      $("Arch").textContent = "No se pudo consultar Archidekt.";
+      $("More").textContent = "Reintentar";
+    } finally {
+      loading = false;
+      if (active) $("More").hidden = !next;
+    }
+  }
+  $("More").onclick = loadPublic;
+  loadPublic();
   add([...saved.values()]);
   return {
-    stop() { active = false; },
+    stop() { active = false; controller.abort(); },
+    analyzed(d, s, missing) {
+      if (!active) return;
+      d.stats = { ...d.stats, usd: s.usd || null, eur: s.eur || null, grade: s.grade, bracket: d.stats.bracket || s.bracket };
+      d.missing = missing;
+      render();
+    },
     async community(fetchPage) {
       try {
         const batch = [], seen = new Set();
@@ -140,7 +195,7 @@ export function createGallery(H, names, art, open, onPaste) {
           if (list.length < 100 || before === seen.size) break;
         }
         add(batch);
-        $("Network").textContent = batch.length + " de Forja";
+        $("Network").textContent = batch.length ? batch.length + " de Forja" : "";
       } catch { if (active) $("Network").textContent = "Forja no disponible. Puedes importar archivos."; }
     },
     async files(files) {

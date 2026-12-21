@@ -184,6 +184,7 @@ function attachAC(input, { query, onPick }) {
   });
   ul.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); pick(items[+li.dataset.k]); } });
   input.addEventListener("blur", () => setTimeout(() => { ul.hidden = true; }, 150));
+  return () => { clearTimeout(timer); seq++; items = []; ul.hidden = true; };
 }
 const cmdQuery = q => `is:commander game:paper ${q}`;
 

@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 102, fecha: "2026-12-21", titulo: "Mazos reales al elegir comandante", ir: "#inspirarme",
+    texto: "Inspirarme muestra automáticamente listas públicas de Archidekt y Forja. Filtra por temática o bracket, ordena por visitas y abre un mazo para ver el precio, copiarlo o editarlo paso a paso. Las cartas de reserva quedan fuera." },
   { id: 101, fecha: "2026-12-21", titulo: "Filtra los mazos de Inspirarme por temática", ir: "#inspirarme",
     texto: "Explora todas las páginas de la comunidad de Forja. Añade un índice JSON de EDHREC o varios archivos de Moxfield y filtra por temática, bracket, fuente y precio. Las fichas del índice enlazan al original y las listas completas se pueden editar." },
   { id: 100, fecha: "2026-12-21", titulo: "Inspirarme con mazos de la comunidad", ir: "#inspirarme",
