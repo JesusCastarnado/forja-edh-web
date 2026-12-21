@@ -12,6 +12,7 @@ import * as Ex from "./exchange.js";
 import * as Decks from "./decks.js";
 import * as Cloud from "./cloud.js";
 import { initShared, showShared } from "./shared.js";
+import { initInspiration } from "./inspiration.js";
 import { initLeaks, showLeaks } from "./leaks.js";
 import * as Combos from "./combos.js";
 import * as Brk from "./brackets.js";
@@ -1783,7 +1784,7 @@ Responde SOLO con JSON: {"comandante":"nombre exacto de la lista","tema":"tema o
 async function renderNewCommanders() {
   const el = $("#newCmds"); el.innerHTML = thinking("Buscando comandantes nuevos…");
   const list = (await SF.newCommanders(120)).slice(0, 24);
-  el.innerHTML = list.length ? list.map(c => `<div class="gc-item">${vcard(c)}<div class="meta"><span>${isPreview(c) ? '<span class="tag new">Preview</span>' : esc(c.released)}</span>${pipsHTML(c.ci)}</div></div>`).join("") : '<p class="muted small">No se han podido cargar.</p>';
+  el.innerHTML = list.length ? list.map(c => `<div class="gc-item">${vcard(c)}<div class="meta"><span>${isPreview(c) ? '<span class="tag new">Preview</span>' : esc(c.released)}</span>${pipsHTML(c.ci)}</div><button class="btn sm" data-inspire="${esc(c.name)}">Ver mazos</button></div>`).join("") : '<p class="muted small">No se han podido cargar.</p>';
 }
 $("#newCmds").addEventListener("click", e => {
   const b = e.target.closest("[data-name]"); if (!b) return;
@@ -1831,7 +1832,7 @@ function askName(title, value, label = "Nombre del mazo") {
 /* ---------- navegación ---------- */
 let cmdsLoaded = false;
 function route() {
-  const views = ["inicio", "analizar", "construir", "guiado", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias", "filtraciones"];
+  const views = ["inicio", "analizar", "construir", "guiado", "inspirarme", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias", "filtraciones"];
   const h = location.hash.slice(1);
   // Enlace de un mazo compartido: #compartido/<id>
   const shared = /^compartido\/([0-9a-f-]{36})$/i.exec(h);
@@ -1846,9 +1847,9 @@ function route() {
   // #filtraciones tiene subpáginas: #filtraciones/mazos, #filtraciones/mazo/<id> y #filtraciones/set/<código>.
   const v = h === "simulador" ? "mano" : h === "comunidad" ? "mazos" : /^filtraciones(\/|$)/.test(h) ? "filtraciones" : views.includes(h) ? h : "inicio";
   views.forEach(x => { $("#view-" + x).hidden = x !== v; });
-  // «Construir» cubre sus dos modos (Paso a paso y Automático) y recuerda el último que usaste.
-  const tab = v === "guiado" ? "construir" : v;
-  if (v === "guiado" || v === "construir") { store.set("forja-construir-modo", v); $("#tabBuild").href = "#" + v; }
+  // «Construir» cubre sus tres modos y recuerda el último que usaste.
+  const tab = v === "guiado" || v === "inspirarme" ? "construir" : v;
+  if (tab === "construir") { store.set("forja-construir-modo", v); $("#tabBuild").href = "#" + v; }
   $("#homeBuild").href = $("#tabBuild").getAttribute("href");
   $("#bnavBuild").href = $("#tabBuild").getAttribute("href");
   document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === tab ? "page" : "false"));
@@ -1894,8 +1895,8 @@ window.addEventListener("hashchange", () => {
   route();
 });
 $(".skip").onclick = e => { e.preventDefault(); $("#main").focus(); };
-// «Construir» abre el último modo que usaste (Paso a paso o Automático).
-$("#tabBuild").href = "#" + (store.get("forja-construir-modo") === "construir" ? "construir" : "guiado");
+// «Construir» abre el último modo que usaste en el constructor.
+$("#tabBuild").href = "#" + (["construir", "inspirarme"].includes(store.get("forja-construir-modo")) ? store.get("forja-construir-modo") : "guiado");
 
 /* ---------- Inicio y herramientas ---------- */
 // Las herramientas que no son las cuatro principales: se ven en Inicio y en «Más» (la barra de abajo del móvil).
@@ -1950,7 +1951,7 @@ function renderDaily() {
       ${pipsHTML(c.ci)}
       <p>${esc(daily.reason)}</p>
       ${daily.author ? `<p class="small muted daily-by">Propuesto por ${esc(daily.author)}</p>` : ""}
-      <div class="row"><button class="btn primary sm" data-daily="build">Montar su mazo</button>
+      <div class="row"><button class="btn primary sm" data-daily="build">Montar su mazo</button><button class="btn sm" data-inspire="${esc(c.name)}">Ver mazos</button>
         <a class="btn sm" href="https://edhrec.com/commanders/${esc(edhSlug(c.name))}" target="_blank" rel="noopener">Ver en EDHREC</a></div>
       <a class="small daily-propose" href="#sugerencias" data-propose>¿Tienes uno para otro día? Propónlo</a>
     </div>`;
@@ -2088,7 +2089,7 @@ document.addEventListener("focusin", e => {
 // El aviso del botón «Novedades» cuenta las que esta persona aún no ha visto (se recuerda en su navegador).
 const NEWS_SEEN = "forja-novedades-visto";
 const newsSeen = () => { try { return +localStorage.getItem(NEWS_SEEN) || 0; } catch { return 0; } };
-const NEWS_TAB = { "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias" };
+const NEWS_TAB = { "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#inspirarme": "Inspirarme", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias" };
 function updateNewsBadge() {
   const n = CHANGELOG.filter(x => x.id > newsSeen()).length, b = $("#newsBadge");
   b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
@@ -2162,6 +2163,15 @@ initCompare({
   esc, pipsHTML, manaHTML, thinking, buildDeck,
   currentText: () => deck.cards.size || deck.cmds.length ? A.deckToText(deck) : $("#deckText").value,
   openInAnalyze: openTextInAnalyze,
+});
+initInspiration({
+  esc, toast, attachAC, cmdQuery, buildDeck, vcard, deckHead, deckStatsHTML, deckMissingCount,
+  fromAuto: () => [$("#bCmd").value, $("#bCmd2").value],
+  toAuto: names => {
+    [$("#bCmd").value, $("#bCmd2").value] = [names[0] || "", names[1] || ""];
+    bCmds = [SF.cached(names[0]), SF.cached(names[1])];
+    showCmdPreview();
+  }
 });
 initLeaks({
   esc, thinking, pipsHTML, toast, buildDeck, deckHead, deckStatsHTML, ago,

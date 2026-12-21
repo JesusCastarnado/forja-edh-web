@@ -241,8 +241,29 @@
 </section>
 
 <!-- ===================== CONSTRUIR ===================== -->
+<section id="view-inspirarme" hidden>
+  <div class="modesw seg" aria-label="Cómo quieres construir"><a class="btn sm" href="#guiado" data-buildmode="guiado">Paso a paso</a><a class="btn sm" href="#construir" data-buildmode="construir">Automático</a><a class="btn sm" href="#inspirarme" data-buildmode="inspirarme">Inspirarme</a></div>
+  <div id="insBrowse">
+    <h2>Mazos de la comunidad</h2>
+    <form class="panel ins-search" id="insForm">
+      <div class="ac"><label class="f">Comandante<input id="insCmd" autocomplete="off" placeholder="Ej.: Edgar Markov" required></label></div>
+      <div class="ac"><label class="f">Partner o fondo (opcional)<input id="insPair" autocomplete="off"></label></div>
+      <button class="btn primary">Ver mazos</button>
+    </form>
+    <div id="insSources"></div>
+    <details class="panel" id="insImport">
+      <summary>Pegar una lista de Moxfield o EDHREC</summary>
+      <p class="small muted">En Moxfield elige Export → Copy for MTGA. En EDHREC copia la lista del mazo. Si viene sin comandante, usa el del buscador.</p>
+      <label class="f">Lista de cartas<textarea id="insText" rows="6" maxlength="40000" placeholder="1 Sol Ring"></textarea></label>
+      <button class="btn" id="insPaste">Ver lista visual</button>
+    </details>
+    <div id="insGallery"></div>
+  </div>
+  <div role="status" id="insStatus"></div>
+  <div id="insViewer" hidden></div>
+</section>
 <section id="view-construir" hidden>
-  <div class="modesw seg" aria-label="Cómo quieres construir"><a class="btn sm" href="#guiado" data-buildmode="guiado">Paso a paso</a><a class="btn sm" href="#construir" data-buildmode="construir">Automático</a></div>
+  <div class="modesw seg" aria-label="Cómo quieres construir"><a class="btn sm" href="#guiado" data-buildmode="guiado">Paso a paso</a><a class="btn sm" href="#construir" data-buildmode="construir">Automático</a><a class="btn sm" href="#inspirarme" data-buildmode="inspirarme">Inspirarme</a></div>
   <div class="hero">
     <h2>Construcción automática</h2>
     <p>Elige comandante, tema y presupuesto, y genera las 99 de golpe, con o sin IA.</p>
@@ -285,7 +306,7 @@
 
 <!-- ===================== PASO A PASO ===================== -->
 <section id="view-guiado" hidden>
-  <div class="modesw seg" aria-label="Cómo quieres construir"><a class="btn sm" href="#guiado" data-buildmode="guiado">Paso a paso</a><a class="btn sm" href="#construir" data-buildmode="construir">Automático</a></div>
+  <div class="modesw seg" aria-label="Cómo quieres construir"><a class="btn sm" href="#guiado" data-buildmode="guiado">Paso a paso</a><a class="btn sm" href="#construir" data-buildmode="construir">Automático</a><a class="btn sm" href="#inspirarme" data-buildmode="inspirarme">Inspirarme</a></div>
   <div id="gPick">
     <div class="hero">
       <h2>Elige tu comandante</h2>
