@@ -84,6 +84,12 @@ try {
     assert.equal(await p.getAttribute("#insResults a","href"), "https://edhrec.com/deckpreview/deck_test_34");
     await p.selectOption("#insCurrency", "eur");
     assert.equal(await p.innerText("#insCount"), "0 de 37 mazos");
+    assert.match(await p.innerText("#insBreakdown"), /Precio pendiente: 1/);
+    await p.click("#insPending");
+    assert.equal(await p.innerText("#insCount"), "1 de 37 mazos");
+    assert.equal(await p.inputValue("#insBudget"), "350");
+    await p.click("#insPending");
+    assert.equal(await p.innerText("#insCount"), "0 de 37 mazos");
     await p.click("#insGallery button[type=reset]");
     await p.selectOption("#insSource", "Moxfield");
     await p.click("#insTheme");

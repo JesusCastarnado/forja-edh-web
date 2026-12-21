@@ -90,7 +90,7 @@ function renderSetup() {
       ${p.art ? `<span class="lcart" style="background-image:url('${esc(p.art)}')" title="${esc(p.cmdName)}"></span>` : ""}
     </div>`).join("");
   const going = S.started && S.players.slice(0, S.n).some(p => p.life !== S.start || p.poison || p.tax);
-  $("#sStart").textContent = going ? "Seguir con la partida" : "Empezar";
+  $("#sStart").textContent = going ? "Seguir con la partida" : "Empezar · " + S.n + " jugadores · " + S.start + " vidas";
   $("#sResume").hidden = !going;
   $("#sResume").textContent = going ? "Hay una partida a medias: «Seguir» la retoma con las mismas vidas; para empezar de cero, usa «Reiniciar vidas» en el menú de la mesa." : "";
 }
