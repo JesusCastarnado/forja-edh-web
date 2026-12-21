@@ -2,8 +2,10 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
-  { id: 101, fecha: "2026-12-21", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
+  { id: 102, fecha: "2026-12-21", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
     texto: "Para los ludópatas: en la ficha de cualquier carta, «🎨 Arte» te enseña todas sus ediciones y eliges la tuya, también si es foil. Se guarda en tu colección (con su precio de esa edición) y en el mazo de Analizar, que la enseña con ese arte. En la lista del mazo va como «1 Sol Ring (CMM) 400 *F*», así que se guarda con el mazo y se exporta a Moxfield tal cual, y al importar listas o CSV de ManaBox y Moxfield se respeta la edición que traen." },
+  { id: 101, fecha: "2026-12-21", titulo: "Filtra los mazos de Inspirarme por temática", ir: "#inspirarme",
+    texto: "Explora todas las páginas de la comunidad de Forja. Añade un índice JSON de EDHREC o varios archivos de Moxfield y filtra por temática, bracket, fuente y precio. Las fichas del índice enlazan al original y las listas completas se pueden editar." },
   { id: 100, fecha: "2026-12-21", titulo: "Inspirarme con mazos de la comunidad", ir: "#inspirarme",
     texto: "En Construir, elige comandante para ver mazos de Forja, el mazo medio de EDHREC o pegar una lista de EDHREC o Moxfield. Explora las cartas por tipo, guarda una copia o edítala paso a paso." },
   { id: 99, fecha: "2026-12-19", titulo: "Los brackets nuevos ya están", ir: "#analizar",

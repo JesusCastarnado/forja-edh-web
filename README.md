@@ -16,6 +16,10 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ## Construir → Inspirarme
 
+La galería consulta los mazos publicados en Forja en lotes de 100. Filtra por fuente, temática, bracket, intervalo de precio y nombre o autor antes de paginar de 12 en 12. La recomendación usa cartas pendientes conocidas, nota de Forja y fecha, sin atribuir votos a proveedores externos. Los brackets de la galería son orientativos y se revisan al abrir la lista.
+
+«Añadir archivos» admite el índice JSON de EDHREC de ese comandante (tabla con urlhash, tags, bracket, price en USD y savedate) y listas .txt de Moxfield. Los índices muestran fichas enlazadas, sin la lista completa. En Forja y Moxfield se infiere la temática del título o nombre de archivo. No se convierte entre monedas. Las importaciones se conservan por comandante en memoria hasta recargar o cerrar la pestaña. Un nuevo índice de EDHREC sustituye al anterior para ese comandante. Las consultas de cartas y combos usan los servicios habituales. No hay sincronización automática de catálogos externos.
+
 Elige comandante y, si procede, pareja. Abre un mazo público de Forja, consulta el mazo medio de EDHREC o busca listas de jugadores en EDHREC y Moxfield. Para listas externas copia el texto exportado y pégalo en Inspirarme. No se descargan automáticamente catálogos externos. En Moxfield usa Export → Copy for MTGA. Si faltan las etiquetas de comandante, se usa la selección del buscador.
 
 La vista visual agrupa por tipo, permite ampliar cartas, copiar texto, guardar una copia independiente y editar paso a paso. Si hay cartas sin reconocer solo se permite copiar el original. Se pide confirmación antes de reemplazar un borrador, incluso con el mismo comandante.
