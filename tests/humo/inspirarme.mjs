@@ -44,6 +44,8 @@ try {
     await p.click("#view-construir [data-buildmode=inspirarme]");
     await p.waitForSelector("#insAvg");
     await check();
+    await p.waitForSelector("#insFilters");
+    if (width < 681) await p.click("#insFilters summary");
     await p.fill("#insBudget", "30");
     assert.equal(await p.locator("[data-list]:visible").count(), 0);
     await p.fill("#insBudget", "60");
@@ -82,6 +84,7 @@ try {
     assert.match(await p.innerText("#insViewer"), /100\/100/);
     await p.click("#insBack");
     await p.click("#insForm button");
+    if (width < 681) await p.click("#insFilters summary");
     await p.selectOption("#insSource", "EDHREC");
     await p.waitForFunction(() => document.querySelector("#insCount").textContent === "35 de 37 mazos");
     await p.click("#insAvg");
@@ -115,6 +118,33 @@ try {
     assert.deepEqual(draft.cards, [["Mountain", 7]]);
     assert.equal(draft.deckId, null);
     assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage["forja-mazos"])), saved);
+    // Cambio de comandante sin archivos ni listas de Forja. Respuesta simulada de Archidekt.
+    await p.route("**/api/archidekt?*", route => {
+      const q = new URL(route.request().url()).searchParams;
+      if (q.has("commander")) {
+        assert.equal(q.get("commander"), pair);
+        return route.fulfill({ json: { next: false, results: [
+          { id: 888, name: "Archidekt test", owner: {username: "Prueba"}, edhBracket: 3, tags: [{name:"Aggro"}], viewCount: 128 },
+          { id: 999, private: true, name: "Privado" }
+        ] } });
+      }
+      assert.equal(q.get("id"), "888");
+      return route.fulfill({ json: {
+        categories: [{name:"Maybeboard",includedInDeck:false}],
+        cards:[[pair,1,["Commander"]],["Mountain",99,["Land"]],["Sol Ring",1,["Maybeboard","Artifact"]]]
+          .map(([name,quantity,categories])=>({card:{oracleCard:{name}},quantity,categories}))
+      } });
+    });
+    await p.goto("http://localhost/index.html#inspirarme");
+    await p.fill("#insCmd", pair);
+    await p.click("#insForm button");
+    await p.waitForSelector("#insResults [data-list]");
+    assert.equal(await p.innerText("#insCount"), "1 de 1 mazos");
+    assert.match(await p.innerText("#insResults"), /Archidekt test/);
+    await p.click("#insResults [data-list]");
+    await p.waitForSelector("#insEdit");
+    assert.match(await p.innerText("#insViewer"), /100\/100/);
+    assert.doesNotMatch(await p.innerText("#insViewer"), /Sol Ring/);
     await p.close();
     console.log("Inspirarme OK", width);
   }
