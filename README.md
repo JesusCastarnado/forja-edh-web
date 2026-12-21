@@ -8,6 +8,12 @@ Aplicar `supabase/novedades.sql` en la base de Forja tras el esquema principal. 
 
 Mantener la pestaña abierta durante el envío. El panel solicita un destinatario por vez, con pausa de un segundo. La campaña se identifica por el asunto y contenido exactos, sin espacios extremos. Para reanudar, volver a usar ambos sin cambios. Cambiarlos inicia otra campaña. Los envíos inciertos quedan reservados para evitar duplicados y se deben verificar en el proveedor. Los totales indican aceptación SMTP, no lectura ni entrega final. La baja usa un enlace personal de forjaedh.com y requiere confirmación sin iniciar sesión.
 
+## Mazo activo y navegación · 21/12/2026
+
+El selector en Analizar, Comparar, Colección, Probar mano y Simulador utiliza el mazo de Analizar. Permite abrir una copia de un guardado, pegar una lista o probar Krenko. Cambiar de lista pide confirmación si se reemplaza trabajo. Las entradas manuales de Comparar se mantienen independientes. Jugar recupera la lista del navegador mediante `jugar.html#activo` y exige seleccionarla antes de jugar. No se envían cartas en la URL.
+
+Inspirarme separa los precios disponibles y pendientes por moneda y rango, con consulta individual al abrir cada lista. El análisis enfoca el resumen. El contador permite empezar con los valores de la mesa antes de personalizar nombres. En el buscador se pueden volver a desplegar los ejemplos.
+
 Constructor y analizador de mazos de **Magic: The Gathering** para el formato **Commander (EDH)**.
 
 - **Web publicada:** https://forjaedh.com

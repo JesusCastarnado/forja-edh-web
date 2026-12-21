@@ -4,6 +4,8 @@
 export const CHANGELOG = [
   { id: 105, fecha: "2026-12-21", titulo: "Elige si quieres recibir novedades por correo", ir: "#mazos", internal: true,
     texto: "Al entrar en Mis mazos puedes activar o desactivar las novedades por correo. Los códigos de acceso seguirán llegando igual." },
+  { id: 104, fecha: "2026-12-21", titulo: "Un mazo para todas tus pruebas", ir: "#simulador",
+    texto: "Usa un mazo guardado, pega una lista o prueba el ejemplo. Pasa de Analizar a Comparar, Probar mano y Simular con el mismo mazo. Inspirarme separa los precios pendientes y el contador permite empezar antes de rellenar los nombres." },
   { id: 103, fecha: "2026-12-21", titulo: "Tu colección en galería y varias temáticas en Inspirarme", ir: "#coleccion",
     texto: "Alterna entre imágenes y lista, ajusta las copias y filtra por tipo o identidad de color. Deseos tiene su propia pestaña. En Inspirarme puedes elegir varias temáticas y pedir que el mazo incluya cualquiera de ellas o todas. También hemos renovado los buscadores y Mis mazos." },
   { id: 102, fecha: "2026-12-21", titulo: "Mazos reales al elegir comandante", ir: "#inspirarme",

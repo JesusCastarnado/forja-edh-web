@@ -59,7 +59,6 @@
     <a class="wide" href="#inicio" data-view="inicio"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span class="rail-label">Inicio</span></a>
     <a href="#analizar" data-view="analizar"><svg class="ico" aria-hidden="true"><use href="#i-analyze"/></svg><span class="rail-label">Analizar</span></a>
     <a href="#guiado" data-view="construir" id="tabBuild"><svg class="ico" aria-hidden="true"><use href="#i-build"/></svg><span class="rail-label">Construir</span></a>
-    <a class="tx" href="#buscar" data-view="buscar">Buscador</a>
     <span class="rail-group">Biblioteca</span>
     <a href="#mazos" data-view="mazos"><svg class="ico" aria-hidden="true"><use href="#i-decks"/></svg><span class="rail-label">Mis mazos</span></a>
     <a href="#coleccion" data-view="coleccion"><svg class="ico" aria-hidden="true"><use href="#i-collection"/></svg><span class="rail-label">Colección</span></a>
@@ -68,11 +67,11 @@
     <a href="#mano" data-view="mano" class="tx">Probar mano</a>
     <a href="vidas.html" class="tx">Contador de vidas</a>
     <span class="rail-group">Explorar</span>
+    <a href="#buscar" data-view="buscar"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span class="rail-label">Buscador</span></a>
     <a href="#filtraciones" data-view="filtraciones"><svg class="ico" aria-hidden="true"><use href="#i-leak"/></svg><span class="rail-label">Filtraciones</span></a>
     <div class="tmore">
       <button type="button" class="tmorebtn" id="tabMore" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-tools"/></svg><span class="rail-label">Herramientas</span> <span aria-hidden="true">▾</span></button>
       <div class="hmenu tmenu" id="tabMoreMenu" role="menu" hidden>
-        <a role="menuitem" href="#buscar" data-view="buscar">Buscador</a>
         <a role="menuitem" href="#coleccion" data-view="coleccion">Colección</a>
         <a role="menuitem" href="#filtraciones" data-view="filtraciones">Filtraciones</a>
         <a href="#comparar" data-view="comparar" role="menuitem">Comparar mazos</a>
@@ -110,6 +109,20 @@
 </header>
 
 <main class="wrap" id="main" tabindex="-1">
+  <nav id="activeDeck" aria-label="Mazo activo" hidden>
+    <div class="row between"><strong id="activeName"></strong><button class="btn sm" id="changeActive">Cambiar</button></div>
+    <div class="row" id="activeLinks">
+      <a href="#analizar">Analizar</a><a href="#comparar">Comparar</a><a href="#mano">Probar mano</a><a href="#simulador">Simular</a><a href="#coleccion">Colección</a><a href="jugar.html#activo" id="playActive">Jugar</a>
+    </div>
+  </nav>
+  <dialog id="pickActive" class="panel" aria-labelledby="pickTitle">
+    <div class="row between"><h3 id="pickTitle">Elegir mazo activo</h3><button class="btn sm" id="exitPick">Cerrar</button></div>
+    <label class="f">Mis mazos<select id="pickSaved"></select></label>
+    <label class="f">Lista con comandante<textarea id="pickList" rows="6" placeholder="Commander&#10;1 Edgar Markov&#10;&#10;Deck&#10;1 Sol Ring"></textarea></label>
+    <p class="small muted">Se usará en Analizar, Comparar y las pruebas. Los mazos guardados no se modifican.</p>
+    <div class="row"><button id="usePick" class="btn primary">Usar este mazo</button><button class="btn" id="samplePick">Usar ejemplo</button></div>
+    <p id="pickStatus" role="status"></p>
+  </dialog>
 <!-- ===================== INICIO ===================== -->
 <!-- Lo primero que se ve: las dos acciones principales, el mazo que tienes en Analizar, tus mazos y las herramientas -->
 <section id="view-inicio">
@@ -165,8 +178,10 @@
     </div>
   </div>
 
-  <div class="summary" id="summary"></div>
+  <div class="summary" id="summary" tabindex="-1" aria-label="Resumen del mazo" role="region"></div>
   <nav class="row deck-actions" aria-label="Acciones del mazo">
+    <button class="btn sm" id="editInput">Editar lista</button>
+    <a class="btn sm" href="#simulador">Simular</a>
     <button class="btn sm" id="jumpOptimize">Optimizar mazo</button>
     <a class="btn sm" href="#mano">Probar mano</a>
     <a class="btn sm" href="#comparar">Comparar</a>
@@ -187,7 +202,7 @@
           </div>
         </div>
         <div id="deckList"></div>
-        <p class="muted small" style="margin:8px 0 0">Etiquetas: <span class="tag">R</span> ramp · <span class="tag">D</span> robo · <span class="tag">X</span> removal · <span class="tag">B</span> barrido · <span class="tag">T</span> tutor · <span class="tag">C</span> contrahechizo · <span class="tag gc">GC</span> Game Changer. Pasa el ratón por una carta para verla.</p>
+        <p class="muted small" style="margin:8px 0 0">Etiquetas: <span class="tag">R</span> ramp · <span class="tag">D</span> robo · <span class="tag">X</span> removal · <span class="tag">B</span> barrido · <span class="tag">T</span> tutor · <span class="tag">C</span> contrahechizo · <span class="tag gc">GC</span> Game Changer. Selecciona el nombre de una carta para verla.</p>
       </div>
 
       <div class="panel" id="aiPanel" tabindex="-1">
@@ -531,6 +546,7 @@
       <input type="search" id="sfQ" placeholder="Ej.: Gruul que limpie artefactos" aria-label="Qué cartas buscas">
       <button class="btn primary" type="submit">Buscar</button>
     </form>
+    <button class="btn sm" type="button" id="showExamples" hidden>Ver ejemplos</button>
     <div class="sfex" id="sfEx" aria-label="Ejemplos"></div>
     <div class="row sfopts">
       <label class="f inline" for="sfSort">Ordenar
@@ -607,8 +623,12 @@
 
 <section id="view-mano" hidden>
   <div class="hero">
-    <h2>Probar mano</h2>
-    <p>Roba siete, haz mulligan y juega los primeros turnos en solitario, o simula hasta 10.000 partidas para ver en qué turno ganas. <a href="#simulador">Ir al simulador</a></p>
+    <h2 id="testTitle">Probar mano</h2>
+    <div class="panel" id="testEmpty" hidden>
+      <h3 id="testPrompt"></h3>
+      <p>Elige una lista guardada, pega la tuya o prueba un ejemplo.</p>
+      <button class="btn primary" id="startPick">Elegir mazo</button>
+    </div>
   </div>
   <div class="panel gfpanel">
     <div class="row">
@@ -635,17 +655,17 @@
     <div class="panel"><h3>Registro</h3><ol class="gflog" id="gfLog"></ol></div>
     <div class="panel">
       <h3 id="simulation" tabindex="-1">Simular partidas</h3>
-      <p class="muted small" style="margin:0 0 10px">Tu mazo juega solo, miles de veces, contra un rival que no hace nada: mulligan si la mano tiene menos de 2 o más de 5 tierras, y cada turno baja tierra, rampa, saca el comandante y sus amenazas, y ataca con todo. Te dice en qué turno ganas, cómo, cómo arranca el mazo y qué cartas hacen el trabajo.</p>
+      <details><summary>Cómo funciona</summary><p class="muted small" style="margin:0 0 10px">Tu mazo juega solo, miles de veces, contra un rival que no hace nada: mulligan si la mano tiene menos de 2 o más de 5 tierras, y cada turno baja tierra, rampa, saca el comandante y sus amenazas, y ataca con todo. Te dice en qué turno ganas, cómo, cómo arranca el mazo y qué cartas hacen el trabajo.</p></details>
       <div class="row simopts">
         <label class="small">Partidas <select id="gfGames"><option value="1000">1.000</option><option value="10000" selected>10.000</option></select></label>
         <label class="small">Vidas del rival <select id="gfLife"><option>40</option><option>30</option><option>20</option></select></label>
-        <button class="btn primary" id="gfSim">Simular</button>
       </div>
       <div class="simriv">
         <div class="simrivhead"><b class="small">Rivales</b> <span class="muted small">Sin rivales, tu mazo juega solo. Con 1 a 3, jugáis todos contra todos y gana el último que queda.</span></div>
         <div id="simRivals" class="simrivals"></div>
         <button class="btn sm" id="simAddRival">+ Añadir rival</button>
       </div>
+      <button class="btn primary" id="gfSim">Simular</button>
       <div id="gfSimOut" style="margin-top:12px"></div>
     </div>
   </div>

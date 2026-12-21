@@ -283,8 +283,17 @@ async function loadRival(r) {
   return edhrecDeck(POPULAR[Math.floor(Math.random() * POPULAR.length)]);
 }
 
-let worker = null, running = false;
+let worker = null, running = false, simKey = null, simRun = 0;
+export function invalidateSimulation(key) {
+  if (simKey === null || key === simKey) return;
+  simRun++; simKey = null; running = false;
+  worker?.terminate(); worker = null;
+  $("#gfSim").disabled = false;
+  $("#gfSimOut").replaceChildren();
+}
 async function runSim(d, opts) {
+  const run = ++simRun;
+  simKey = A.deckToText(d);
   const cards = []; for (const { c, q } of d.cards.values()) { const s = simCard(c); for (let k = 0; k < q; k++) cards.push(s); }
   const cmds = d.cmds.map(simCard);
   const out = $("#gfSimOut");
@@ -292,13 +301,13 @@ async function runSim(d, opts) {
   // Con rivales: primero se cargan sus mazos.
   let players = null;
   out.innerHTML = `<div class="status"><span class="spin"></span><span>${rivals.length ? "Cargando los mazos rivales y sus combos…" : "Buscando tus combos en Commander Spellbook…"}</span></div>`;
-  const myCombos = await winCombos(d);
+  const myCombos = await winCombos(d); if (run !== simRun) return;
   if (rivals.length) {
     try {
-      const rs = await Promise.all(rivals.map(loadRival));
+      const rs = await Promise.all(rivals.map(loadRival)); if (run !== simRun) return;
       const myName = d.cmds.map(c => c.name).join(" + ") || "Tu mazo";
       players = [{ name: `${myName} (tú)`, cards, cmds, combos: myCombos }, ...rs];
-    } catch (err) { running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo cargar un rival: ${H.esc(err.message || err)}.</p>`; return; }
+    } catch (err) { if (run !== simRun) return; running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo cargar un rival: ${H.esc(err.message || err)}.</p>`; return; }
   }
   out.innerHTML = `<div class="simprog"><div class="simbar"><i style="width:0%"></i></div><span class="muted small" id="simProgTxt">Simulando 0 de ${opts.games.toLocaleString("es-ES")} partidas…</span></div>`;
   const progress = done => {
@@ -306,8 +315,8 @@ async function runSim(d, opts) {
     if (bar) bar.style.width = (done / opts.games * 100).toFixed(1) + "%";
     if (txt) txt.textContent = `Simulando ${done.toLocaleString("es-ES")} de ${opts.games.toLocaleString("es-ES")} partidas…`;
   };
-  const done = r => { running = false; $("#gfSim").disabled = false; if (players) paintMulti(r, players); else paintSim(r, d, myCombos); };
-  const fail = msg => { running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo simular: ${H.esc(msg)}</p>`; };
+  const done = r => { if (run !== simRun) return; running = false; $("#gfSim").disabled = false; if (players) paintMulti(r, players); else paintSim(r, d, myCombos); };
+  const fail = msg => { if (run !== simRun) return; running = false; $("#gfSim").disabled = false; out.innerHTML = `<p class="lo">No se pudo simular: ${H.esc(msg)}</p>`; };
   const strip = p => ({ cards: p.cards, cmds: p.cmds, combos: p.combos || [] }); // al Worker, solo lo que necesita el motor
   opts = { ...opts, combos: myCombos || [] };
   try {

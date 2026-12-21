@@ -15,6 +15,10 @@ export function initFinder(helpers) {
   // Solo 4 ejemplos a la vista; el resto tras «Más ejemplos».
   const chip = (x, i) => `<button type="button" class="sfchip${i >= 4 ? " extra" : ""}" data-sfex="${H.esc(x)}"${i >= 4 ? " hidden" : ""}>${H.esc(x)}</button>`;
   $("#sfEx").innerHTML = `<span class="sfextitle">Prueba:</span>${EXAMPLES.map(chip).join("")}<button type="button" class="sfmore" id="sfExMore">Más ejemplos</button>`;
+  $("#showExamples").onclick = () => {
+    $("#sfEx").hidden = false; $("#showExamples").hidden = true;
+    $("#sfEx").querySelector("button")?.focus();
+  };
   $("#sfEx").addEventListener("click", e => {
     if (e.target.closest("#sfExMore")) { const open = $("#sfEx").classList.toggle("all"); $("#sfEx").querySelectorAll(".extra").forEach(b => { b.hidden = !open; }); $("#sfExMore").textContent = open ? "Menos" : "Más ejemplos"; return; }
     const b = e.target.closest("[data-sfex]"); if (b) { $("#sfQ").value = b.dataset.sfex; runText(b.dataset.sfex); }
@@ -96,6 +100,8 @@ function tile(c) {
 function paint() {
   if (st.tab !== "res") return;
   const grid = $("#sfGrid"), list = st.list;
+  $("#sfEx").hidden = !!st.q;
+  $("#showExamples").hidden = !st.q;
   $("#sfUnd").hidden = !st.q;
   if (!st.q) { grid.innerHTML = '<p class="muted">Escribe qué buscas o pulsa uno de los ejemplos.</p>'; $("#sfCount").textContent = ""; $("#sfMore").hidden = true; return; }
   $("#sfCount").textContent = list.length ? `${list.length >= 175 ? "Las 175 primeras" : list.length + (list.length === 1 ? " carta" : " cartas")}` : "";

@@ -82,6 +82,21 @@ try {
   await page.fill("#deckText", "Commander\n1 Krenko, Mob Boss\nDeck\n35 Mountain");
   await click("#btnAnalyze");
   await visible("#summary");
+  assert.equal(await active(), "summary");
+  await click("#activeLinks a[href='#simulador']");
+  await visible("#gfSim");
+  assert.equal(await page.isVisible(".gfpanel"), false);
+  await click("#changeActive");
+  await page.fill("#pickList", "Commander\n1 Krenko, Mob Boss\nDeck\n20 Mountain");
+  page.once("dialog", dialog => dialog.dismiss());
+  await click("#usePick");
+  await page.waitForFunction(() => document.querySelector("#pickStatus").textContent.includes("anterior"));
+  await click("#exitPick");
+  assert.match(await page.inputValue("#deckText"), /35 Mountain/);
+  await click("#activeLinks a[href='#comparar']");
+  await visible("#cmpTextA");
+  assert.match(await page.inputValue("#cmpTextA"), /35 Mountain/);
+  await click("#activeLinks a[href='#analizar']");
   await click("#btnSaveDeck");
   await page.fill("#nameInput", "Goblins");
   await click('#nameDlg [value="ok"]');
@@ -147,11 +162,8 @@ try {
       if (width === 390) {
         await click("#bnavMore");
         await click('#sheetTools a[href="#buscar"]');
-      } else if (width === 820) {
-        await click('nav.tabs > a[href="#buscar"]');
       } else {
-        await click("#tabMore");
-        await click('#tabMoreMenu a[href="#buscar"]');
+        await click('nav.tabs > a[href="#buscar"]');
       }
       await visible("#view-buscar");
       for (const h of ["inicio","analizar","guiado","construir","buscar","mazos","comunidad","coleccion",

@@ -11,6 +11,7 @@ let last = null, seq = 0;
 export function initCompare(helpers) {
   H = helpers;
   for (const side of ["A", "B"]) {
+    $("#cmpText" + side).addEventListener("input", () => { $("#cmpPick" + side).value = ""; });
     $("#cmpPick" + side).addEventListener("change", e => {
       fixedNames = null;
       const v = e.target.value; if (!v) return;
@@ -35,6 +36,12 @@ export function showCompare() {
   const decks = Decks.list();
   const opts = sel => `<option value="">Elegir un mazo…</option><option value="@current">El mazo de Analizar</option>${decks.map(d => `<option value="${H.esc(d.id)}">${H.esc(d.name)}</option>`).join("")}`;
   for (const side of ["A", "B"]) { const s = $("#cmpPick" + side), v = s.value; s.innerHTML = opts(); s.value = [...s.options].some(o => o.value === v) ? v : ""; }
+  for (const side of ["A","B"]) {
+    if ($("#cmpPick" + side).value === "@current" && $("#cmpText" + side).value !== H.currentText()) {
+      $("#cmpText" + side).value = H.currentText();
+      last = null; seq++; $("#cmpOut").replaceChildren(); $("#cmpStatus").replaceChildren();
+    }
+  }
   if (!$("#cmpTextA").value.trim() && H.currentText().trim()) { $("#cmpTextA").value = H.currentText(); $("#cmpPickA").value = "@current"; }
 }
 
