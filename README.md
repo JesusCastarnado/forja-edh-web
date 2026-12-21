@@ -229,7 +229,8 @@ Las cartas que tienes físicamente y tu lista de deseos.
 - **Añadir** con el buscador, o **importar** una lista «4 Lightning Bolt» o un CSV de ManaBox, Moxfield o Deckbox (sumando a lo que tienes o reemplazando las cantidades).
 - Cantidad con − y +, filtro, orden por nombre, precio o recientes, y valor total.
 - **Lista de deseos**: lo que buscas, con lo que cuesta en total, «Ya la tengo» y «Copiar lista de la compra».
-- Descargar la colección en .txt.
+- **Arte de cada carta** (para los ludópatas): el botón «🎨 Arte» de cada fila, o el de la ficha de cualquier carta, enseña todas sus ediciones en papel (Scryfall, `unique=prints`) y eliges la que tienes, y si es foil (✦). Se guarda en la colección (campo `p: { s, n, f }` de cada carta, en la misma tabla `collections`, sin SQL nuevo) y la fila enseña la edición y su precio (el foil, si lo es). Si la carta está en el mazo de Analizar, también se guarda ahí: va en su lista como «1 Sol Ring (CMM) 400 *F*», así que viaja con Mis mazos y la nube, sale en «Copiar lista» con el formato Moxfield / MTG Arena y, si el mazo está guardado y sin otros cambios, se guarda solo sin crear una versión en el historial. Las cartas enseñan tu arte en todas partes (el del mazo si está en él; si no, el de tu colección). Al importar listas con edición o CSV de ManaBox y Moxfield (columnas de set y número), se respeta la que traen. Una carta tiene un solo arte aunque tengas varias copias.
+- Descargar la colección en .txt (con la edición de cada carta, si la has elegido).
 - Se guarda en el navegador y, si entras con tu cuenta, en la nube (necesita la tabla `collections` de `supabase/schema.sql`).
 
 ### Instalar como app en el móvil

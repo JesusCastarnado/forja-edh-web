@@ -27,14 +27,20 @@ function parseCSV(text) {
   const head = rows[0].map(x => x.toLowerCase());
   const ni = head.findIndex(x => x === "name" || x === "card name" || x === "card" || x === "nombre");
   const qi = head.findIndex(x => ["quantity", "count", "qty", "cantidad", "amount"].includes(x));
+  // La edición concreta, si viene: ManaBox («Set code», «Collector number», «Foil») y Moxfield («Edition», «Collector Number»).
+  const si = head.findIndex(x => ["set code", "set", "edition", "edition code"].includes(x));
+  const ci = head.findIndex(x => ["collector number", "card number", "collector_number", "number"].includes(x));
+  const fi = head.findIndex(x => x === "foil" || x === "printing");
   if (ni < 0) return null;
-  return rows.slice(1).map(r => ({ name: r[ni], qty: qi >= 0 ? parseInt(r[qi]) || 1 : 1 })).filter(x => x.name);
+  const printOf = r => { const s = si >= 0 ? r[si] : "", n = ci >= 0 ? r[ci] : "";
+    return /^[a-z0-9]{2,6}$/i.test(s) && n ? { s: s.toLowerCase(), n, f: fi >= 0 && /^(foil|etched|true|yes|1)$/i.test(r[fi] || "") } : null; };
+  return rows.slice(1).map(r => ({ name: r[ni], qty: qi >= 0 ? parseInt(r[qi]) || 1 : 1, print: printOf(r) })).filter(x => x.name);
 }
 function parseText(text) {
   const firstLine = (text.split(/\r?\n/).find(l => l.trim()) || "").toLowerCase();
   if (/(^|[,;"])\s*(name|card name|nombre)\s*("?)([,;]|$)/.test(firstLine)) { const csv = parseCSV(text); if (csv) return csv; }
   const p = A.parseList(text);
-  return [...p.cmd, ...p.main].map(e => ({ name: e.name, qty: e.qty }));
+  return [...p.cmd, ...p.main].map(e => ({ name: e.name, qty: e.qty, print: e.print || null }));
 }
 
 async function importText(text) {
@@ -44,9 +50,9 @@ async function importText(text) {
   st.innerHTML = `<span class="spin"></span><span>Buscando ${raw.length} cartas en Scryfall…</span>`;
   try {
     const { found, notFound } = await SF.collection(raw.map(x => x.name), { fuzzyLimit: 10 });
-    const sum = new Map();
-    for (const x of raw) { const c = found.get(SF.norm(x.name)); if (!c) continue; sum.set(c.name, (sum.get(c.name) || 0) + x.qty); }
-    Coll.bulk([...sum].map(([name, qty]) => ({ name, qty })), mode);
+    const sum = new Map(), prints = new Map();
+    for (const x of raw) { const c = found.get(SF.norm(x.name)); if (!c) continue; sum.set(c.name, (sum.get(c.name) || 0) + x.qty); if (x.print) prints.set(c.name, x.print); }
+    Coll.bulk([...sum].map(([name, qty]) => ({ name, qty, print: prints.get(name) })), mode);
     const n = [...sum.values()].reduce((a, b) => a + b, 0);
     st.innerHTML = `<span class="ok">Importadas ${n} cartas (${sum.size} distintas).</span>` + (notFound.length ? ` <span class="lo">No encontradas (${notFound.length}): ${notFound.slice(0, 8).map(H.esc).join(", ")}${notFound.length > 8 ? "…" : ""}</span>` : "");
     $("#colText").value = "";
@@ -56,16 +62,21 @@ async function importText(text) {
 /* ---------- precios (las cartas se buscan en Scryfall al abrir la pestaña) ---------- */
 function ensureCards() {
   const names = [...Coll.owned(), ...Coll.wishlist()].map(x => x.n).filter(n => !SF.cached(n));
-  if (!names.length) return Promise.resolve();
-  if (!loading) loading = SF.collection(names, { fuzzyLimit: 0 }).catch(() => {}).finally(() => { loading = null; });
+  // Y las ediciones elegidas (arte y precio de esa impresión) que aún no se conocen.
+  const prints = Coll.owned().map(x => Coll.print(x.n)).filter(p => p && !SF.printInfo(p));
+  if (!names.length && !prints.length) return Promise.resolve();
+  if (!loading) loading = Promise.all([names.length && SF.collection(names, { fuzzyLimit: 0 }), prints.length && SF.loadPrints(prints)]).catch(() => {}).finally(() => { loading = null; });
   return loading;
 }
+// Precio de tu copia: el de la edición (y foil) que tienes, si se sabe; si no, el de la carta más barata.
+const myPrice = n => { const p = Coll.print(n), v = p && SF.printPrice(p); if (v) return v; const c = SF.cached(n); return c ? c.price : 0; };
+const priceHTML = n => { const p = Coll.print(n), v = p && SF.printPrice(p), c = SF.cached(n); return v ? money(v, 2) : c ? cardMoney(c) : ""; };
 
 /* ---------- pestaña Colección ---------- */
 function renderStats() {
   const own = Coll.owned(), wish = Coll.wishlist();
   const copies = own.reduce((n, x) => n + x.q, 0);
-  const value = own.reduce((n, x) => { const c = SF.cached(x.n); return n + (c ? c.price * x.q : 0); }, 0);
+  const value = own.reduce((n, x) => n + myPrice(x.n) * x.q, 0);
   const wishCost = wish.reduce((n, x) => { const c = SF.cached(x.n); return n + (c ? c.price : 0); }, 0);
   const cs = Cloud.state();
   $("#colCount").textContent = own.length.toLocaleString("es-ES");
@@ -87,7 +98,7 @@ function renderList() {
     return (!f || SF.norm(x.n + " " + (c ? c.type + " " + c.sub : "")).includes(f))
       && (!type || (c && A.groupOf(c) === type)) && (!color || (c && (color === "C" ? !c.ci.length : c.ci.includes(color))));
   });
-  const price = x => SF.cached(x.n)?.price || 0;
+  const price = x => (wishes ? SF.cached(x.n)?.price || 0 : myPrice(x.n));
   list.sort(sort === "price" ? (a,b) => price(b) - price(a) : sort === "cheap" ? (a,b) => (price(a) || Infinity) - (price(b) || Infinity)
     : sort === "recent" ? (a,b) => (b.u || 0) - (a.u || 0) : (a,b) => a.n.localeCompare(b.n));
   $("#colMatches").textContent = list.length.toLocaleString("es-ES") + (list.length === 1 ? " carta" : " cartas");
@@ -96,12 +107,15 @@ function renderList() {
   box.className = grid ? "card-shelf" : "card-rows";
   box.innerHTML = list.slice(0,shown).map(x => {
     const c = SF.cached(x.n), n = e(x.n);
-    const pic = c?.img ? `<img loading="lazy" src="${e(grid ? c.img : c.small || c.img)}" alt="${n}">` : "";
+    // Tu edición (si la has elegido y ya ha llegado su imagen); si no, la normal de la carta.
+    const p = !wishes && Coll.print(x.n), pi = p && SF.printInfo(p), img = pi ? (grid ? pi.img : pi.small || pi.img) : c ? (grid ? c.img : c.small || c.img) : "";
+    const pic = img ? `<img loading="lazy" src="${e(img)}" alt="${n}">` : "";
+    const art = wishes ? "" : `<button class="ptag${p ? " on" : ""}${p && p.f ? " foil" : ""}" data-cart="${n}" title="${p ? `${e(pi ? pi.setName : p.s.toUpperCase())} · nº ${e(p.n)}${p.f ? " · foil" : ""}. Pulsa para cambiarlo` : "Elegir con qué arte la tienes"}">${p ? `${e(p.s.toUpperCase())} ${e(p.n)}${p.f ? " ✦" : ""}` : "🎨 Arte"}</button>`;
     const actions = wishes ? `<button class="btn sm" data-cgot="${n}">Ya la tengo</button>` :
       `<span class="qty"><button data-cq="${n}|-1" aria-label="Una copia menos de ${n}">−</button><b>${x.q}</b><button data-cq="${n}|1" aria-label="Una copia más de ${n}">+</button></span>`;
-    return `<article class="library-card">
+    return `<article class="library-card${p && p.f ? " foil" : ""}">
       <button class="library-pic" data-name="${n}" aria-label="Ver ${n}">${pic}${!pic || !grid ? `<span>${n}<small>${e(c?.type || "")}</small></span>` : ""}</button>
-      <div class="library-line"><span>${c ? cardMoney(c) : "—"}</span>${actions}
+      <div class="library-line"><span>${wishes ? (c ? cardMoney(c) : "—") : priceHTML(x.n) || "—"}</span>${art}${actions}
       <button class="library-remove" ${wishes ? "data-cunwish" : "data-cdel"}="${n}" aria-label="Quitar ${n}" title="Quitar ${n}">×</button></div>
     </article>`;
   }).join("") || `<p class="library-empty">${wishes && !Coll.wishlist().length ? "Tu lista de deseos está vacía. Usa «Añadir carta» para empezar." :
@@ -223,7 +237,7 @@ export function initCollection(helpers) {
     const own = Coll.owned().sort((a, b) => a.n.localeCompare(b.n));
     if (!own.length) { H.toast("La colección está vacía"); return; }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([own.map(x => `${x.q} ${x.n}`).join("\n")], { type: "text/plain" }));
+    a.href = URL.createObjectURL(new Blob([own.map(x => `${x.q} ${x.n}${A.printTag(Coll.print(x.n))}`).join("\n")], { type: "text/plain" }));
     a.download = `forja-coleccion-${new Date().toISOString().slice(0, 10)}.txt`;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
@@ -231,6 +245,8 @@ export function initCollection(helpers) {
   const copy = text => navigator.clipboard.writeText(text).then(() => H.toast("Lista copiada"), () => H.toast("No se pudo copiar"));
   $("#wishCopy").onclick = () => { const w = Coll.wishlist(); if (!w.length) { H.toast("La lista de deseos está vacía"); return; } copy(w.map(x => "1 " + x.n).join("\n")); };
   $("#view-coleccion").addEventListener("click", e => {
+    const art = e.target.closest("[data-cart]");
+    if (art) { H.openArt(art.dataset.cart); return; }
     const q = e.target.closest("[data-cq]"), del = e.target.closest("[data-cdel]"), got = e.target.closest("[data-cgot]"), un = e.target.closest("[data-cunwish]");
     if (q) { const [n, d] = q.dataset.cq.split("|"); Coll.setQty(n, Coll.qty(n) + +d); }
     else if (del) {
