@@ -5,11 +5,12 @@ import * as Decks from "./decks.js";
 import { slugOf } from "./edhrec.js";
 import { exportText } from "./exchange.js";
 import { guidedNames, editInGuided } from "./guided.js";
-import { refine, peek } from "./brkcache.js";
-import { money, currency, symbol } from "./currency.js";
+import { createGallery } from "./gallery.js";
+import { refine } from "./brkcache.js";
+import { money } from "./currency.js";
 
 const $ = id => document.getElementById("ins" + id);
-const key = names => names.map(SF.norm).sort().join("|");
+
 const link = (url, label) => `<a class="btn sm" href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
 
 async function average(slug, names) {
@@ -26,10 +27,11 @@ export function initInspiration(H) {
   const { esc, toast, vcard } = H;
   const inputs = [$("Cmd"), $("Pair")];
   const namesOf = () => inputs.map(i => i.value.trim()).filter(Boolean);
-  let searchId = 0, seq = 0, selected = [], scroll = 0, trigger, current;
+  let gallery, searchId = 0, seq = 0, selected = [], scroll = 0, trigger, current;
   const status = text => { $("Status").textContent = text; };
   window.addEventListener("hashchange", () => { if (location.hash !== "#inspirarme") { seq++; status(""); } });
   function reset() {
+    gallery?.stop();
     searchId++;
     seq++;
     selected = [];
@@ -86,56 +88,35 @@ export function initInspiration(H) {
       const title = selected.join(" + ");
       const art = { art: cards[0].art, ci: A.ciUnion(cards) };
       $("Sources").innerHTML = `<h2>Mazos con ${esc(title)}</h2>
-        <div class="decks">
-          <article class="deckcard">${H.deckHead("EDHREC", selected, art)}
-            <div class="dbody"><p>Explora listas de jugadores y copia la que quieras probar.</p>
-            <div class="row">${link("https://edhrec.com/decks/" + slug, "Ver mazos en EDHREC")}
-            <button class="btn sm" id="insAvg">Ver mazo medio</button></div>
-            <small class="muted">El mazo medio combina datos de muchas listas.</small></div></article>
-          <article class="deckcard">${H.deckHead("Moxfield", selected, art)}
-            <div class="dbody"><p>Busca por comandante en Moxfield. Exporta el mazo y pega la lista aquí.</p>
-            <div class="row">${link("https://moxfield.com/decks/public", "Buscar en Moxfield")}
-            <button class="btn sm" id="insName">Copiar nombre</button>
-            <button class="btn sm primary" id="insShow">Pegar lista</button></div></div></article>
-        </div>`;
+        <div class="row"><button id="insFilesBtn" class="btn primary sm">Añadir archivos</button>
+        <input hidden type="file" id="insFiles" accept=".json,.txt" multiple>
+        <button class="btn sm" id="insShow">Pegar lista</button>
+        <button class="btn sm" id="insAvg">Ver mazo medio de EDHREC</button></div>
+        <details class="panel"><summary>Cómo añadir mazos de EDHREC y Moxfield</summary>
+          <p>Los mazos públicos de Forja aparecen automáticamente. Los archivos se conservan por comandante hasta recargar o cerrar la pestaña. Cada índice nuevo sustituye al anterior.</p>
+          <p><b>EDHREC</b> · Abre el índice de este comandante y guarda el archivo JSON con Ctrl+S. Selecciónalo en «Añadir archivos». Cada ficha enlaza a su mazo original. Para editarlo, copia y pega su lista.</p>
+          <div class="row">${link("https://json.edhrec.com/pages/decks/" + slug + ".json", "Abrir índice JSON")}${link("https://edhrec.com/decks/" + slug, "Ver en EDHREC")}</div>
+          <p><b>Moxfield</b> · Selecciona una o varias listas .txt exportadas con Commander y Deck. Si falta Commander se usa el del buscador. Incluye la temática en el nombre del archivo, por ejemplo «Aggro Tokens.txt».</p>
+          <div class="row">${link("https://moxfield.com/decks/public", "Buscar en Moxfield")}<button class="btn sm" id="insName">Copiar nombre</button></div>
+        </details><p class="small muted" role="status" id="insFileStatus"></p>`;
+      const showPaste = () => { $("Import").open = true; $("Text").focus(); };
       $("Avg").onclick = () => openDeck("Mazo medio de " + title, () => average(slug, selected), "EDHREC", selected);
-      $("Show").onclick = () => { $("Import").open = true; $("Text").focus(); };
+      $("Show").onclick = showPaste;
       $("Name").onclick = () => copy(title);
       status("");
-      $("Gallery").innerHTML = "<p>Buscando mazos públicos de Forja…</p>";
-      const rows = await Cloud.communityDecks(selected[0], 0, 30);
-      if (id !== searchId) return;
-      const matches = [...new Map(rows.filter(d => key(d.cmds || []) === key(selected)).map(d => [d.share_id, d])).values()];
-      $("Gallery").innerHTML = `<h3>Comunidad de Forja</h3>` + (matches.length ? `<div class="row"><label class="f">Nombre o autor<input id="insFilter" type="search"></label><label class="f">Precio máximo (${symbol()})<input id="insBudget" type="number" min="0"></label><label class="f">Bracket<select id="insBracket"><option value="">Todos</option>${[1,2,3,4,5].map(b => `<option>B${b}</option>`).join("")}</select></label></div><p id="insCount" class="muted small" role="status"></p><div class="decks">${matches.map((d, i) =>
-        `<article class="deckcard">${H.deckHead(d.name, selected, art)}
-        <div class="dbody">${H.deckStatsHTML(d)}<p>Por ${esc(d.author || "Anónimo")}</p>
-        <button class="btn primary sm" data-list="${i}">Ver lista visual</button></div></article>`).join("")}</div>`
-        : "<p class='muted'>No se encontraron mazos de Forja para esta selección.</p>");
-      if (matches.length) {
-        const cur = currency();
-        const filter = () => {
-          const q = SF.norm($("Filter").value), budget = $("Budget").value, bracket = $("Bracket").value;
-          let count = 0;
-          $("Gallery").querySelectorAll(".deckcard").forEach((el, i) => {
-            const d = matches[i], price = d.stats?.[cur];
-            el.hidden = !SF.norm(d.name + " " + d.author).includes(q)
-              || (budget !== "" && (price == null || price > +budget))
-              || (!!bracket && "B" + peek(d) !== bracket);
-            if (!el.hidden) count++;
-          });
-          $("Count").textContent = count + " de " + matches.length + " mazos";
-        };
-        $("Gallery").oninput = filter;
-        const observer = new MutationObserver(filter);
-        $("Gallery").querySelectorAll("[data-brk]").forEach(el => observer.observe(el, { childList: true }));
-        filter();
-      }
-      $("Gallery").onclick = e => {
-        const b = e.target.closest("[data-list]");
-        if (!b) return;
-        const d = matches[b.dataset.list];
-        openDeck(d.name, async () => (await Cloud.sharedDeck(d.share_id))?.text, "Forja · " + (d.author || "Anónimo"), selected);
+      const group = selected;
+      gallery = createGallery(H, group, art, d => openDeck(d.name,
+        async () => d.text || (await Cloud.sharedDeck(d.share_id))?.text,
+        d.source + (d.author ? " · " + d.author : ""), group), showPaste);
+      $("FilesBtn").onclick = () => $("Files").click();
+      $("Files").onchange = async e => {
+        const files = Array.from(e.target.files), btn = $("FilesBtn");
+        e.target.value = "";
+        btn.disabled = true;
+        $("FileStatus").textContent = "Leyendo archivos…";
+        try { await gallery.files(files); } finally { btn.disabled = false; }
       };
+      gallery.community(Cloud.communityDecks);
     } catch (e) {
       if (id !== searchId) return;
       if (selected.length) $("Gallery").textContent = "La comunidad de Forja no está disponible. Puedes usar las demás fuentes.";

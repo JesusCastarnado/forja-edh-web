@@ -24,7 +24,10 @@ try {
         return r.fulfill({ contentType: "text/javascript", body: original
           .replace("export async function communityDecks", "async function unusedCommunity")
           .replace("export async function sharedDeck", "async function unusedShared") + `
-          export async function communityDecks() { return [{ share_id:"test", name:"Trasgos", author:"Forja", cmds:["Krenko, Mob Boss"], stats:{usd:50,total:100} }]; }
+          export async function communityDecks(q, offset, limit) {
+            if (limit !== 100) throw Error("Tamaño de página");
+            if (!offset) return Array.from({length:100}, (_,i) => ({share_id:"deck"+i, name:"Otra lista",cmds:["Otro"]}));
+            return [{ share_id:"test", name:"Trasgos", author:"Forja", cmds:["Krenko, Mob Boss"], stats:{usd:50,total:100} }]; }
           export async function sharedDeck() { return { text:"Commander\\n1 Krenko, Mob Boss\\n\\nDeck\\n99 Mountain" }; }` });
       }
       if (u.hostname !== "localhost") return r.abort();
@@ -49,6 +52,38 @@ try {
     assert.match(await p.innerText("#insViewer"), /Trasgos/);
     await p.click("#insBack");
     assert.equal(await p.inputValue("#insBudget"), "60");
+    const index = { header: cmd + " Decks", table: Array.from({length: 35}, (_, i) =>
+      ({urlhash: "deck_test_" + i, tags: [i === 34 ? "Aggro" : "Tokens"], price: i === 0 ? null : i*10, bracket: i === 34 ? 4 : 3})) };
+    index.table.push(index.table[0]);
+    await p.setInputFiles("#insFiles", [
+      { name:"decks.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify(index)) },
+      { name:"Tokens Aggro.txt", mimeType:"text/plain", buffer:Buffer.from("Commander\n1 " + cmd + "\nDeck\n98 Mountain\n1 Sol Ring") }
+    ]);
+    await p.waitForFunction(() => document.querySelector("#insFileStatus").textContent.includes("leídas"));
+    await p.click("#insGallery button[type=reset]");
+    await p.selectOption("#insSource", "EDHREC");
+    assert.equal(await p.innerText("#insCount"), "35 de 37 mazos");
+    await p.click("#insNext");
+    assert.equal(await p.innerText("#insPage"), "2 / 3");
+    await p.selectOption("#insTheme", "Aggro");
+    await p.selectOption("#insBracket", "4");
+    await p.fill("#insMin", "330");
+    await p.fill("#insBudget", "350");
+    assert.equal(await p.innerText("#insCount"), "1 de 37 mazos");
+    assert.equal(await p.getAttribute("#insResults a","href"), "https://edhrec.com/deckpreview/deck_test_34");
+    await p.selectOption("#insCurrency", "eur");
+    assert.equal(await p.innerText("#insCount"), "0 de 37 mazos");
+    await p.click("#insGallery button[type=reset]");
+    await p.selectOption("#insSource", "Moxfield");
+    await p.selectOption("#insTheme", "Tokens");
+    await check();
+    await p.click("[data-list]");
+    await p.waitForSelector("#insEdit");
+    assert.match(await p.innerText("#insViewer"), /100\/100/);
+    await p.click("#insBack");
+    await p.click("#insForm button");
+    await p.selectOption("#insSource", "EDHREC");
+    await p.waitForFunction(() => document.querySelector("#insCount").textContent === "35 de 37 mazos");
     await p.click("#insAvg");
     await p.waitForSelector("#insSave");
     await check();
