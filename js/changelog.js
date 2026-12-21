@@ -2,8 +2,10 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
-  { id: 104, fecha: "2026-12-21", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
+  { id: 105, fecha: "2026-12-21", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
     texto: "Para los ludópatas: en la ficha de cualquier carta, «🎨 Arte» te enseña todas sus ediciones y eliges la tuya, también si es foil. Se guarda en tu colección (con su precio de esa edición) y en el mazo de Analizar, que la enseña con ese arte. En la lista del mazo va como «1 Sol Ring (CMM) 400 *F*», así que se guarda con el mazo y se exporta a Moxfield tal cual, y al importar listas o CSV de ManaBox y Moxfield se respeta la edición que traen." },
+  { id: 104, fecha: "2026-12-21", titulo: "Un mazo para todas tus pruebas", ir: "#simulador",
+    texto: "Usa un mazo guardado, pega una lista o prueba el ejemplo. Pasa de Analizar a Comparar, Probar mano y Simular con el mismo mazo. Inspirarme separa los precios pendientes y el contador permite empezar antes de rellenar los nombres." },
   { id: 103, fecha: "2026-12-21", titulo: "Tu colección en galería y varias temáticas en Inspirarme", ir: "#coleccion",
     texto: "Alterna entre imágenes y lista, ajusta las copias y filtra por tipo o identidad de color. Deseos tiene su propia pestaña. En Inspirarme puedes elegir varias temáticas y pedir que el mazo incluya cualquiera de ellas o todas. También hemos renovado los buscadores y Mis mazos." },
   { id: 102, fecha: "2026-12-21", titulo: "Mazos reales al elegir comandante", ir: "#inspirarme",

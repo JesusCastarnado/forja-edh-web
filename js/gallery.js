@@ -72,14 +72,17 @@ export function createGallery(H, names, art, open, onPaste) {
     </dialog>
     <div class="row between"><b id="insCount" role="status"></b><span id="insNetwork" class="small muted">Buscando en Forja…</span></div>
     <div class="row between"><span class="small muted" role="status" id="insArch"></span><button class="btn sm" hidden id="insMore">Cargar más de Archidekt</button></div>
+    <div class="row" id="insPrices" hidden><span class="small" role="status" id="insBreakdown"></span><button class="btn sm" id="insPending" type="button">Ver pendientes</button></div>
     <div class="decks" id="insResults"></div>
     <div class="row" id="insPages"><button class="btn sm" id="insPrev">Anterior</button><span id="insPage"></span><button class="btn sm" id="insNext">Siguiente</button></div>`;
   $("Filters").open = !matchMedia("(max-width: 680px)").matches;
   $("Currency").value = currency();
   const form = container.querySelector("form");
   form.onsubmit = e => e.preventDefault();
-  form.oninput = () => { page = 0; render(); };
-  form.onreset = () => queueMicrotask(() => { if (active) { $("Currency").value = currency(); selectedTags.clear(); requireAll = false; updateTags(); } });
+  let pendingOnly = false;
+  $("Pending").onclick = () => { pendingOnly = !pendingOnly; page = 0; render(); };
+  form.oninput = () => { pendingOnly = false; page = 0; render(); };
+  form.onreset = () => queueMicrotask(() => { if (active) { $("Currency").value = currency(); pendingOnly = false; selectedTags.clear(); requireAll = false; updateTags(); } });
   function add(items) {
     if (!active) return;
     for (const item of items) rows.set(item.id, item);
@@ -146,10 +149,21 @@ export function createGallery(H, names, art, open, onPaste) {
     const bracket = d => (d.share_id && peek(d)) || d.stats?.bracket;
     const recent = (a,b) => b.date - a.date;
     const recommend = (a,b) => (a.missing ?? Infinity) - (b.missing ?? Infinity) || grade(b) - grade(a) || (b.views || 0) - (a.views || 0) || recent(a,b);
-    const filtered = [...rows.values()].filter(d => (!source || d.source === source)
+    const candidates = [...rows.values()].filter(d => (!source || d.source === source)
       && (!tags.length || tags[requireAll ? "every" : "some"](t => d.tags.includes(t))) && (!br || bracket(d) === br)
-      && (!q || norm(d.name + " " + (d.author || "")).includes(q))
-      && ((!min && !max) || (price(d) != null && (!min || price(d) >= +min) && (!max || price(d) <= +max))));
+      && (!q || norm(d.name + " " + (d.author || "")).includes(q)));
+    const limited = !!(min || max);
+    const pending = candidates.filter(d => price(d) == null);
+    const matches = limited ? candidates.filter(d => price(d) != null &&
+      (!min || price(d) >= +min) && (!max || price(d) <= +max)) : candidates;
+    if (!limited || !pending.length) pendingOnly = false;
+    const filtered = pendingOnly ? pending : matches;
+    $("Prices").hidden = !limited || !candidates.length;
+    $("Breakdown").textContent = cur.toUpperCase() + " · Dentro del rango: " + matches.length +
+      " · Fuera: " + (candidates.length - matches.length - pending.length) + " · Precio pendiente: " + pending.length;
+    $("Pending").hidden = !pending.length;
+    $("Pending").textContent = pendingOnly ? "Volver al presupuesto" : "Ver pendientes";
+    $("Pending").setAttribute("aria-pressed", String(pendingOnly));
     filtered.sort(order === "views" ? (a,b) => (b.views ?? -1) - (a.views ?? -1) || recent(a,b) : order === "new" ? recent : order === "cheap" ? (a,b) => (price(a) ?? Infinity) - (price(b) ?? Infinity) || recent(a,b) : recommend);
     $("Theme").textContent = "Temáticas" + (tags.length ? " · " + tags.length : "") + " ▾";
     $("Theme").classList.toggle("picked", !!tags.length);
@@ -180,7 +194,7 @@ export function createGallery(H, names, art, open, onPaste) {
         ${d.missing == null ? "" : "<small>Te faltan " + d.missing + " sin contar básicas</small>"}
         <div class="row">${d.url ? `<a class="btn sm" target="_blank" rel="noopener noreferrer" href="${d.url}">Ver en EDHREC ↗</a><button class="btn sm" data-paste>Pegar lista</button>` :
           `<button class="btn primary sm" data-list="${i}">Ver lista visual</button>${d.archId ? `<a class="small" href="https://archidekt.com/decks/${d.archId}/" target="_blank" rel="noopener noreferrer">Original ↗</a>` : ""}`}</div></div></article>`;
-    }).join("") || `<p class="muted">${rows.size ? "Ningún mazo coincide con estos filtros." : ""}</p>`;
+    }).join("") || `<p class="muted">${limited && pending.length ? "Hay mazos sin precio en esta moneda. Consulta los pendientes o cambia de moneda." : rows.size ? "Ningún mazo coincide con estos filtros." : ""}</p>`;
   }
   function turn(n) { page += n; render(); $("Count").scrollIntoView({ block: "center" }); }
   $("Prev").onclick = () => turn(-1);

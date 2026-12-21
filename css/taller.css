@@ -1,4 +1,38 @@
 /* Mi taller */
+#summary {scroll-margin-top:76px}
+#homeDaily.single-art {grid-template-columns:1fr}
+#homeDaily.single-art .daily-art {display:none}
+#view-mano .gfcols {grid-template-columns:minmax(0,1fr)}
+#view-mano details {margin-bottom:14px}
+#view-mano summary {cursor:pointer}
+#gfSim {margin-top:14px}
+#activeDeck {margin-bottom:18px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+#activeName {overflow-wrap:anywhere;flex:1;min-width:0}
+#activeLinks {margin-top:6px;gap:2px 12px;font-size:14px}
+#activeLinks a {padding-block:7px}
+#activeLinks a[aria-current=page] {display:none}
+#view-mano .gfcols>div:has(#simulation) {max-width:880px}
+@media(max-width:680px){
+  #activeLinks {display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center}
+  #activeLinks a {text-decoration:none;background:color-mix(in srgb,currentColor 5%,transparent);border-radius:6px}
+  #activeDeck {padding:8px 10px}
+  #activeLinks a:last-child:nth-child(6):not([hidden]) {grid-column:span 2}
+  #view-mano #simulation {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+#activeLinks [aria-current=page] {font-weight:700;text-decoration:underline;text-underline-offset:5px}
+#pickActive {margin:auto;width:min(480px,94vw);max-height:90dvh;overflow:auto;color:inherit;background:var(--surface)}
+#pickActive::backdrop {background:#061a18a8}
+#pickActive label {margin-block:14px}
+#pickActive :is(textarea,select) {width:100%;min-width:0}
+#pickStatus {overflow-wrap:anywhere}
+#insPrices {padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+#insSources {scroll-margin-top:70px}
+@media(max-width:680px){
+  #view-buscar:has(#showExamples:not([hidden])) .hero p {display:none}
+  #insSources h2 {font-size:21px;margin:8px 0}
+  #insSources .row {gap:6px}
+  #view-mazos:has(#decksExport[hidden]) #mineHero {min-height:0;padding:16px}
+}
 .forja{
   --rail:clamp(210px,16.7vw,268px);
   --gutter:clamp(20px,3vw,54px);

@@ -1,5 +1,11 @@
 # Forja EDH
 
+## Mazo activo y navegación · 21/12/2026
+
+El selector en Analizar, Comparar, Colección, Probar mano y Simulador utiliza el mazo de Analizar. Permite abrir una copia de un guardado, pegar una lista o probar Krenko. Cambiar de lista pide confirmación si se reemplaza trabajo. Las entradas manuales de Comparar se mantienen independientes. Jugar recupera la lista del navegador mediante `jugar.html#activo` y exige seleccionarla antes de jugar. No se envían cartas en la URL.
+
+Inspirarme separa los precios disponibles y pendientes por moneda y rango, con consulta individual al abrir cada lista. El análisis enfoca el resumen. El contador permite empezar con los valores de la mesa antes de personalizar nombres. En el buscador se pueden volver a desplegar los ejemplos.
+
 Constructor y analizador de mazos de **Magic: The Gathering** para el formato **Commander (EDH)**.
 
 - **Web publicada:** https://forjaedh.com
