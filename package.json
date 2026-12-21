@@ -5,6 +5,7 @@
   "description": "Constructor y analizador de mazos de Commander con Scryfall y Claude",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
-    "@vercel/analytics": "^2.0.1"
+    "@vercel/analytics": "^2.0.1",
+    "nodemailer": "10.6.10"
   }
 }

@@ -4,6 +4,7 @@ import * as A from "./analysis.js";
 import * as AI from "./ai.js";
 import { initGuided, guidedPreview, showGuided, editInGuided, newDeck } from "./guided.js";
 import { CHANGELOG } from "./changelog.js";
+import { preference, unsubscribe } from "./mail.js";
 import { initAdmin, showAdmin } from "./admin.js";
 import { initFeedback, showFeedback, presetKind } from "./feedback.js";
 import { BIZUM, PAYPAL } from "./config.js";
@@ -980,7 +981,8 @@ function renderCloud(s = Cloud.state()) {
       ${s.error ? `<div class="status"><span class="no">${esc(s.error)}</span></div>` : ""}`;
   } else {
     box.innerHTML = `<div class="dcl"><div><b>Mazos, colección y favoritas sincronizados en la nube</b><p class="muted small">Sesión iniciada como ${esc(s.user.email || "")} · ${s.syncing ? "sincronizando…" : s.lastSync ? "última sincronización " + ago(s.lastSync) : "pendiente de sincronizar"}</p>${s.error ? `<p class="no small">${esc(s.error)}</p>` : ""}</div>
-      <div class="row"><button class="btn sm" data-cloud="sync" ${s.syncing ? "disabled" : ""}>Sincronizar ahora</button><button class="btn sm" data-cloud="out">Cerrar sesión</button></div></div>`;
+      <div class="row"><button class="btn sm" data-cloud="sync" ${s.syncing ? "disabled" : ""}>Sincronizar ahora</button><button class="btn sm" data-cloud="out">Cerrar sesión</button></div></div><div id="newsOpt"></div>`;
+    preference($("#newsOpt")).catch(() => {});
   }
 }
 $("#cloudBox").addEventListener("submit", async e => {
@@ -2451,6 +2453,8 @@ initGuided({
 /* ---------- arranque ---------- */
 (async function boot() {
   route(); render(); showCmdPreview();
+  unsubscribe();
+  window.addEventListener("hashchange", unsubscribe);
   Cloud.init(); // si hay sesión, trae los mazos de la nube en segundo plano
   AI.aiStatus().then(st => {
     $("#btnPass").hidden = !(st.ok && st.password);

@@ -1,5 +1,13 @@
 # Forja EDH
 
+## Correo de novedades
+
+En Admin → Correo de novedades, elegir una fecha del historial, editar asunto y texto, revisar destinatarios y enviar primero una prueba al propio administrador. Cada envío de campaña requiere confirmación. Solo participan cuentas verificadas que activen el correo en Mis mazos. Las bajas no afectan a la autenticación. No se suscriben cuentas anteriores automáticamente.
+
+Aplicar `supabase/novedades.sql` en la base de Forja tras el esquema principal. Definir solo en el servidor las variables FORJA_MAIL_FROM (dirección verificada, sin nombre), FORJA_SMTP_HOST, FORJA_SMTP_PORT (465 o 587), FORJA_SMTP_USER y FORJA_SMTP_PASS. Comprobar que el proveedor permite comunicaciones a suscriptores. No modificar la configuración de Supabase Auth. Si se usa el mismo remitente de los códigos, vigilar límites y reputación. La prueba SMTP solo llega al administrador autenticado. No habilitar credenciales de producción en vistas previas.
+
+Mantener la pestaña abierta durante el envío. El panel solicita un destinatario por vez, con pausa de un segundo. La campaña se identifica por el asunto y contenido exactos, sin espacios extremos. Para reanudar, volver a usar ambos sin cambios. Cambiarlos inicia otra campaña. Los envíos inciertos quedan reservados para evitar duplicados y se deben verificar en el proveedor. Los totales indican aceptación SMTP, no lectura ni entrega final. La baja usa un enlace personal de forjaedh.com y requiere confirmación sin iniciar sesión.
+
 ## Mazo activo y navegación · 21/12/2026
 
 El selector en Analizar, Comparar, Colección, Probar mano y Simulador utiliza el mazo de Analizar. Permite abrir una copia de un guardado, pegar una lista o probar Krenko. Cambiar de lista pide confirmación si se reemplaza trabajo. Las entradas manuales de Comparar se mantienen independientes. Jugar recupera la lista del navegador mediante `jugar.html#activo` y exige seleccionarla antes de jugar. No se envían cartas en la URL.

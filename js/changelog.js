@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 106, fecha: "2026-12-21", titulo: "Elige si quieres recibir novedades por correo", ir: "#mazos", internal: true,
+    texto: "Al entrar en Mis mazos puedes activar o desactivar las novedades por correo. Los códigos de acceso seguirán llegando igual." },
   { id: 105, fecha: "2026-12-21", titulo: "Elige con qué arte tienes cada carta", ir: "#coleccion",
     texto: "Para los ludópatas: en la ficha de cualquier carta, «🎨 Arte» te enseña todas sus ediciones y eliges la tuya, también si es foil. Se guarda en tu colección (con su precio de esa edición) y en el mazo de Analizar, que la enseña con ese arte. En la lista del mazo va como «1 Sol Ring (CMM) 400 *F*», así que se guarda con el mazo y se exporta a Moxfield tal cual, y al importar listas o CSV de ManaBox y Moxfield se respeta la edición que traen." },
   { id: 104, fecha: "2026-12-21", titulo: "Un mazo para todas tus pruebas", ir: "#simulador",
