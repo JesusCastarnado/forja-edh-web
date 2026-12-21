@@ -33,7 +33,15 @@ export function initInspiration(H) {
     if (location.hash !== "#inspirarme") { seq++; status(""); }
     else if (current) browse();
   });
+  function pairField(show) {
+    $("PairField").hidden = !show;
+    $("AddPair").hidden = show;
+    $("AddPair").setAttribute("aria-expanded", show);
+  }
+  $("AddPair").onclick = () => { pairField(true); $("Pair").focus(); };
+  $("Thumb").onerror = () => { $("Thumb").hidden = true; };
   function reset() {
+    $("Thumb").hidden = true;
     gallery?.stop();
     searchId++;
     seq++;
@@ -55,6 +63,7 @@ export function initInspiration(H) {
   function preset(names) {
     browse();
     inputs.forEach((i, k) => { i.value = names[k] || ""; });
+    pairField(!!names[1]);
     reset();
     if (names[0]) search();
   }
@@ -90,6 +99,7 @@ export function initInspiration(H) {
       const cards = names.map(SF.cached);
       if (cards.some(c => !c) || new Set(cards).size !== names.length) throw new Error("Revisa los nombres y elige una carta de las sugerencias.");
       selected = cards.map(c => c.name);
+      if (cards[0].art) { $("Thumb").hidden = false; $("Thumb").src = cards[0].art; }
       const slug = selected.map(slugOf).sort().join("-");
       const title = selected.join(" + ");
       const art = { art: cards[0].art, ci: A.ciUnion(cards) };
