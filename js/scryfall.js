@@ -276,11 +276,11 @@ export async function loadPrints(list) {
   }
   return got;
 }
-// Imagen de una impresión: la conocida o, si aún no ha llegado, la que sirve Scryfall por set y número.
+// Imagen de una impresión, o "" si aún no ha llegado (no se pide a la API por cada imagen: Scryfall corta
+// a quien pasa de 2 peticiones por segundo). Mientras, se enseña la imagen normal de la carta.
 export function printImg(p, back = false) {
   const x = printInfo(p);
-  if (x) return back ? x.back : x.img;
-  return `${API}/cards/${encodeURIComponent(String(p.s).toLowerCase())}/${encodeURIComponent(String(p.n).toLowerCase())}?format=image&version=normal${back ? "&face=back" : ""}`;
+  return x ? (back ? x.back : x.img) : "";
 }
 // Precio de una impresión (foil o no) en la moneda elegida, o null si no se sabe.
 export function printPrice(p) {

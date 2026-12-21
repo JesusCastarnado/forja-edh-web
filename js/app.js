@@ -57,7 +57,7 @@ const nameBtn = c => `<button class="cn" data-name="${esc(c.name)}">${esc(c.name
 // El arte que tienes de una carta: el elegido en el mazo de Analizar (si la carta está en él) o, si no, el de tu colección.
 const inDeck = c => deck.cmds.some(x => x.name === c.name) || deck.cards.has(A.key(c));
 const myPrint = c => (deck.prints && inDeck(c) && deck.prints.get(A.key(c))) || Coll.print(c.name);
-const imgOf = c => { const p = myPrint(c); return p ? { img: SF.printImg(p), back: c.back ? SF.printImg(p, true) : "", foil: p.f } : { img: c.img, back: c.back, foil: false }; };
+const imgOf = c => { const p = myPrint(c), img = p && SF.printImg(p); return img ? { img, back: c.back ? SF.printImg(p, true) || c.back : "", foil: p.f } : { img: c.img, back: c.back, foil: !!(p && p.f) }; };
 const vcard = (c, extra = "", cls = "") => { const im = imgOf(c); return `<button class="vcard ${cls}${im.foil ? " foil" : ""}" data-name="${esc(c.name)}" aria-label="${esc(c.name)}">${im.img ? `<img src="${esc(im.img)}" alt="" loading="lazy">` : `<span class="noimg">${esc(c.name)}</span>`}${extra}</button>`; };
 const isPreview = c => c.released && c.released > today;
 function toast(msg) { const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; document.body.append(d); setTimeout(() => d.remove(), 2200); }
