@@ -29,7 +29,7 @@ export async function fromArchidekt(id) {
     const name = c.card && c.card.oracleCard && c.card.oracleCard.name, cats = c.categories || [];
     if (!name) continue;
     if (cats.includes("Commander")) { cmd.push(`1 ${name}`); continue; }
-    if (cats.length && cats.every(x => outside.has(x))) continue; // sideboard, maybeboard…
+    if (cats.length && cats.some(x => outside.has(x))) continue; // sideboard, maybeboard…
     main.push(`${c.quantity || 1} ${name}`);
   }
   if (!cmd.length && !main.length) throw new Error("El mazo de Archidekt está vacío");

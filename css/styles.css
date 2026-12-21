@@ -768,7 +768,15 @@ header.top nav.tabs{flex:0 1 auto;min-width:0;align-items:center}
 .modesw{margin-top:18px;max-width:100%;flex-wrap:wrap}
 .ins-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;align-items:end}
 .ins-filters .f,.ins-filters select,.ins-filters input{min-width:0;width:100%}
-#insSources summary{cursor:pointer}
+#insSources summary,#insFilters summary{cursor:pointer;font-weight:600}
+#insSources{scroll-margin-top:72px}
+.ins-help,#insFilters{margin:12px 0}
+#insFilters>summary{color:var(--accent)}
+#insGallery .ins-filters{margin-block:8px}
+#insGallery .row.between{gap:8px}
+#insResults .dbody{justify-content:space-between}
+#insGallery .deckcard .dname{overflow-wrap:anywhere}
+@media(max-width:680px){#insFilters>summary{padding:10px 0}#insSources .row{gap:6px}}
 #insResults .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #insPages{justify-content:center;margin-block:16px}
 .ins-search{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px}

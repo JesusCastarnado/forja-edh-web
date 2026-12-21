@@ -133,13 +133,21 @@ function Invoke-Archidekt($ctx) {
   $res = $ctx.Response
   $id = [string]$ctx.Request.QueryString['id']
   $res.ContentType = 'application/json; charset=utf-8'
-  if ($id -notmatch '^\d{1,12}$') { $res.StatusCode = 400; Send-Json $res @{ error = 'Enlace de Archidekt no válido' }; return }
+  $commander = [string]$ctx.Request.QueryString['commander']
+  $page = [string]$ctx.Request.QueryString['page']
+  if ($commander -and ($commander.Length -gt 180 -or $page -notmatch '^[1-9]\d{0,2}$')) { $res.StatusCode = 400; Send-Json $res @{ error = 'Consulta no válida' }; return }
+  if (!$commander -and $id -notmatch '^\d{1,12}$') { $res.StatusCode = 400; Send-Json $res @{ error = 'Enlace de Archidekt no válido' }; return }
   try {
     $wc = New-Object Net.WebClient
     $wc.Encoding = $utf8
     $wc.Headers.Add('User-Agent', 'ForjaEDH/1.0 (importador de mazos)')
     $wc.Headers.Add('Accept', 'application/json')
-    $txt = $wc.DownloadString("https://archidekt.com/api/decks/$id/")
+    if ($commander) {
+      $q = [uri]::EscapeDataString($commander)
+      $txt = $wc.DownloadString("https://archidekt.com/api/decks/v3/?commanderName=$q&formats=3&orderBy=-viewCount&page=$page")
+    } else {
+      $txt = $wc.DownloadString("https://archidekt.com/api/decks/$id/")
+    }
     $b = $utf8.GetBytes($txt)
     $res.OutputStream.Write($b, 0, $b.Length)
   } catch {
