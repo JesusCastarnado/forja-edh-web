@@ -68,40 +68,99 @@ function renderStats() {
   const value = own.reduce((n, x) => { const c = SF.cached(x.n); return n + (c ? c.price * x.q : 0); }, 0);
   const wishCost = wish.reduce((n, x) => { const c = SF.cached(x.n); return n + (c ? c.price : 0); }, 0);
   const cs = Cloud.state();
+  $("#colCount").textContent = own.length.toLocaleString("es-ES");
+  $("#wishCount").textContent = wish.length.toLocaleString("es-ES");
   $("#colStats").innerHTML = `<div class="gstats">
       <div><span class="eyebrow">Cartas distintas</span><b>${own.length.toLocaleString("es-ES")}</b></div>
       <div><span class="eyebrow">Copias</span><b>${copies.toLocaleString("es-ES")}</b></div>
       <div><span class="eyebrow">Valor aprox.</span><b>${money(value)}</b></div>
-      <div><span class="eyebrow">Lista de deseos</span><b>${wish.length} · ${money(wishCost)}</b></div>
-    </div>
-    <p class="muted small" style="margin:8px 0 0">${!cs.configured ? "Se guarda en este navegador." : cs.user ? (cs.colError ? `<span class="lo">${H.esc(cs.colError)}</span>` : "Sincronizada en la nube con tu cuenta.") : 'Se guarda en este navegador. <a href="#mazos">Entra con tu cuenta</a> para tenerla en la nube.'}${loading ? " · Cargando precios…" : ""}</p>`;
+      <div><span class="eyebrow">En deseos</span><b>${wish.length}</b></div>
+    </div>`;
+  $("#colSync").innerHTML = `<p>${!cs.configured ? "Se guarda en este navegador." : cs.user ? (cs.colError ? `<span class="lo">${H.esc(cs.colError)}</span>` : "Sincronizada en la nube con tu cuenta.") : 'Se guarda en este navegador. <a href="#mazos">Entra con tu cuenta</a> para tenerla en la nube.'}${loading ? " · Cargando precios…" : ""}</p>`;
   $("#wishTotal").textContent = wish.length ? `${wish.length} · ${money(wishCost)}` : "";
 }
+let wishes = false, grid = true, color = "";
 function renderList() {
-  const e = H.esc, f = SF.norm($("#colFilter").value || ""), sort = $("#colSort").value;
-  let list = Coll.owned();
-  if (f) list = list.filter(x => { const c = SF.cached(x.n); return SF.norm(x.n + " " + (c ? c.type + " " + c.sub : "")).includes(f); });
-  const price = x => { const c = SF.cached(x.n); return c ? c.price : 0; };
-  list.sort(sort === "price" ? (a, b) => price(b) - price(a) : sort === "recent" ? (a, b) => (b.u || 0) - (a.u || 0) : (a, b) => a.n.localeCompare(b.n));
-  $("#colList").innerHTML = list.slice(0, shown).map(x => {
+  const e = H.esc, f = SF.norm($("#colFilter").value), sort = $("#colSort").value, type = $("#colType").value;
+  const list = (wishes ? Coll.wishlist() : Coll.owned()).filter(x => {
     const c = SF.cached(x.n);
-    return `<div class="colrow">
-      <span class="qty"><button class="x" data-cq="${e(x.n)}|-1" aria-label="Una copia menos de ${e(x.n)}">−</button><b class="mono">${x.q}</b><button class="x" data-cq="${e(x.n)}|1" aria-label="Una copia más de ${e(x.n)}">+</button></span>
-      <span style="min-width:0"><button class="cn" data-name="${e(x.n)}">${e(x.n)}</button>${c ? `<span class="t muted small">${e(c.type)}</span>` : ""}</span>
-      <span class="mono small">${c ? cardMoney(c) : ""}</span>
-      <button class="x" data-cdel="${e(x.n)}" aria-label="Quitar ${e(x.n)} de la colección">×</button></div>`;
-  }).join("") || `<p class="muted" style="margin:0">${Coll.isEmpty() ? "Tu colección está vacía. Añade cartas con el buscador o importa una lista." : "Ninguna carta coincide con el filtro."}</p>`;
+    return (!f || SF.norm(x.n + " " + (c ? c.type + " " + c.sub : "")).includes(f))
+      && (!type || (c && A.groupOf(c) === type)) && (!color || (c && (color === "C" ? !c.ci.length : c.ci.includes(color))));
+  });
+  const price = x => SF.cached(x.n)?.price || 0;
+  list.sort(sort === "price" ? (a,b) => price(b) - price(a) : sort === "cheap" ? (a,b) => (price(a) || Infinity) - (price(b) || Infinity)
+    : sort === "recent" ? (a,b) => (b.u || 0) - (a.u || 0) : (a,b) => a.n.localeCompare(b.n));
+  $("#colMatches").textContent = list.length.toLocaleString("es-ES") + (list.length === 1 ? " carta" : " cartas");
+  const box = $(wishes ? "#wishList" : "#colList");
+  const focused = box.contains(document.activeElement) ? document.activeElement.dataset.cq : null;
+  box.className = grid ? "card-shelf" : "card-rows";
+  box.innerHTML = list.slice(0,shown).map(x => {
+    const c = SF.cached(x.n), n = e(x.n);
+    const pic = c?.img ? `<img loading="lazy" src="${e(grid ? c.img : c.small || c.img)}" alt="${n}">` : "";
+    const actions = wishes ? `<button class="btn sm" data-cgot="${n}">Ya la tengo</button>` :
+      `<span class="qty"><button data-cq="${n}|-1" aria-label="Una copia menos de ${n}">−</button><b>${x.q}</b><button data-cq="${n}|1" aria-label="Una copia más de ${n}">+</button></span>`;
+    return `<article class="library-card">
+      <button class="library-pic" data-name="${n}" aria-label="Ver ${n}">${pic}${!pic || !grid ? `<span>${n}<small>${e(c?.type || "")}</small></span>` : ""}</button>
+      <div class="library-line"><span>${c ? cardMoney(c) : "—"}</span>${actions}
+      <button class="library-remove" ${wishes ? "data-cunwish" : "data-cdel"}="${n}" aria-label="Quitar ${n}" title="Quitar ${n}">×</button></div>
+    </article>`;
+  }).join("") || `<p class="library-empty">${wishes && !Coll.wishlist().length ? "Tu lista de deseos está vacía. Usa «Añadir carta» para empezar." :
+    !wishes && Coll.isEmpty() ? "Añade tu primera carta o importa una lista para empezar tu colección." : "Ninguna carta coincide con estos filtros."}</p>`;
   $("#colMore").hidden = list.length <= shown;
+  if (focused) [...box.querySelectorAll("[data-cq]")].find(b => b.dataset.cq === focused)?.focus({ preventScroll: true });
 }
-function renderWish() {
-  const e = H.esc, list = Coll.wishlist().sort((a, b) => a.n.localeCompare(b.n));
-  $("#wishList").innerHTML = list.map(x => {
-    const c = SF.cached(x.n);
-    return `<div class="colrow wish"><span style="min-width:0"><button class="cn" data-name="${e(x.n)}">${e(x.n)}</button></span><span class="mono small">${c ? cardMoney(c) : ""}</span>
-      <button class="btn sm" data-cgot="${e(x.n)}">Ya la tengo</button><button class="x" data-cunwish="${e(x.n)}" aria-label="Quitar ${e(x.n)} de la lista de deseos">×</button></div>`;
-  }).join("") || '<p class="muted small" style="margin:0">Vacía. Añade cartas aquí o desde Analizar con «Añadir a la lista de deseos».</p>';
+function renderAll() { renderStats(); renderList(); }
+
+function libraryControls() {
+  const refresh = () => { shown = 60; renderList(); };
+  for (const t of A.ORDER) $("#colType").add(new Option(t,t));
+  $("#colType").onchange = refresh;
+  const colors = [["W","Blanco"],["U","Azul"],["B","Negro"],["R","Rojo"],["G","Verde"],["C","Incoloro"]];
+  $("#colColors").innerHTML = colors.map(([k,t]) => `<button data-color="${k}" aria-pressed="false" aria-label="${t}" title="${t}"><i style="background:var(--m${k})"></i><span>${t}</span></button>`).join("");
+  $("#colColors").onclick = ev => {
+    const b = ev.target.closest("[data-color]"); if (!b) return;
+    color = color === b.dataset.color ? "" : b.dataset.color;
+    for (const btn of $("#colColors").children) btn.setAttribute("aria-pressed",btn.dataset.color === color);
+    refresh();
+  };
+  function layout(cards) {
+    grid = cards;
+    $("#colGridBtn").setAttribute("aria-pressed", grid);
+    $("#colRowsBtn").setAttribute("aria-pressed", !grid);
+    try { localStorage.setItem("forja-col-vista", grid ? "grid" : "list"); } catch {}
+    renderList();
+  }
+  try { grid = localStorage.getItem("forja-col-vista") !== "list"; } catch {}
+  $("#colGridBtn").setAttribute("aria-pressed", grid);
+  $("#colRowsBtn").setAttribute("aria-pressed", !grid);
+  $("#colGridBtn").onclick = () => layout(true);
+  $("#colRowsBtn").onclick = () => layout(false);
+  function panel(mode) {
+    for (const [kind,id,btn] of [["add","#colAddPanel","#colAddToggle"],["import","#colImportPanel","#colManage"]]) {
+      $(id).hidden = mode !== kind;
+      $(btn).setAttribute("aria-expanded",mode === kind);
+    }
+    if (mode === "add") $(wishes ? "#wishAdd" : "#colAdd").focus();
+    if (mode === "import") $("#colText").focus();
+  }
+  $("#colAddToggle").onclick = () => panel($("#colAddPanel").hidden ? "add" : "");
+  $("#colManage").onclick = () => panel($("#colImportPanel").hidden ? "import" : "");
+  function tab(w) {
+    wishes = w;
+    panel("");
+    $("#colMine").setAttribute("aria-pressed", !w);
+    $("#colWishes").setAttribute("aria-pressed", w);
+    $("#colList").hidden = $("#colManage").hidden = $("#colAdd").closest(".ac").hidden = w;
+    $("#wishList").hidden = $("#wishActions").hidden = $("#wishAdd").closest(".ac").hidden = !w;
+    $("#colAddToggle").textContent = w ? "＋ Añadir a deseos" : "＋ Añadir carta";
+    $("#colFilter").placeholder = w ? "Buscar en deseos…" : "Buscar en mi colección…";
+    $("#colFilter").value = $("#colType").value = color = "";
+    for (const b of $("#colColors").children) b.setAttribute("aria-pressed",false);
+    refresh();
+  }
+  $("#colMine").onclick = () => tab(false);
+  $("#colWishes").onclick = () => tab(true);
 }
-function renderAll() { renderStats(); renderList(); renderWish(); }
 
 export async function showCollection() {
   renderAll();
@@ -152,6 +211,7 @@ export function deckMissingCount(text) {
 /* ---------- arranque ---------- */
 export function initCollection(helpers) {
   H = helpers;
+  libraryControls();
   H.attachAC($("#colAdd"), { query: q => `${q} game:paper`, onPick: (c, inp) => { inp.value = ""; Coll.add(c.name, 1); H.toast(`${c.name}: ${Coll.qty(c.name)} en tu colección`); } });
   H.attachAC($("#wishAdd"), { query: q => `${q} game:paper`, onPick: (c, inp) => { inp.value = ""; if (Coll.owns(c.name)) { H.toast(`Ya tienes ${c.name}`); return; } Coll.setWish(c.name, true); H.toast(`${c.name} añadida a la lista de deseos`); } });
   $("#colFilter").addEventListener("input", () => { shown = 60; renderList(); });
@@ -173,7 +233,10 @@ export function initCollection(helpers) {
   $("#view-coleccion").addEventListener("click", e => {
     const q = e.target.closest("[data-cq]"), del = e.target.closest("[data-cdel]"), got = e.target.closest("[data-cgot]"), un = e.target.closest("[data-cunwish]");
     if (q) { const [n, d] = q.dataset.cq.split("|"); Coll.setQty(n, Coll.qty(n) + +d); }
-    else if (del) Coll.setQty(del.dataset.cdel, 0);
+    else if (del) {
+      const name = del.dataset.cdel, copies = Coll.qty(name);
+      if (copies <= 1 || confirm(`¿Quitar las ${copies} copias de ${name} de tu colección?`)) Coll.setQty(name, 0);
+    }
     else if (got) { Coll.add(got.dataset.cgot, 1); H.toast(`${got.dataset.cgot} pasa a tu colección`); }
     else if (un) Coll.setWish(un.dataset.cunwish, false);
   });

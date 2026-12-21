@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://api.scryfall.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;1,400&family=Source+Sans+3:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/biblioteca.css">
 <link rel="stylesheet" href="css/taller.css">
 <!-- Instalable como app en el móvil y el ordenador (manifest.json + sw.js) -->
 <link rel="manifest" href="manifest.json">
@@ -41,6 +42,8 @@
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L4 20z"/></symbol>
     <symbol id="i-leak" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14 9a5 5 0 0 1 6-6l-3 3 2 2 3-3a5 5 0 0 1-6 6L6 21a2 2 0 0 1-3-3zM4 3l5 4-2 2-4-5zM14 15l6 6 2-2-6-6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></symbol>
   </defs>
 </svg>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -246,9 +249,10 @@
   <div id="insBrowse">
     <h2>Mazos de la comunidad</h2>
     <form class="panel ins-search" id="insForm">
-      <div class="ac"><label class="f">Comandante<input id="insCmd" autocomplete="off" placeholder="Ej.: Edgar Markov" required></label></div>
-      <div class="ac"><label class="f">Partner o fondo (opcional)<input id="insPair" autocomplete="off"></label></div>
-      <button class="btn primary">Ver mazos</button>
+      <div class="ac"><label class="f">Comandante<span class="ins-command"><img hidden id="insThumb" alt=""><input type="search" id="insCmd" autocomplete="off" placeholder="Ej.: Edgar Markov" required></span></label></div>
+      <button type="button" class="btn" id="insAddPair" aria-controls="insPairField" aria-expanded="false">＋ Partner o fondo</button>
+      <div class="ac" id="insPairField" hidden><label class="f">Partner o fondo (opcional)<input type="search" placeholder="Buscar pareja…" id="insPair" autocomplete="off"></label></div>
+      <button class="btn primary"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> Ver mazos</button>
     </form>
     <div id="insSources"></div>
     <details class="panel" id="insImport">
@@ -385,13 +389,13 @@
 
 <!-- ===================== MIS MAZOS ===================== -->
 <section id="view-mazos" hidden>
-  <div class="hero" id="mineHero">
-    <h2>Mis mazos.</h2>
-    <p>Tus mazos guardados. Con la sesión iniciada, en todos tus dispositivos.</p>
+  <div class="library-hero" id="mineHero">
+    <div class="eyebrow">Mi biblioteca</div><h2>Mis mazos</h2>
+    <div class="gstats"><div><b id="libraryDecks">0</b><span>Mazos guardados</span></div><div><b id="libraryFull">0</b><span>Con 100 cartas</span></div></div>
   </div>
   <div class="hero" id="commHero" hidden>
-    <h2>Comunidad.</h2>
-    <p>Mazos de otros jugadores: ábrelos y sugiéreles cambios, sin necesidad de cuenta.</p>
+    <h2>Comunidad</h2>
+    <p>Abre mazos de otros jugadores y sugiéreles cambios sin necesidad de cuenta.</p>
   </div>
   <div class="seg mtabs" role="tablist" aria-label="Mazos">
     <a class="btn" href="#mazos" role="tab" data-mtab="mine" aria-selected="true">Mis mazos</a>
@@ -469,27 +473,20 @@
 
 <!-- ===================== COLECCIÓN ===================== -->
 <section id="view-coleccion" hidden>
-  <div class="hero">
-    <h2>Colección y deseos</h2>
-    <p>Marca las cartas que tienes y verás en cada mazo cuáles te faltan y cuánto cuestan.</p>
+  <div class="library-hero">
+    <div class="eyebrow">Mi biblioteca</div><h2>Mi colección</h2>
+    <div id="colStats"></div>
   </div>
-  <div class="panel colstats" id="colStats"></div>
-  <div class="colgrid">
-    <div class="panel">
-      <div class="row between" style="margin-bottom:10px">
-        <h3 style="margin:0">Tus cartas</h3>
-        <div class="row">
-          <input type="text" id="colFilter" autocomplete="off" placeholder="Filtrar…" aria-label="Filtrar la colección" style="width:min(200px,100%)">
-          <select id="colSort" aria-label="Ordenar la colección" style="width:auto"><option value="name">Por nombre</option><option value="price">Por precio</option><option value="recent">Recientes</option></select>
-        </div>
-      </div>
-      <div class="ac"><input type="text" id="colAdd" autocomplete="off" placeholder="Añadir una carta a tu colección…" aria-label="Añadir carta a la colección"></div>
-      <div id="colList" style="margin-top:10px"></div>
-      <div class="row gmore"><button class="btn" id="colMore" hidden>Ver más</button></div>
+  <div class="library-tabs">
+    <button id="colMine" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-decks"/></svg> Mis cartas <span id="colCount"></span></button>
+    <button id="colWishes" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-life"/></svg> Deseos <span id="wishCount"></span></button>
+    <div class="row">
+      <button class="btn" id="colManage" aria-controls="colImportPanel" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg> Importar</button>
+      <button class="btn primary" id="colAddToggle" aria-controls="colAddPanel" aria-expanded="false">＋ Añadir carta</button>
     </div>
-    <div class="stack">
-      <div class="panel">
-        <h3>Importar cartas</h3>
+  </div>
+  <div id="colImportPanel" class="panel" hidden>
+    <h3>Importar cartas</h3>
         <label class="f" for="colText">Lista «1 Nombre» o un CSV de ManaBox, Moxfield o Deckbox
           <textarea id="colText" spellcheck="false" placeholder="4 Lightning Bolt&#10;1 Sol Ring&#10;1 Command Tower&#10;..."></textarea></label>
         <div class="row" style="margin-top:8px">
@@ -503,15 +500,23 @@
           <button class="btn sm" id="colExport">Descargar colección (.txt)</button>
           <button class="btn sm danger" id="colClear">Vaciar colección</button>
         </div>
-      </div>
-      <div class="panel">
-        <div class="row between"><h3 style="margin:0">Lista de deseos</h3><span class="muted small mono" id="wishTotal"></span></div>
-        <div class="ac" style="margin-top:10px"><input type="text" id="wishAdd" autocomplete="off" placeholder="Añadir una carta que quieres…" aria-label="Añadir carta a la lista de deseos"></div>
-        <div id="wishList" style="margin-top:10px"></div>
-        <div class="row" style="margin-top:10px"><button class="btn sm" id="wishCopy">Copiar lista de la compra</button></div>
-      </div>
-    </div>
   </div>
+  <div id="colAddPanel" class="panel" hidden>
+    <div class="ac"><input type="search" id="colAdd" autocomplete="off" placeholder="Busca una carta para añadirla…" aria-label="Añadir carta a la colección"></div>
+    <div class="ac" hidden><input type="search" id="wishAdd" autocomplete="off" placeholder="Busca una carta para tus deseos…" aria-label="Añadir carta a la lista de deseos"></div>
+  </div>
+  <div class="library-tools">
+    <input type="search" id="colFilter" autocomplete="off" placeholder="Buscar en mi colección…" aria-label="Buscar en la biblioteca">
+    <select id="colType" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
+    <select id="colSort" aria-label="Ordenar cartas"><option value="recent">Recientes</option><option value="name">Nombre</option><option value="price">Mayor precio</option><option value="cheap">Menor precio</option></select>
+    <div class="seg"><button class="btn" id="colGridBtn" title="Galería" aria-label="Galería" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></button><button class="btn" id="colRowsBtn" title="Lista" aria-label="Lista" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></button></div>
+  </div>
+  <div class="row between library-meta"><b id="colMatches" role="status"></b><div id="colColors" role="group" aria-label="Identidad de color"></div></div>
+  <div class="row between" id="wishActions" hidden><span id="wishTotal"></span><button class="btn sm" id="wishCopy">Copiar lista de la compra</button></div>
+  <div id="colList"></div>
+  <div id="wishList" hidden></div>
+  <div class="row gmore"><button class="btn" id="colMore" hidden>Ver más</button></div>
+  <div id="colSync" class="small muted"></div>
 </section>
 
 <!-- ===================== BUSCADOR ===================== -->
