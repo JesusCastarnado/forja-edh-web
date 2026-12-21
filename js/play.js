@@ -101,6 +101,17 @@ document.addEventListener("click", e => {
 
 /* ===================== vestíbulo ===================== */
 function bindLobby() {
+  const pasted = $("#pasteText");
+  if (location.hash === "#activo") {
+    const text = store.get("forja-deck") || "";
+    const parsed = A.parseList(text);
+    if (parsed.cmd.length && parsed.main.length) {
+      pasted.value = text;
+      pasted.closest("details").open = true;
+      $("#pasteUse").textContent = "Usar mazo activo";
+      pasted.addEventListener("input", () => { $("#pasteUse").textContent = "Usar esta lista"; }, {once:true});
+    }
+  } else if (!chosen && !Decks.list().length) pasted.closest("details").open = true;
   $("#pasteUse").addEventListener("click", () => {
     const text = $("#pasteText").value.trim(); if (!text) return;
     const p = A.parseList(text), cmd = $("#pasteCmd").value.trim();

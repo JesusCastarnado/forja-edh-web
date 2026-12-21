@@ -103,13 +103,15 @@ export function initInspiration(H) {
       const slug = selected.map(slugOf).sort().join("-");
       const title = selected.join(" + ");
       const art = { art: cards[0].art, ci: A.ciUnion(cards) };
-      $("Sources").innerHTML = `<h2>Mazos con ${esc(title)}</h2>
+      $("Sources").innerHTML = `<div class="row between"><h2>Mazos con ${esc(title)}</h2><button class="btn sm" id="insChange">Cambiar</button></div>
+        <div class="row">
+        <button class="btn sm" id="insShow">Pegar lista</button>
+        <button class="btn sm" id="insAvg">Mazo medio de EDHREC</button></div>
+        <details class="ins-help"><summary>Otras fuentes e importación</summary>
         <div class="row">${link("https://edhrec.com/decks/" + slug, "Mazos en EDHREC")}${link("https://moxfield.com/decks/public", "Buscar en Moxfield")}
         <button id="insFilesBtn" class="btn sm">Añadir archivos</button>
         <input hidden type="file" id="insFiles" accept=".json,.txt" multiple>
-        <button class="btn sm" id="insShow">Pegar lista</button>
-        <button class="btn sm" id="insAvg">Mazo medio de EDHREC</button></div>
-        <details class="ins-help"><summary>Cómo importar listas externas</summary>
+        </div>
           <p>Los mazos públicos de Forja y Archidekt aparecen automáticamente. Los archivos se conservan por comandante hasta recargar o cerrar la pestaña. Cada índice nuevo sustituye al anterior.</p>
           <p><b>EDHREC</b> · Abre el índice de este comandante y guarda el archivo JSON con Ctrl+S. Selecciónalo en «Añadir archivos». Cada ficha enlaza a su mazo original. Para editarlo, copia y pega su lista.</p>
           <div class="row">${link("https://json.edhrec.com/pages/decks/" + slug + ".json", "Abrir índice JSON")}${link("https://edhrec.com/decks/" + slug, "Ver en EDHREC")}</div>
@@ -119,6 +121,7 @@ export function initInspiration(H) {
       $("Import").hidden = !$("Import").open;
       const showPaste = () => { $("Import").hidden = false; $("Import").open = true; $("Text").focus(); };
       $("Avg").onclick = () => openDeck("Mazo medio de " + title, () => average(slug, selected), "EDHREC", selected);
+      $("Change").onclick = () => { $("Cmd").focus(); $("Cmd").select(); $("Form").scrollIntoView({block:"center"}); };
       $("Show").onclick = showPaste;
       $("Name").onclick = () => copy(title);
       status("");
@@ -135,7 +138,9 @@ export function initInspiration(H) {
         try { await gallery.files(files); } finally { btn.disabled = false; }
       };
       gallery.community(Cloud.communityDecks);
-      if (matchMedia("(max-width:680px)").matches) $("Sources").scrollIntoView({ block: "start" });
+      if (location.hash === "#inspirarme" && matchMedia("(max-width:680px)").matches) {
+        $("Sources").scrollIntoView({ block: "start" });
+      }
     } catch (e) {
       if (id !== searchId) return;
       if (selected.length) $("Gallery").textContent = "La comunidad de Forja no está disponible. Puedes usar las demás fuentes.";
@@ -189,7 +194,10 @@ export function initInspiration(H) {
       status("");
       $("Browse").hidden = true;
       $("Viewer").hidden = false;
-      $("Back").onclick = () => { browse(); trigger?.focus({ preventScroll: true }); window.scrollTo(0, scroll); };
+      $("Back").onclick = () => { browse();
+        const target = trigger?.isConnected ? trigger : $("Pending")?.offsetWidth ? $("Pending") : $("Count");
+        if (target) { if (target === $("Count")) target.tabIndex = -1; target.focus({preventScroll:true}); }
+        window.scrollTo(0, scroll); };
       $("Back").focus({ preventScroll: true });
       window.scrollTo(0, 0);
       $("Copy").onclick = () => copy(current.text);

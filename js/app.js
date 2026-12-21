@@ -22,7 +22,7 @@ import * as Trim from "./trim.js";
 import * as Favs from "./favs.js";
 import { initFinder, showFinder } from "./finder.js";
 import { initCompare, showCompare, compareTexts } from "./compare.js";
-import { initGoldfish, showGoldfish } from "./goldfish.js";
+import { initGoldfish, showGoldfish, invalidateSimulation } from "./goldfish.js";
 import { initCollection, showCollection, renderColDeck as colDeckHTML, deckMissingCount } from "./colview.js";
 import { commanderOfDay, KIND as DAILY_KIND } from "./daily.js";
 import { slugOf as edhSlug } from "./edhrec.js";
@@ -275,6 +275,7 @@ function renderBracket(s) {
 }
 function render() {
   const k = A.deckToText(deck);
+  invalidateSimulation(k);
   const s = A.analyze(deck, { combos: comboKey === k ? comboData : null });
   if (s.combosKnown && !deck.unknown.length) BrkCache.remember(k, s.bracket);
   renderBracket(s);
@@ -345,7 +346,7 @@ function render() {
   $("#example").hidden = !!s.total || !!$("#deckText").value.trim();
   $("#summary").hidden = $(".work").hidden = !s.total && !deck.unknown.length;
   renderSavedNote();
-  lastStats = s; renderHome();
+  lastStats = s; displayActive(); renderHome();
   renderNews(s.ci);
   renderCombos(k);
   renderTokens(k);
@@ -528,6 +529,12 @@ $("#jumpOptimize").onclick = () => {
   $("#aiPanel").focus({ preventScroll: true });
   $("#aiPanel").scrollIntoView();
 };
+$("#editInput").onclick = () => { $("#deckText").focus(); $("#deckText").scrollIntoView({block:"center"}); };
+function focusAnalysis() {
+  if ($("#view-analizar").hidden || $("#summary").hidden) return;
+  $("#summary").focus({preventScroll:true});
+  $("#summary").scrollIntoView({block:"start"});
+}
 $("#btnAnalyze").onclick = async () => {
   const got = await resolveLink($("#deckText").value, $("#loadStatus"));
   if (!got) return;
@@ -536,6 +543,7 @@ $("#btnAnalyze").onclick = async () => {
   if (!await loadFromText(got.text || $("#deckText").value, ov)) return;
   if (got.name) syncText(); // el cuadro muestra el mazo importado
   setCmdInputs(); render(); $("#aiOut").innerHTML = "";
+  focusAnalysis();
 };
 $("#exportFmt").value = store.get("forja-export") || "moxfield";
 $("#exportFmt").onchange = e => store.set("forja-export", e.target.value);
@@ -604,7 +612,7 @@ function deckStatsHTML(d, s = d.stats || {}, price = deckPrice(s)) {
   return `<dl class="dstats">${dstat("Cartas", `${s.total ?? "?"}<small>/100</small>`, s.total === 100 ? "" : "lo")}${dstat("Bracket", BrkCache.brkHTML(d))}${dstat("Nota", s.grade ? esc(s.grade) : "–", "grade")}${dstat("Precio", price)}</dl>`;
 }
 const deckHead = (name, cmds, s) => `<div class="dhead"${s.art ? ` style="background-image:url('${esc(s.art)}')"` : ""}>${ciStrip(s.ci)}<div><div class="dname">${esc(name)}</div><div class="small dcmd">${esc(cmds.join(" + ")) || "Sin comandante"}</div></div>${pipsHTML(s.ci || "")}</div>`;
-const decksEmpty = () => `<div class="empty"><svg class="ico" aria-hidden="true"><use href="#i-decks"/></svg><div><b>Aún no tienes mazos guardados</b><p>Crea uno desde un comandante o guarda una lista que ya tengas. Desde Analizar también puedes pulsar «Guardar en Mis mazos».</p></div><div class="row"><button class="btn primary" data-dempty="new">Crear mazo</button><button class="btn" data-dempty="paste">Pegar lista</button></div></div>`;
+const decksEmpty = () => `<div class="empty"><svg class="ico" aria-hidden="true"><use href="#i-decks"/></svg><div><b>Aún no tienes mazos guardados</b><p>Crea uno desde un comandante o guarda una lista que ya tengas. Desde Analizar también puedes pulsar «Guardar en Mis mazos».</p></div></div>`;
 function emptyAction(b) {
   if (b.dataset.dempty === "new") $("#decksNew").click();
   else { if (location.hash !== "#mazos") location.hash = "mazos"; $("#decksPasteBtn").click(); }
@@ -612,6 +620,7 @@ function emptyAction(b) {
 
 function renderDecks() {
   const el = $("#decksList"), all = Decks.list(), f = SF.norm($("#decksFilter").value || "");
+  $("#decksFilter").hidden = $("#decksExport").hidden = $("#mineHero .gstats").hidden = !all.length;
   $("#libraryDecks").textContent = all.length;
   $("#libraryFull").textContent = all.filter(d => d.stats?.total === 100).length;
   if (!all.length) { el.innerHTML = decksEmpty(); return; }
@@ -654,6 +663,7 @@ async function openSavedDeck(id, act) {
   if (act === "open") location.hash = "analizar";
   if (!await loadFromText(d.text)) { location.hash = "analizar"; return; }
   setDeckId(id); setCmdInputs(); render(); $("#aiOut").innerHTML = "";
+  if (act === "open") focusAnalysis();
   if (act === "guided") { if (deck.cmds.length) editInGuided(deck.cmds, deck.cards, id); else { location.hash = "analizar"; toast("No se encontró el comandante de este mazo"); } }
 }
 $("#decksFilter").addEventListener("input", renderDecks);
@@ -1678,6 +1688,18 @@ function loadBuilt(cmds, cards, note, id = null) {
   $("#aiOut").innerHTML = note ? `<div>${note}</div>` : "";
   location.hash = "analizar";
 }
+const bracketRule = document.createElement("small");
+bracketRule.className = "muted";
+$("#bBracket").after(bracketRule);
+for (const option of $("#bBracket").options) {
+  option.dataset.rule = option.textContent.match(/\((.+)\)/)?.[1] || "";
+  option.textContent = option.textContent.split(" (")[0];
+}
+function showBracketRule() {
+  bracketRule.textContent = $("#bBracket").selectedOptions[0]?.dataset.rule || "";
+}
+$("#bBracket").addEventListener("change", showBracketRule);
+showBracketRule();
 $("#btnGenAuto").onclick = async () => {
   const st = $("#genStatus"), o = await readBuilder();
   if (!o.cmds.length) { st.innerHTML = '<span class="no">Elige un comandante de la lista.</span>'; return; }
@@ -1834,7 +1856,150 @@ function askName(title, value, label = "Nombre del mazo") {
 
 /* ---------- navegación ---------- */
 let cmdsLoaded = false;
+// Una sola lista en memoria para el análisis, la colección y las pruebas.
+function displayActive() {
+  const section = location.hash.slice(1);
+  const ready = !!deck.cards.size;
+  $("#activeDeck").hidden = !ready || !["analizar","comparar","mano","simulador","coleccion"].includes(section);
+  $("#playActive").hidden = !deck.cmds.length || !!deck.unknown.length || store.get("forja-deck") !== A.deckToText(deck);
+  $("#activeName").textContent = (savedDeck()?.name || deck.cmds.map(c => c.name).join(" + ") || "Lista activa") +
+    " · " + (lastStats?.total || 0) + " cartas";
+  for (const link of $("#activeLinks").children)
+    link.setAttribute("aria-current", link.hash === location.hash ? "page" : "false");
+  if (section !== "mano" && section !== "simulador") return;
+  const sim = section === "simulador";
+  $("#testTitle").textContent = sim ? "Simulador" : "Probar mano";
+  $("#testPrompt").textContent = sim ? "Elige un mazo para simular" : "Elige un mazo para robar siete";
+  $("#testEmpty").hidden = ready;
+  const drawRule = $("#gfDrawFirst").closest("label");
+  const controls = sim ? $(".simopts") : $("#btnDraw").parentElement;
+  if (drawRule.parentElement !== controls) controls.append(drawRule);
+  $(".gfpanel").hidden = $("#gfLog").parentElement.hidden = !ready || sim;
+  $("#simulation").parentElement.hidden = !ready || !sim;
+  $(".gfcols").hidden = !ready;
+}
+const picker = $("#pickActive");
+let pickSeq = 0;
+$("#changeActive").onclick = $("#startPick").onclick = () => {
+  $("#pickSaved").replaceChildren(new Option("Pegar una lista…", ""),
+    ...Decks.list().map(d => new Option(d.name, d.id)));
+  $("#pickList").value = $("#pickStatus").textContent = "";
+  picker.showModal();
+};
+$("#exitPick").onclick = () => picker.close();
+function pickBusy(value) {
+  for (const id of ["usePick","samplePick","pickList","pickSaved"]) $("#" + id).disabled = value;
+}
+picker.onclose = () => { pickSeq++; pickBusy(false); };
+$("#pickSaved").onchange = e => { $("#pickList").value = Decks.get(e.target.value)?.text || ""; };
+$("#pickList").oninput = () => { $("#pickSaved").value = ""; };
+$("#samplePick").onclick = () => {
+  $("#pickSaved").value = "";
+  $("#pickList").value = `Commander
+1 Krenko, Mob Boss
+
+Deck
+1 Sol Ring
+1 Arcane Signet
+1 Goblin Chieftain
+1 Goblin Warchief
+1 Krenko's Command
+1 Dragon Fodder
+1 Goblin Matron
+1 Goblin King
+1 Skirk Prospector
+1 Goblin Instigator
+1 Lightning Bolt
+1 Impact Tremors
+1 Goblin Bombardment
+1 Siege-Gang Commander
+1 Swiftfoot Boots
+1 Chaos Warp
+1 Goblin Ringleader
+1 Goblin Recruiter
+1 Mogg War Marshal
+1 Goblin Piledriver
+1 Goblin War Strike
+1 Goblin Trashmaster
+1 Goblin Lackey
+1 Goblin Rabblemaster
+1 Goblin Chainwhirler
+1 Goblin Grenade
+1 Goblin Heelcutter
+1 Goblin Cratermaker
+1 Goblin Sharpshooter
+1 Goblin Engineer
+1 Goblin Welder
+1 Goblin Bushwhacker
+1 Goblin Wardriver
+1 Goblin Sledder
+1 Foundry Street Denizen
+1 Legion Warboss
+1 Battle Cry Goblin
+1 Goblin Motivator
+1 Goblin Arsonist
+1 Goblin Fireslinger
+1 Goblin War Drums
+1 Goblin War Party
+1 Goblin War Paint
+1 Goblin Rally
+1 Hordeling Outburst
+1 Empty the Warrens
+1 Beetleback Chief
+1 Pashalik Mons
+1 Shared Animosity
+1 Mob Justice
+1 Skullclamp
+1 Herald's Horn
+1 Vanquisher's Banner
+1 Worn Powerstone
+1 Mind Stone
+1 Fire Diamond
+1 Wayfarer's Bauble
+1 Faithless Looting
+1 Thrill of Possibility
+1 Wheel of Misfortune
+1 Abrade
+1 Vandalblast
+1 Blasphemous Act
+36 Mountain`;
+  $("#usePick").click();
+};
+$("#usePick").onclick = async () => {
+  const text = $("#pickList").value.trim(), id = $("#pickSaved").value;
+  const status = $("#pickStatus"), seq = ++pickSeq;
+  if (!text) { status.textContent = "Selecciona un mazo o pega una lista."; return; }
+  pickBusy(true);
+  status.textContent = "Comprobando las cartas…";
+  try {
+    const parsed = A.parseList(text);
+    if (parsed.cmd.length > 2 || parsed.cmd.some(c => c.qty !== 1) || parsed.main.length > 250 ||
+        parsed.main.some(c => !Number.isSafeInteger(c.qty) || c.qty < 1 || c.qty > 1000)) {
+      status.textContent = "Revisa las cantidades y la sección Commander."; return;
+    }
+    const next = await buildDeck(text, [], {fuzzyLimit:0});
+    if (seq !== pickSeq || !picker.open) return;
+    if (!next.cards.size || !next.cmds.length || next.unknown.length) {
+      status.textContent = next.unknown.length ? "Revisa estas cartas: " + next.unknown.join(", ") : "Incluye la sección Commander y al menos una carta en Deck.";
+      return;
+    }
+    if ((deck.cards.size || ["deckText","cmd1","cmd2"].some(k => $("#" + k).value.trim())) &&
+        !confirm("¿Sustituir la lista activa de Analizar? Los cambios sin guardar se perderán.")) {
+      status.textContent = "Se mantiene el mazo anterior."; return;
+    }
+    userDeck = true; restoring = false; deck = next; setDeckId(id || null);
+    syncText(); render(); $("#aiOut").replaceChildren();
+    picker.close();
+    if (location.hash === "#comparar") showCompare();
+    if (location.hash === "#coleccion") showCollection();
+    if (location.hash === "#mano" || location.hash === "#simulador") showGoldfish();
+    focusAnalysis();
+  } catch { status.textContent = "No se pudo cargar la lista. Revisa la conexión y vuelve a intentarlo."; }
+  finally { if (seq === pickSeq) pickBusy(false); }
+};
 function route() {
+  if (picker.open) picker.close();
+  displayActive();
   const views = ["inicio", "analizar", "construir", "guiado", "inspirarme", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias", "filtraciones"];
   const h = location.hash.slice(1);
   // Enlace de un mazo compartido: #compartido/<id>
@@ -1857,7 +2022,7 @@ function route() {
   $("#bnavBuild").href = $("#tabBuild").getAttribute("href");
   document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.view === tab ? "page" : "false"));
   document.querySelectorAll("[data-buildmode]").forEach(a => a.setAttribute("aria-current", a.dataset.buildmode === v ? "page" : "false"));
-  $("#tabMore").classList.toggle("cur", ["buscar", "comparar", "mano"].includes(v));
+  $("#tabMore").classList.toggle("cur", ["comparar", "mano"].includes(v));
   // Barra de abajo (móvil): la sección actual, o «Más» si estás en una de sus herramientas.
   document.querySelectorAll(".bnav [data-bview]").forEach(a => a.setAttribute("aria-current", a.dataset.bview === tab ? "page" : "false"));
   $("#bnavMore").classList.toggle("cur", !["inicio", "analizar", "construir", "mazos"].includes(tab));
@@ -1876,10 +2041,6 @@ function route() {
   $("#btnFeedback").setAttribute("aria-current", v === "sugerencias" ? "page" : "false");
   if (v === "sugerencias") showFeedback();
   if (v === "mano") showGoldfish();
-  if (h === "simulador" && deck.cards.size) {
-    $("#simulation").focus({ preventScroll: true });
-    $("#simulation").scrollIntoView();
-  }
   if (v === "comparar") showCompare();
   if (v === "coleccion") showCollection();
   if (v === "construir" && !cmdsLoaded) { cmdsLoaded = true; renderNewCommanders(); }
@@ -1970,6 +2131,7 @@ function renderHome() {
   const name = preview ? (Decks.get(preview.deckId)?.name || preview.name)
     : savedDeck()?.name || deck.cmds.map(x => x.name).join(" + ") || "Lista sin comandante";
   const art = preview ? preview.art : active ? deck.cmds[0]?.art : (daily?.c.art || welcomeArt);
+  $("#homeDaily").classList.toggle("single-art", !!art && art === daily?.c.art);
   const cover = $(".cover");
   if (cover.dataset.src !== (art || "")) {
     cover.dataset.src = art || "";
@@ -2092,7 +2254,7 @@ document.addEventListener("focusin", e => {
 // El aviso del botón «Novedades» cuenta las que esta persona aún no ha visto (se recuerda en su navegador).
 const NEWS_SEEN = "forja-novedades-visto";
 const newsSeen = () => { try { return +localStorage.getItem(NEWS_SEEN) || 0; } catch { return 0; } };
-const NEWS_TAB = { "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#inspirarme": "Inspirarme", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias" };
+const NEWS_TAB = { "#simulador": "Simulador", "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#inspirarme": "Inspirarme", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias" };
 function updateNewsBadge() {
   const n = CHANGELOG.filter(x => x.id > newsSeen()).length, b = $("#newsBadge");
   b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
@@ -2218,7 +2380,7 @@ initGuided({
     render();
     if (!$("#view-mano").hidden) {
       showGoldfish();
-      if (location.hash === "#simulador") $("#simulation").scrollIntoView();
+      displayActive();
     }
     if (!$("#view-comparar").hidden) showCompare();
   }
