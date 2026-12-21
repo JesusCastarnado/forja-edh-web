@@ -1,17 +1,18 @@
 // Capa de acceso a Scryfall (https://scryfall.com/docs/api).
-// Scryfall pide 50-100 ms entre peticiones: todas pasan por throttle().
+// Límites de Scryfall (https://scryfall.com/docs/api/rate-limits): 2 por segundo en /cards/search, /named y /collection
+// y 10 por segundo en lo demás. Si se pasan, corta 30 segundos. Todas las peticiones pasan por throttle().
 import { currency } from "./currency.js";
 const API = "https://api.scryfall.com";
 let nextSlot = 0;
-async function throttle() {
+async function throttle(gap) {
   const now = Date.now();
   const wait = Math.max(0, nextSlot - now);
-  nextSlot = Math.max(now, nextSlot) + 110;
+  nextSlot = Math.max(now, nextSlot) + gap;
   if (wait) await new Promise(r => setTimeout(r, wait));
 }
 
-async function sf(path, { body, signal } = {}) {
-  await throttle();
+async function sf(path, { body, signal, retry = true } = {}) {
+  await throttle(/\/cards\//.test(path) ? 520 : 110);
   const r = await fetch(path.startsWith("http") ? path : API + path, {
     method: body ? "POST" : "GET",
     headers: body ? { Accept: "application/json", "Content-Type": "application/json" } : { Accept: "application/json" },
@@ -19,7 +20,11 @@ async function sf(path, { body, signal } = {}) {
     signal,
   });
   if (r.status === 404) return null;
-  if (r.status === 429) { await new Promise(r => setTimeout(r, 1500)); return sf(path, { body, signal }); }
+  if (r.status === 429) {
+    nextSlot = Math.max(nextSlot, Date.now() + 31_000); // nadie pide nada hasta que Scryfall vuelva a dejar
+    if (retry) return sf(path, { body, signal, retry: false });
+    throw new Error("Scryfall está saturado. Espera medio minuto y vuelve a probar");
+  }
   if (!r.ok) throw new Error(`Scryfall respondió ${r.status}`);
   return r.json();
 }
@@ -81,6 +86,7 @@ export function toCard(o) {
 }
 
 const cache = new Map();
+const misses = new Set(); // nombres que Scryfall no conoce (cartas filtradas, erratas): no se vuelven a buscar en esta visita
 export function remember(c) {
   cache.set(norm(c.name), c);
   if (c.name.includes(" // ")) { const f = norm(c.name.split(" // ")[0]); if (!cache.has(f)) cache.set(f, c); }
@@ -91,7 +97,7 @@ export const cached = n => cache.get(norm(n)) || cache.get(norm(String(n).split(
 // Busca muchas cartas por nombre: /cards/collection (75 por petición) y, para las que falten, búsqueda difusa.
 export async function collection(names, { fuzzyLimit = 15 } = {}) {
   const want = [...new Set(names.map(n => String(n).trim()).filter(Boolean))];
-  const missing = want.filter(n => !cached(n));
+  const missing = want.filter(n => !cached(n) && !misses.has(norm(n)));
   for (let i = 0; i < missing.length; i += 75) {
     const chunk = missing.slice(i, i + 75);
     const r = await sf("/cards/collection", { body: { identifiers: chunk.map(name => ({ name })) } });
@@ -100,17 +106,17 @@ export async function collection(names, { fuzzyLimit = 15 } = {}) {
   // Cartas de dos caras, de aventura o «prepare» escritas con las dos («Velvetwing Butterflies // Gaze in Wonder»,
   // como las exporta ManaBox): Scryfall no siempre las encuentra así por nombre, pero sí por la primera cara.
   // `cached` ya busca por la primera cara, así que basta con pedirlas por ella.
-  const halves = [...new Set(want.filter(n => !cached(n) && /\s\/\/?\s/.test(n)).map(n => n.split(/\s+\/\/?\s+/)[0].trim()))];
+  const halves = [...new Set(want.filter(n => !cached(n) && !misses.has(norm(n)) && /\s\/\/?\s/.test(n)).map(n => n.split(/\s+\/\/?\s+/)[0].trim()))];
   for (let i = 0; i < halves.length; i += 75) {
     const r = await sf("/cards/collection", { body: { identifiers: halves.slice(i, i + 75).map(name => ({ name })) } });
     (r && r.data || []).forEach(o => remember(toCard(o)));
   }
   let fuzzyLeft = fuzzyLimit;
   for (const n of want) {
-    if (cached(n) || fuzzyLeft <= 0) continue;
+    if (cached(n) || misses.has(norm(n)) || fuzzyLeft <= 0) continue;
     fuzzyLeft--;
     const o = await sf("/cards/named?fuzzy=" + encodeURIComponent(n));
-    if (o && o.object === "card") { const c = remember(toCard(o)); cache.set(norm(n), c); }
+    if (o && o.object === "card") { const c = remember(toCard(o)); cache.set(norm(n), c); } else misses.add(norm(n));
   }
   const found = new Map(), notFound = [];
   for (const n of want) { const c = cached(n); if (c) found.set(norm(n), c); else notFound.push(n); }

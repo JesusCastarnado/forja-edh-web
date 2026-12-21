@@ -14,6 +14,12 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ---
 
+## Construir → Inspirarme
+
+Elige comandante y, si procede, pareja. Abre un mazo público de Forja, consulta el mazo medio de EDHREC o busca listas de jugadores en EDHREC y Moxfield. Para listas externas copia el texto exportado y pégalo en Inspirarme. No se descargan automáticamente catálogos externos. En Moxfield usa Export → Copy for MTGA. Si faltan las etiquetas de comandante, se usa la selección del buscador.
+
+La vista visual agrupa por tipo, permite ampliar cartas, copiar texto, guardar una copia independiente y editar paso a paso. Si hay cartas sin reconocer solo se permite copiar el original. Se pide confirmación antes de reemplazar un borrador, incluso con el mismo comandante.
+
 ## Índice
 
 1. [Qué puedes hacer](#qué-puedes-hacer)

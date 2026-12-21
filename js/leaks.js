@@ -67,12 +67,15 @@ export async function leakedDecks(force = false) {
 }
 // Las cifras de los mazos que no las traen (los de Card Game Base): se calculan con Scryfall al verlos.
 async function fillStats(decks, my) {
+  // Sin buscar una a una las cartas que Scryfall no conoce: en las filtraciones son muchas. Si falla (Scryfall corta
+  // 30 segundos cuando se le pide demasiado), se espera y se reintenta una vez.
+  const build = d => H.buildDeck(d.text, [], { fuzzyLimit: 0 });
   for (const d of decks) {
     if (d.stats || my !== st.seq) continue;
     try {
-      const deck = await H.buildDeck(d.text), s = A.analyze(deck);
+      const deck = await build(d).catch(() => new Promise(r => setTimeout(r, 35_000)).then(() => my === st.seq ? build(d) : Promise.reject())), s = A.analyze(deck);
       d.stats = { total: s.total, usd: Math.round(s.usd), eur: Math.round(s.eur), price: Math.round(s.usd), bracket: s.bracket, grade: s.grade, ci: s.ci, art: (deck.cmds[0] && deck.cmds[0].art) || "" };
-    } catch { d.stats = {}; }
+    } catch { if (my !== st.seq) return; d.stats = {}; }
     if (my !== st.seq) return;
     const card = document.querySelector(`[data-lkdeck="${CSS.escape(d.id)}"]`);
     if (card) card.outerHTML = deckCard(d);
