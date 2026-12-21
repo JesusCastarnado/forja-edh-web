@@ -14,6 +14,12 @@ Todo funciona con planes gratuitos: Vercel, Supabase, Scryfall y Commander Spell
 
 ---
 
+## Colección y filtros
+
+En Colección, «Mis cartas» y «Deseos» comparten búsqueda, tipo, identidad de color, orden y vista de galería o lista. La vista se recuerda en el navegador. «Añadir carta» abre la búsqueda de Scryfall para la pestaña activa. «Importar» reúne la carga de listas y archivos, la descarga y el vaciado con confirmación. Las cantidades, deseos y sincronización conservan el formato anterior.
+
+En Inspirarme, «Temáticas» abre una lista con búsqueda y casillas. «Cualquiera» incluye mazos con una o más de las temáticas elegidas y «Todas» exige que coincidan todas. El recuento refleja el resto de filtros y las páginas cargadas. Cada etiqueta se puede quitar de forma independiente.
+
 ## Construir → Inspirarme
 
 Con un solo comandante, la galería carga automáticamente una página de Archidekt por visitas y permite pedir más. Se muestran mazos públicos listados de Commander con 100 cartas según la fuente. La búsqueda por pareja se mantiene en Forja y en archivos. Las etiquetas y el bracket de Archidekt pueden faltar. Los filtros se aplican sobre las páginas cargadas. El precio y la nota de cada lista de Archidekt se calculan al abrirla y se incorporan a la galería. El visor usa el importador de Archidekt y descarta las cartas de categorías excluidas aunque tengan otra etiqueta. Los catálogos de EDHREC y Moxfield siguen siendo manuales.

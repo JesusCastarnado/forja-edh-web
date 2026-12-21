@@ -51,16 +51,25 @@ export function createGallery(H, names, art, open, onPaste) {
   }
   container.innerHTML = `<details id="insFilters" open><summary>Filtros y orden</summary><form class="panel ins-filters">
     <label class="f">Fuente<select id="insSource"><option value="">Todas</option><option>Forja</option><option>Archidekt</option><option>EDHREC</option><option>Moxfield</option></select></label>
-    <label class="f">Temática<select id="insTheme"><option value="">Todas</option></select></label>
+    <button class="btn" type="button" aria-haspopup="dialog" aria-controls="insTagDialog" id="insTheme">Temáticas</button>
     <label class="f">Bracket<select id="insBracket"><option value="">Todos</option>${[1,2,3,4,5].map(b => `<option value="${b}">B${b}</option>`).join("")}</select></label>
     <label class="f">Moneda<select id="insCurrency"><option value="usd">USD</option><option value="eur">EUR</option></select></label>
     <label class="f">Desde<input id="insMin" type="number" min="0" placeholder="0"></label>
     <label class="f">Hasta<input id="insBudget" type="number" min="0" placeholder="Sin límite"></label>
-    <label class="f">Nombre o autor<input id="insFilter" type="search"></label>
+    <label class="f">Nombre o autor<input id="insFilter" type="search" placeholder="Nombre o autor…"></label>
     <label class="f">Ordenar por<select id="insSort"><option value="best">Recomendados</option><option value="views">Más vistos</option><option value="cheap">Más baratos</option><option value="new">Más recientes</option></select></label>
     <button type="reset" class="btn sm">Limpiar filtros</button>
     </form>
     <p class="muted small" id="insWhy"></p></details>
+    <div class="row" id="insTags"></div>
+    <dialog id="insTagDialog" aria-labelledby="insTagHeading">
+      <div class="row between"><b id="insTagHeading">Temáticas</b><button class="btn sm" id="insTagClear">Limpiar</button></div>
+      <input type="search" id="insTagSearch" aria-label="Buscar temática" placeholder="Buscar temática…">
+      <div id="insTagOptions"></div><p id="insNoTags" class="muted small" hidden>Sin temáticas coincidentes.</p>
+      <div class="small muted">El mazo debe incluir</div>
+      <div class="seg"><button class="btn" id="insTagAny">Cualquiera</button><button class="btn" id="insTagAll">Todas</button></div>
+      <div class="row between"><span id="insTagMatches" class="muted small" role="status"></span><button class="btn primary" id="insTagDone">Listo</button></div>
+    </dialog>
     <div class="row between"><b id="insCount" role="status"></b><span id="insNetwork" class="small muted">Buscando en Forja…</span></div>
     <div class="row between"><span class="small muted" role="status" id="insArch"></span><button class="btn sm" hidden id="insMore">Cargar más de Archidekt</button></div>
     <div class="decks" id="insResults"></div>
@@ -70,30 +79,86 @@ export function createGallery(H, names, art, open, onPaste) {
   const form = container.querySelector("form");
   form.onsubmit = e => e.preventDefault();
   form.oninput = () => { page = 0; render(); };
-  form.onreset = () => queueMicrotask(() => { if (active) { $("Currency").value = currency(); page = 0; render(); } });
+  form.onreset = () => queueMicrotask(() => { if (active) { $("Currency").value = currency(); selectedTags.clear(); requireAll = false; updateTags(); } });
   function add(items) {
     if (!active) return;
     for (const item of items) rows.set(item.id, item);
-    const chosen = $("Theme").value;
-    const tags = [...new Set([...rows.values()].flatMap(d => d.tags))].sort((a,b) => a.localeCompare(b, "es"));
-    $("Theme").replaceChildren(new Option("Todas", ""), ...tags.map(t => new Option(t, t)));
-    if (tags.includes(chosen)) $("Theme").value = chosen;
+    const counts = new Map();
+    for (const d of rows.values()) for (const tag of d.tags) counts.set(tag, (counts.get(tag) || 0) + 1);
+    for (const tag of selectedTags) if (!counts.has(tag)) selectedTags.delete(tag);
+    const tags = [...counts.keys()].sort((a,b) => counts.get(b) - counts.get(a) || a.localeCompare(b,"es"));
+    $("TagOptions").innerHTML = tags.map(t => `<label><input type="checkbox" value="${esc(t)}" ${selectedTags.has(t) ? "checked" : ""}>${esc(t)}<small>${counts.get(t)}</small></label>`).join("");
+    filterTags();
     render();
   }
+  function filterTags() {
+    const term = norm($("TagSearch").value);
+    let shown = 0;
+    for (const label of $("TagOptions").children) {
+      label.hidden = !norm(label.firstElementChild.value).includes(term);
+      if (!label.hidden) shown++;
+    }
+    $("NoTags").hidden = !!shown;
+  }
+  function updateTags() {
+    for (const input of $("TagOptions").querySelectorAll("input")) input.checked = selectedTags.has(input.value);
+    $("TagSearch").value = "";
+    filterTags();
+    page = 0;
+    render();
+  }
+  const selectedTags = new Set(), dialog = $("TagDialog");
+  let requireAll = false;
+  $("Theme").onclick = () => {
+    const box = $("Theme").getBoundingClientRect();
+    dialog.showModal();
+    const x = Math.max(12, Math.min(box.left, innerWidth - dialog.offsetWidth - 12));
+    const y = Math.max(12, Math.min(box.bottom + 8, innerHeight - dialog.offsetHeight - 12));
+    dialog.style.setProperty("--tx", x + "px");
+    dialog.style.setProperty("--ty", y + "px");
+    $("TagSearch").focus({preventScroll:true});
+  };
+  dialog.onclick = ev => {
+    if (ev.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) dialog.close();
+  };
+  $("TagDone").onclick = () => dialog.close();
+  $("TagSearch").oninput = filterTags;
+  $("TagOptions").onchange = ev => {
+    const input = ev.target;
+    if (input.checked) selectedTags.add(input.value); else selectedTags.delete(input.value);
+    page = 0; render();
+  };
+  $("TagAny").onclick = () => { requireAll = false; page = 0; render(); };
+  $("TagAll").onclick = () => { requireAll = true; page = 0; render(); };
+  $("TagClear").onclick = () => { selectedTags.clear(); updateTags(); };
+  $("Tags").onclick = ev => {
+    const b = ev.target.closest("[data-remove-tag]");
+    if (b) { selectedTags.delete(b.dataset.removeTag); updateTags(); $("Theme").focus({preventScroll:true}); }
+  };
   function render() {
     $("Filters").hidden = $("Count").hidden = !rows.size;
     const cur = $("Currency").value, min = $("Min").value, max = $("Budget").value;
-    const source = $("Source").value, theme = $("Theme").value, br = +$("Bracket").value;
+    const source = $("Source").value, tags = [...selectedTags], br = +$("Bracket").value;
     const q = norm($("Filter").value), order = $("Sort").value;
     const price = d => number(d.stats?.[cur] ?? (cur === "usd" && d.source === "Forja" ? d.stats?.price : null));
     const bracket = d => (d.share_id && peek(d)) || d.stats?.bracket;
     const recent = (a,b) => b.date - a.date;
     const recommend = (a,b) => (a.missing ?? Infinity) - (b.missing ?? Infinity) || grade(b) - grade(a) || (b.views || 0) - (a.views || 0) || recent(a,b);
     const filtered = [...rows.values()].filter(d => (!source || d.source === source)
-      && (!theme || d.tags.includes(theme)) && (!br || bracket(d) === br)
+      && (!tags.length || tags[requireAll ? "every" : "some"](t => d.tags.includes(t))) && (!br || bracket(d) === br)
       && (!q || norm(d.name + " " + (d.author || "")).includes(q))
       && ((!min && !max) || (price(d) != null && (!min || price(d) >= +min) && (!max || price(d) <= +max))));
     filtered.sort(order === "views" ? (a,b) => (b.views ?? -1) - (a.views ?? -1) || recent(a,b) : order === "new" ? recent : order === "cheap" ? (a,b) => (price(a) ?? Infinity) - (price(b) ?? Infinity) || recent(a,b) : recommend);
+    $("Theme").textContent = "Temáticas" + (tags.length ? " · " + tags.length : "") + " ▾";
+    $("Theme").classList.toggle("picked", !!tags.length);
+    $("TagAny").setAttribute("aria-pressed", !requireAll);
+    $("TagAll").setAttribute("aria-pressed", requireAll);
+    $("TagMatches").textContent = filtered.length + (filtered.length === 1 ? " resultado" : " resultados");
+    $("Tags").hidden = !tags.length;
+    $("Tags").innerHTML = tags.map(t => `<button class="btn sm" data-remove-tag="${esc(t)}" aria-label="Quitar ${esc(t)}">${esc(t)} ×</button>`).join("") +
+      (tags.length > 1 ? `<small class="muted">${requireAll ? "Todas las elegidas" : "Cualquiera de las elegidas"}</small>` : "");
     const pages = Math.ceil(filtered.length / pageSize);
     page = Math.min(page, Math.max(0, pages - 1));
     visible = filtered.slice(page * pageSize, (page + 1) * pageSize);

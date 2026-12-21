@@ -698,6 +698,8 @@ function emptyAction(b) {
 
 function renderDecks() {
   const el = $("#decksList"), all = Decks.list(), f = SF.norm($("#decksFilter").value || "");
+  $("#libraryDecks").textContent = all.length;
+  $("#libraryFull").textContent = all.filter(d => d.stats?.total === 100).length;
   if (!all.length) { el.innerHTML = decksEmpty(); return; }
   const list = f ? all.filter(d => SF.norm(d.name + " " + d.cmds.join(" ")).includes(f)) : all;
   const sugg = Cloud.state().suggestions || [], pub = Cloud.state().published || new Set();
