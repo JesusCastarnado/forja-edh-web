@@ -1,3 +1,4 @@
-# No se publica en la web: el test de humo y la configuración de GitHub.
+# No se publica en la web: el test de humo, los diseños y la configuración de GitHub.
 tests/
 .github/
+docs/

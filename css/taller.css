@@ -65,7 +65,7 @@ html{scroll-padding-top:var(--hdr,0px)}
 @media(min-width:981px){
   body.forja{padding-inline:calc(var(--rail) + var(--gutter)) var(--gutter)}
   .forja header.top{
-    --item:clamp(35px,5.7vh,46px);
+    --item:clamp(32px,calc(7.3vh - 13px),46px); /* doce entradas: caben sin desplazar la barra desde 540 px de alto */
     --space:clamp(8px,2vh,20px);
     position:fixed;inset:10px auto 10px 10px;width:calc(var(--rail) - 10px);max-width:none;
     display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:12px;
@@ -73,6 +73,7 @@ html{scroll-padding-top:var(--hdr,0px)}
     border:1px solid #ffffff14;border-radius:20px;box-shadow:0 6px 18px #102f221c;
     overflow-y:auto;scrollbar-width:thin;-webkit-backdrop-filter:none;backdrop-filter:none
   }
+  .forja header.top:has(#btnInstall:not([hidden])){--item:clamp(30px,calc(7.3vh - 17px),46px)} /* una entrada más */
   .rail-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px 4px}
   .top .brand{align-items:center;flex-wrap:nowrap;gap:8px;color:#fff}
   .top .brand h1{font:700 clamp(17px,1.44vw,23px)/1.2 var(--f-display);letter-spacing:-.012em}

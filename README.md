@@ -198,6 +198,18 @@ Un apartado de **Explorar** (`#filtraciones`, también en Herramientas, en «Má
 - **Mazos**: primero los **mazos completos filtrados**. Salen de dos sitios: los que se publican enteros en [Card Game Base](https://cardgamebase.com) (los lee `api/filtraciones.js` con la API pública de WordPress de esa web: artículos de los últimos 75 días con una tabla de mazo, sin guías de mejora; caché de 1 hora) y los que añades tú desde Admin (si un mazo está en los dos, gana el tuyo). Las cifras de los de Card Game Base se calculan con Scryfall al verlos. Las cartas nuevas que Scryfall aún no tiene salen con la imagen que trae el artículo (se busca por el nombre de la carta en su texto alternativo o en el nombre del archivo); al pulsarla se abre en grande, porque los artículos no escriben el texto de las cartas. En local con `dev/serve.ps1` no hay `/api/filtraciones`, así que solo salen los de Admin. Pulsa «Ver el mazo» y lo ves entero (`#filtraciones/mazo/<id>`): el comandante, las cifras, todas las cartas por tipo con su imagen, y los botones «Abrir en Analizar» (avisa si vas a perder el mazo que tienes ahí), «Guardar una copia» (en Mis mazos), «Copiar lista» y «Fuente». Si alguna carta aún no está en Scryfall, lo dice. Debajo salen los **mazos de Commander que vienen** (colecciones de tipo Commander de Scryfall que aún no han salido): cada uno abre todas sus cartas reveladas, reimpresiones incluidas, con los comandantes arriba (`#filtraciones/set/<código>`). Scryfall no dice a qué mazo va cada carta, por eso salen juntas.
 - **Añadir un mazo filtrado** (solo administradores): en **Admin → Mazos filtrados**, pega la lista (como en Analizar, con el comandante) o el enlace de un mazo público de Archidekt, y si quieres el nombre, la colección, el enlace de la fuente y una nota. Se calculan las cifras y aparece al momento en Filtraciones; «Quitar» lo borra. Están en la tabla `leaked_decks` de Supabase (cualquiera la lee; solo los administradores la cambian). Si no existe, Admin avisa de que falta ejecutar `supabase/schema.sql`. Moxfield no deja leer sus mazos desde otras webs: copia la lista desde Moxfield y pégala.
 
+### Ranking de mazos
+
+Un apartado de **Explorar** (`#ranking`, también en Herramientas y en «Más» del móvil) con la tier list de la comunidad (`js/ranking.js`):
+
+- **Comunidad**: cada mazo en su fila (S, A, B, C o D) según la media de los votos de todos, con su nota y cuántos votos tiene. S vale 5 puntos y D vale 1; la media se redondea (4,5 o más es S; 3,5 o más, A; 2,5 o más, B; 1,5 o más, C). Los mazos sin votos salen aparte. Se ve sin cuenta.
+- **Mi ranking** (`#ranking/mio`): arrastras cada mazo a su fila con el ratón o, en el móvil, manteniéndolo pulsado. También puedes tocarlo (o pulsar Intro) y elegir la fila. Se guarda solo. Lo que no clasifiques no cuenta. Hace falta cuenta: un voto por persona y mazo.
+- **Agregar mazo**: basta con elegir el comandante (o la pareja). La decklist es opcional: una lista o el enlace de un mazo de Archidekt. Cada comandante sale una sola vez; si lo repites con decklist y no tenía, se le añade. Hace falta cuenta.
+- **Ficha**: al pulsar un mazo ves su nota, tu voto y, si la tiene, la decklist, que se puede copiar o abrir en Analizar.
+- **Quitar**: los administradores, siempre; quien lo agregó, mientras no lo haya votado nadie más.
+
+Necesita ejecutar `supabase/ranking.sql` en Supabase (después de `schema.sql`); si falta, la pantalla lo dice. Nadie puede leer los votos de otra persona ni quién agregó un mazo: la web solo recibe las medias.
+
 ### Mis mazos
 
 Tus mazos guardados, cada uno con el arte del comandante, una franja con sus colores y sus cifras con nombre y siempre en el mismo orden (**Cartas**, **Bracket**, **Nota** y **Precio**), para compararlos de un vistazo; en las tarjetas estrechas, en dos filas de dos. Debajo, la fecha, cuántas cartas te faltan (si tienes colección) y si está en la comunidad.
@@ -434,6 +446,8 @@ node humo.mjs
 
 Para probar Mi taller con un servidor local ya iniciado, ejecuta también `node taller.mjs http://127.0.0.1:8123/` desde esa carpeta. Ajusta el puerto al de tu servidor. Usa un navegador aislado, dos cartas de prueba sin ilustración y respuestas locales. Comprueba el regreso al mazo y al borrador, los menús, el teclado y el ancho de las vistas a 390, 820 y 1366 px en ambos temas.
 
+Para probar el ranking (sin cuentas ni llamadas externas), ejecuta `node ranking.mjs` desde esa carpeta.
+
 La carpeta `tests/` no se publica (`.vercelignore`).
 
 ---
@@ -562,6 +576,8 @@ js/trim.js            «Ajustar a 100»: qué cartas quitar y por qué (sin IA)
 js/daily.js           comandante del día: lo programado en Admin o el que elige la web
 js/admdaily.js        Admin → Comandante del día: la cola, cambiarlo y aceptar propuestas
 js/leaks.js           «Filtraciones» (Explorar): cartas filtradas, mazos filtrados y los mazos de Commander que vienen
+js/ranking.js         «Ranking» (Explorar): la tier list de la comunidad y la tuya, con arrastre
+css/ranking.css       estilos del ranking
 js/admleaks.js        Admin → Mazos filtrados: añadirlos (lista o enlace de Archidekt) y quitarlos
 js/compare.js         pestaña «Comparar»
 js/goldfish.js        pestaña «Probar mano»: partida en solitario y simulación (traduce las cartas con simCard)
@@ -589,6 +605,7 @@ sw.js                 service worker: app instalable y sin conexión (red primer
 icons/                iconos de la app
 js/config.js          URL y clave publicable de Supabase (vacías = sin nube)
 supabase/schema.sql   tablas (mazos, sugerencias y colección), reglas de seguridad y funciones para compartir y para la comunidad
+supabase/ranking.sql  ranking de mazos: tablas, permisos y funciones (se ejecuta después de schema.sql)
 api/claude.js         función de Vercel que llama a Claude con el SDK oficial
 api/archidekt.js      función de Vercel: puente con la API pública de Archidekt para importar mazos
 api/combos.js         función de Vercel que consulta Commander Spellbook (su API no admite llamadas desde el navegador)
@@ -626,7 +643,7 @@ Solo hace falta si quieres tu propia copia (otra cuenta, otro proyecto).
 ### 2. Base de datos en Supabase
 
 1. Crea una cuenta en https://supabase.com y un proyecto (plan **Free**; región cercana, p. ej. Frankfurt o París).
-2. **SQL Editor → New query**: pega `supabase/schema.sql` y pulsa **Run**. Si ya lo tenías de antes, vuelve a ejecutarlo entero cuando se actualice (por ejemplo, para crear la tabla `collections` de la colección); no borra nada.
+2. **SQL Editor → New query**: pega `supabase/schema.sql` y pulsa **Run**. Si ya lo tenías de antes, vuelve a ejecutarlo entero cuando se actualice (por ejemplo, para crear la tabla `collections` de la colección); no borra nada. Después, haz lo mismo con `supabase/ranking.sql` para activar el ranking de mazos.
 3. **Authentication → URL Configuration**:
    - **Site URL**: la dirección de tu web en Vercel.
    - **Redirect URLs**: `https://TU-WEB.vercel.app/**` y `http://localhost:8080/**`.

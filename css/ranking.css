@@ -1,0 +1,76 @@
+/* Ranking de mazos (#ranking). Los colores de fila son los de las tier list de siempre, apagados para la web. */
+:root{--rkS:#e2725b;--rkA:#e39a4f;--rkB:#dfc15a;--rkC:#86b56b;--rkD:#6fa0c9}
+.rkbar{margin-bottom:18px}
+.rkhelp{margin:0 0 12px;color:var(--muted)}
+#rkNote{color:var(--fg)}
+.rkboard{display:grid;gap:20px}
+.rkrows{display:grid;gap:4px;min-width:0}
+.rkrow{display:grid;grid-template-columns:76px minmax(0,1fr);min-height:112px;background:var(--surface);border:1px solid var(--line);border-left:0;border-radius:4px;overflow:hidden}
+.rkrow:first-child{border-start-start-radius:14px;border-start-end-radius:14px}
+.rkrow:last-child{border-end-start-radius:14px;border-end-end-radius:14px}
+.rkrow>h3{display:grid;place-items:center;margin:0;background:var(--tier);color:#1b1410;font:700 46px/1 var(--f-display)}
+.rktiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;padding:6px;align-content:start;min-height:100%}
+.rkpool{min-width:0;padding:14px;border:1px dashed var(--line-strong);border-radius:14px}
+.rkpool>h3{margin:0 6px 6px;font:700 21px/1.2 var(--f-display)}
+.rkpool>p{margin:0 6px}
+.rkpool .rktiles{min-height:96px}
+.rkmine .rkover{border-color:var(--accent)}
+.rkrow.rkover .rktiles{background:color-mix(in srgb,var(--tier) 16%,transparent)}
+.rkpool.rkover{border-style:solid}
+
+.rktile{position:relative;display:block;width:100%;aspect-ratio:4/3;padding:0;border:0;border-radius:6px;overflow:hidden;background:#24332c;color:#fff;text-align:left;cursor:pointer}
+.rktile:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.rkart{position:absolute;inset:0;display:flex}
+.rkart>*{flex:1;min-width:0;width:0;height:100%;object-fit:cover;object-position:50% 20%}
+.rkart::after{content:"";position:absolute;inset:0;width:auto;background:linear-gradient(0deg,rgb(8 14 11 / .92),rgb(8 14 11 / .5) 42%,transparent 72%)}
+.rkname{position:absolute;inset:auto 8px 7px;font-size:13px;font-weight:600;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;text-shadow:0 1px 2px #000}
+.rkscore{position:absolute;inset:6px auto auto 6px;padding:2px 7px;border-radius:5px;background:rgb(8 14 11 / .82);font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
+.rkscore b{margin-right:3px;font-size:14px}
+
+.rkmine .rktile{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.rksrc{display:none}
+.rkhole{opacity:.35;outline:2px dashed var(--accent);outline-offset:-2px}
+.rkghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;box-shadow:0 14px 34px rgb(0 0 0 / .45)}
+.rkdragging,.rkdragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+
+.rkhead{display:flex;height:clamp(200px,44vw,280px);margin:-18px -18px 0;background:#24332c;overflow:hidden}
+.rkhead>*{flex:1;min-width:0;width:0;height:100%;object-fit:cover;object-position:50% 8%}
+#rkDeck h3,#rkAdd h3{margin:0;font:700 26px/1.15 var(--f-display);overflow-wrap:anywhere}
+#rkDeck p{margin:4px 0 0}
+#rkDeck .rkyour{margin:0 0 -4px;font-weight:600}
+.rkpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rkpick button{min-height:56px;border:2px solid transparent;border-radius:8px;background:color-mix(in srgb,var(--tier) 78%,transparent);color:#1b1410;font:700 28px/1 var(--f-display);cursor:pointer}
+.rkpick button:hover{background:var(--tier)}
+.rkpick button[aria-pressed=true]{background:var(--tier);border-color:var(--fg);box-shadow:0 0 0 2px var(--surface) inset}
+.rklist{margin:0;padding:12px;max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:14px/1.5 var(--f-body);white-space:pre-wrap}
+#rkAdd :is(input,textarea){width:100%;min-height:44px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#rkAdd textarea{min-height:130px}
+
+/* En «Mi ranking» los mazos sin clasificar están siempre a mano: al lado en pantallas anchas y, en las demás,
+   en una tira pegada abajo. Así no hay que desplazar la página con un mazo cogido. */
+.rkmine .rkpool{background:var(--surface);z-index:2}
+@media(min-width:1101px){
+  .rkmine{grid-template-columns:minmax(0,1fr) 292px;align-items:start}
+  .rkmine .rkpool{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:12px 8px}
+  .rkmine .rkpool .rktiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1100px){
+  .rkmine .rkpool{position:sticky;bottom:0;padding:8px 6px;border-style:solid;box-shadow:0 -8px 22px rgb(0 0 0 / .18)}
+  .rkmine .rkpool .rktiles{display:flex;overflow-x:auto;overscroll-behavior-x:contain;min-height:0;padding:4px}
+  .rkmine .rkpool .rktile{flex:none;width:128px}
+  .rkmine .rkpool .rktiles:empty{min-height:28px}
+  .rkmine .rkpool>h3{font-size:17px;margin-bottom:0}
+}
+@media(max-width:760px){
+  .rkmine .rkpool{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  .rkmine .rkpool .rktile{width:104px}
+}
+@media(max-width:680px){
+  .rkrow{grid-template-columns:44px minmax(0,1fr);min-height:86px}
+  .rkrow>h3{font-size:30px}
+  .rktiles{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;padding:4px}
+  .rkpool{padding:10px 6px}
+  .rkname{font-size:12px;inset:auto 6px 5px}
+  .rkscore{inset:4px auto auto 4px;padding:1px 5px;font-size:11px}
+  .rkscore b{font-size:12px}
+}

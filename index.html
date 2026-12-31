@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/biblioteca.css">
 <link rel="stylesheet" href="css/taller.css">
+<link rel="stylesheet" href="css/ranking.css">
 <!-- Instalable como app en el móvil y el ordenador (manifest.json + sw.js) -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f1714">
@@ -41,6 +42,7 @@
     <symbol id="i-news" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L4 20z"/></symbol>
     <symbol id="i-leak" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-rank" viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4"/><path d="M12 14v3m-4 3h8l-1-3H9z"/></symbol>
     <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14 9a5 5 0 0 1 6-6l-3 3 2 2 3-3a5 5 0 0 1-6 6L6 21a2 2 0 0 1-3-3zM4 3l5 4-2 2-4-5zM14 15l6 6 2-2-6-6"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></symbol>
@@ -69,11 +71,13 @@
     <span class="rail-group">Explorar</span>
     <a href="#buscar" data-view="buscar"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span class="rail-label">Buscador</span></a>
     <a href="#filtraciones" data-view="filtraciones"><svg class="ico" aria-hidden="true"><use href="#i-leak"/></svg><span class="rail-label">Filtraciones</span></a>
+    <a href="#ranking" data-view="ranking"><svg class="ico" aria-hidden="true"><use href="#i-rank"/></svg><span class="rail-label">Ranking</span></a>
     <div class="tmore">
       <button type="button" class="tmorebtn" id="tabMore" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-tools"/></svg><span class="rail-label">Herramientas</span> <span aria-hidden="true">▾</span></button>
       <div class="hmenu tmenu" id="tabMoreMenu" role="menu" hidden>
         <a role="menuitem" href="#coleccion" data-view="coleccion">Colección</a>
         <a role="menuitem" href="#filtraciones" data-view="filtraciones">Filtraciones</a>
+        <a role="menuitem" href="#ranking" data-view="ranking">Ranking de mazos</a>
         <a href="#comparar" data-view="comparar" role="menuitem">Comparar mazos</a>
         <a href="#mano" data-view="mano" role="menuitem">Probar mano</a>
         <a href="#simulador" role="menuitem">Simulador</a>
@@ -574,6 +578,10 @@
 <!-- Cartas y mazos filtrados de las colecciones que aún no han salido (js/leaks.js) -->
 <section id="view-filtraciones" hidden><div id="leakView"></div></section>
 
+<!-- ===================== RANKING ===================== -->
+<!-- Tier list de la comunidad (#ranking) y la tuya (#ranking/mio) (js/ranking.js) -->
+<section id="view-ranking" hidden><div id="rankView"></div></section>
+
 <!-- ===================== ADMIN (solo administradores) ===================== -->
 <section id="view-admin" hidden>
   <div class="hero">
@@ -697,6 +705,22 @@
     <p class="muted small" style="margin:0">Este servidor pide una contraseña para usar la IA, y así nadie más gasta tu API.</p>
     <input type="text" id="passInput" autocomplete="off" aria-label="Contraseña">
     <div class="row"><button class="btn primary" value="ok">Guardar</button><button class="btn" value="cancel">Cancelar</button></div>
+  </form>
+</dialog>
+
+<!-- Ranking: ficha de un mazo y agregar mazo (js/ranking.js) -->
+<dialog id="rkDeck" class="sdlg" aria-labelledby="rkDeckName"></dialog>
+<dialog id="rkAdd" class="sdlg" aria-labelledby="rkAddTitle">
+  <form class="form" id="rkForm" autocomplete="off">
+    <h3 id="rkAddTitle">Agregar mazo al ranking</h3>
+    <div class="ac"><label class="f" for="rkCmd">Comandante
+      <input type="text" id="rkCmd" autocomplete="off" maxlength="141" placeholder="Busca un comandante"></label></div>
+    <div class="ac"><label class="f" for="rkPair">Segundo comandante (partner, opcional)
+      <input type="text" id="rkPair" autocomplete="off" maxlength="141" placeholder="—"></label></div>
+    <label class="f" for="rkList">Decklist (opcional)
+      <textarea id="rkList" spellcheck="false" placeholder="Pega la lista o el enlace de un mazo de Archidekt"></textarea></label>
+    <div class="status" id="rkStatus" role="status"></div>
+    <div class="row"><button class="btn primary" id="rkSend">Agregar mazo</button><button type="button" class="btn" data-rkcancel>Cancelar</button></div>
   </form>
 </dialog>
 

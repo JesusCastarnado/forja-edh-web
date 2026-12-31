@@ -15,6 +15,7 @@ import * as Cloud from "./cloud.js";
 import { initShared, showShared } from "./shared.js";
 import { initInspiration } from "./inspiration.js";
 import { initLeaks, showLeaks } from "./leaks.js";
+import { initRanking, showRanking } from "./ranking.js";
 import * as Combos from "./combos.js";
 import * as Brk from "./brackets.js";
 import * as BrkCache from "./brkcache.js";
@@ -2088,7 +2089,7 @@ $("#usePick").onclick = async () => {
 function route() {
   if (picker.open) picker.close();
   displayActive();
-  const views = ["inicio", "analizar", "construir", "guiado", "inspirarme", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias", "filtraciones"];
+  const views = ["inicio", "analizar", "construir", "guiado", "inspirarme", "buscar", "mazos", "comparar", "coleccion", "mano", "novedades", "admin", "sugerencias", "filtraciones", "ranking"];
   const h = location.hash.slice(1);
   // Enlace de un mazo compartido: #compartido/<id>
   const shared = /^compartido\/([0-9a-f-]{36})$/i.exec(h);
@@ -2100,8 +2101,8 @@ function route() {
     showShared(shared[1]); return;
   }
   // #comunidad es la segunda pestaña de «Mis mazos». Sin pestaña (o una que no existe), Inicio.
-  // #filtraciones tiene subpáginas: #filtraciones/mazos, #filtraciones/mazo/<id> y #filtraciones/set/<código>.
-  const v = h === "simulador" ? "mano" : h === "comunidad" ? "mazos" : /^filtraciones(\/|$)/.test(h) ? "filtraciones" : views.includes(h) ? h : "inicio";
+  // #filtraciones tiene subpáginas: #filtraciones/mazos, #filtraciones/mazo/<id> y #filtraciones/set/<código>. #ranking tiene #ranking/mio.
+  const v = h === "simulador" ? "mano" : h === "comunidad" ? "mazos" : /^filtraciones(\/|$)/.test(h) ? "filtraciones" : /^ranking(\/|$)/.test(h) ? "ranking" : views.includes(h) ? h : "inicio";
   views.forEach(x => { $("#view-" + x).hidden = x !== v; });
   // «Construir» cubre sus tres modos y recuerda el último que usaste.
   const tab = v === "guiado" || v === "inspirarme" ? "construir" : v;
@@ -2115,7 +2116,7 @@ function route() {
   document.querySelectorAll(".bnav [data-bview]").forEach(a => a.setAttribute("aria-current", a.dataset.bview === tab ? "page" : "false"));
   $("#bnavMore").classList.toggle("cur", !["inicio", "analizar", "construir", "mazos"].includes(tab));
   document.querySelectorAll("#homeTools a, #sheetTools a, #tabMoreMenu a").forEach(a => {
-    a.setAttribute("aria-current", a.getAttribute("href") === "#" + h || (v === "filtraciones" && a.getAttribute("href") === "#filtraciones") ? "page" : "false");
+    a.setAttribute("aria-current", a.getAttribute("href") === "#" + h || (["filtraciones", "ranking"].includes(v) && a.getAttribute("href") === "#" + v) ? "page" : "false");
   });
   closeMenus();
   if (v === "inicio") renderHome();
@@ -2140,6 +2141,7 @@ function route() {
   if (v === "analizar" && (restoring || lastStats?.total)) store.set("forja-editor", "analizar");
   if (v === "buscar") showFinder();
   if (v === "filtraciones") showLeaks();
+  if (v === "ranking") showRanking();
   if (v === "mazos") { setMazosTab(h === "comunidad" ? "comm" : "mine"); renderCloud(); }
 }
 window.addEventListener("hashchange", () => {
@@ -2156,6 +2158,7 @@ const TOOLS = [
   { href: "#buscar", ico: "search", t: "Buscador", d: "Pide cartas en español: colores, qué hacen, tipo o coste." },
   { href: "#coleccion", ico: "collection", t: "Colección", d: "Lo que tienes y tu lista de deseos." },
   { href: "#filtraciones", ico: "leak", t: "Filtraciones", d: "Cartas y mazos filtrados de lo que aún no ha salido." },
+  { href: "#ranking", ico: "rank", t: "Ranking de mazos", d: "La tier list de la comunidad y la tuya." },
   { href: "#comparar", ico: "compare", t: "Comparar mazos", d: "Dos mazos frente a frente." },
   { href: "#mano", ico: "hand", t: "Probar mano", d: "Mano inicial y hasta 10.000 partidas simuladas." },
   { href: "jugar.html", ico: "play", t: "Jugar online", d: "Partidas con tus mazos contra tus amigos." },
@@ -2342,7 +2345,7 @@ document.addEventListener("focusin", e => {
 // El aviso del botón «Novedades» cuenta las que esta persona aún no ha visto (se recuerda en su navegador).
 const NEWS_SEEN = "forja-novedades-visto";
 const newsSeen = () => { try { return +localStorage.getItem(NEWS_SEEN) || 0; } catch { return 0; } };
-const NEWS_TAB = { "#simulador": "Simulador", "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#inspirarme": "Inspirarme", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias" };
+const NEWS_TAB = { "#simulador": "Simulador", "#inicio": "Inicio", "#analizar": "Analizar", "#construir": "Construir", "#guiado": "Paso a paso", "#inspirarme": "Inspirarme", "#mazos": "Mis mazos", "#comunidad": "Comunidad", "#comparar": "Comparar", "#coleccion": "Colección", "#mano": "Probar mano", "jugar.html": "Jugar", "#sugerencias": "Sugerencias", "#ranking": "Ranking" };
 function updateNewsBadge() {
   const n = CHANGELOG.filter(x => x.id > newsSeen()).length, b = $("#newsBadge");
   b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
@@ -2439,6 +2442,14 @@ initLeaks({
       if (!Decks.upsert({ name: `${name} (filtrado)`, cmds: built.cmds, cards: built.cards, prints: built.prints })) throw new Error("el navegador no deja guardar");
       toast("Copia guardada en Mis mazos");
     } catch (err) { toast("No se pudo guardar: " + (err.message || err)); }
+  },
+});
+initRanking({
+  esc, toast, attachAC, cmdQuery, buildDeck, resolveLink, openLogin,
+  // No pisar sin avisar el mazo que tienes en Analizar.
+  openInAnalyze: text => {
+    if (deck.cards.size && !confirm("Este mazo sustituirá al que tienes en Analizar. Si quieres conservarlo, guárdalo antes en Mis mazos. ¿Seguir?")) return;
+    openTextInAnalyze(text);
   },
 });
 initCollection({ esc, toast, attachAC, thinking, pipsHTML, getDeck: () => deck, openArt: n => { const c = SF.cached(n); if (c) openZoom(c, { art: true }); }, onChange: () => { renderColDeck(); if (!$("#view-mazos").hidden) renderDecks(); } });
