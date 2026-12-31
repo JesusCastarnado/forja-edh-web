@@ -2,6 +2,8 @@
 // Para añadir una novedad, ponla ARRIBA con el siguiente `id` (un número más que el primero).
 // `ir`: la pestaña donde está (#analizar, #guiado…). `ia: true` si usa la IA (solo para el dueño de la web).
 export const CHANGELOG = [
+  { id: 108, fecha: "2026-12-31", titulo: "Ranking de mazos: la tier list de la comunidad", ir: "#ranking",
+    texto: "Arrastra los mazos a las filas S, A, B, C y D para hacer tu ranking. La media de los votos de todos forma la tabla de la comunidad. Si falta un mazo, agrégalo tú: basta con elegir su comandante, y la decklist es opcional. Ver la tabla es libre; para votar o agregar mazos hay que entrar con tu cuenta." },
   { id: 107, fecha: "2026-12-21", titulo: "Admin avisa si un correo de novedades ya se envió", ir: "#admin", internal: true,
     texto: "Si el asunto y el contenido ya se usaron en un envío, «Revisar destinatarios» lo explica y te dice que los cambies para mandar uno nuevo a las suscripciones activas, en vez de dejar el botón de enviar bloqueado sin motivo." },
   { id: 106, fecha: "2026-12-21", titulo: "Elige si quieres recibir novedades por correo", ir: "#mazos", internal: true,
